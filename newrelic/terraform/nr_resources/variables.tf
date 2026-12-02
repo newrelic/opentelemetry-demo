@@ -88,7 +88,7 @@ variable "metric_alert_map" {
       service_name               = "cart"
       service_title_name         = "Cart Service"
       throughput_lower_threshold = 300
-      throughput_upper_threshold = 1000
+      throughput_upper_threshold = 600
       latency_threshold          = 50
       error_rate_threshold       = 0.01
     }
@@ -96,7 +96,7 @@ variable "metric_alert_map" {
       service_name               = "checkout"
       service_title_name         = "Checkout Service"
       throughput_lower_threshold = 1
-      throughput_upper_threshold = 90
+      throughput_upper_threshold = 30
       latency_threshold          = 1000
       error_rate_threshold       = 0.55
     }
@@ -104,7 +104,7 @@ variable "metric_alert_map" {
       service_name               = "frontend"
       service_title_name         = "Frontend Service"
       throughput_lower_threshold = 1000
-      throughput_upper_threshold = 6500
+      throughput_upper_threshold = 4000
       latency_threshold          = 50
       error_rate_threshold       = 0.1
     }
@@ -112,7 +112,7 @@ variable "metric_alert_map" {
       service_name               = "product-catalog"
       service_title_name         = "Product Catalog Service"
       throughput_lower_threshold = 150
-      throughput_upper_threshold = 3500
+      throughput_upper_threshold = 600
       latency_threshold          = 50
       error_rate_threshold       = 0.1
     }
@@ -153,7 +153,7 @@ variable "span_alert_map" {
       service_name               = "currency"
       service_title_name         = "Currency Service"
       throughput_lower_threshold = 50
-      throughput_upper_threshold = 700
+      throughput_upper_threshold = 300
       latency_threshold          = 50
       error_percent_threshold    = 0.1
     }
@@ -185,7 +185,7 @@ variable "span_alert_map" {
       service_name               = "image-provider"
       service_title_name         = "Image Provider Service"
       throughput_lower_threshold = 200
-      throughput_upper_threshold = 2800
+      throughput_upper_threshold = 800
       latency_threshold          = 10
       error_percent_threshold    = 0.01
     }
