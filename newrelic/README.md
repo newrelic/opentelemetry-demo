@@ -354,6 +354,7 @@ You can set environment variables to avoid Terraform prompts. If not set, Terraf
 |----------|----------|-------------|
 | `TF_VAR_newrelic_api_key` | Yes | New Relic User API Key |
 | `TF_VAR_newrelic_account_id` | Yes | New Relic Account ID where resources will be created |
+| `TF_VAR_FILE` | No | Path to a Terraform variable file passed as `-var-file`, for example to set `metric_alert_overrides` and `span_alert_overrides` |
 | `TF_AUTO_APPROVE` | No | Set to `true` to skip Terraform confirmation prompts |
 
 #### cleanup-nr-account.sh & cleanup-nr-resources.sh

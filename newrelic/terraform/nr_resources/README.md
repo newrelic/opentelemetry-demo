@@ -48,6 +48,8 @@ terraform apply
 | checkout_service_name | Name of the checkout service entity | `string` | `"checkout"` | no |
 | postgres_exclusive_lock_threshold | Number of AccessExclusiveLock locks on astronomy_db above which the PostgreSQL lock-contention alert fires | `number` | `0` | no |
 | node_cpu_threshold | Node CPU busy percent (100 minus idle, from host metrics) above which the node CPU alert fires | `number` | `85` | no |
+| metric_alert_overrides | Per-service overrides merged into `metric_alert_map`, keyed by `service_name` | `map(map(number))` | `{}` | no |
+| span_alert_overrides | Per-service overrides merged into `span_alert_map`, keyed by `service_name` | `map(map(number))` | `{}` | no |
 
 Set variables using environment variables (recommended):
 
@@ -64,6 +66,25 @@ newrelic_api_key      = "your-api-key"
 newrelic_region       = "US"
 newrelic_account_id   = "1234567"
 checkout_service_name = "checkout"
+```
+
+### Overriding per-service thresholds
+
+`metric_alert_overrides` and `span_alert_overrides` change selected fields of `metric_alert_map` and `span_alert_map` without copying the whole map. Key each entry by `service_name`. Fields you leave out keep their defaults.
+
+```hcl
+metric_alert_overrides = {
+  "product-catalog" = { throughput_upper_threshold = 6000 }
+}
+span_alert_overrides = {
+  "image-provider" = { throughput_upper_threshold = 4000, latency_threshold = 25 }
+}
+```
+
+`install-nr-resources.sh` passes a file to Terraform as `-var-file` when `TF_VAR_FILE` is set:
+
+```bash
+TF_VAR_FILE=/path/to/overrides.tfvars ./newrelic/scripts/install-nr-resources.sh
 ```
 
 ## What Gets Created

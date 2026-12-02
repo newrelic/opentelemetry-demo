@@ -18,18 +18,23 @@ resource "newrelic_nrql_alert_condition" "web_lcp_threshold" {
   violation_time_limit_seconds = 259200
 
   nrql {
-    query           = "SELECT percentile(largestContentfulPaint, 75) FROM PageViewTiming WHERE appName = '${var.web_app_name}' FACET appName"
+    query           = "SELECT percentage(count(*), WHERE largestContentfulPaint > 4) FROM PageViewTiming WHERE appName = '${var.web_app_name}' AND largestContentfulPaint IS NOT NULL FACET appName"
     data_account_id = var.newrelic_account_id
   }
 
   critical {
     operator              = "above"
-    threshold             = 4.0
-    threshold_duration    = local.threshold_duration
+    threshold             = 2
+    threshold_duration    = 600
     threshold_occurrences = "all"
   }
-  fill_option        = "last_value"
-  aggregation_window = local.aggregation_window
+  fill_option = "static"
+  fill_value  = 0
+
+  expiration_duration            = 300
+  close_violations_on_expiration = true
+
+  aggregation_window = 600
   aggregation_method = "event_flow"
   aggregation_delay  = local.aggregation_delay
   title_template     = local.web_title_template
@@ -52,11 +57,11 @@ resource "newrelic_nrql_alert_condition" "web_inp_threshold" {
   critical {
     operator              = "above"
     threshold             = 4.0
-    threshold_duration    = local.threshold_duration
+    threshold_duration    = 300
     threshold_occurrences = "all"
   }
   fill_option        = "last_value"
-  aggregation_window = local.aggregation_window
+  aggregation_window = 300
   aggregation_method = "event_flow"
   aggregation_delay  = local.aggregation_delay
   title_template     = local.web_title_template
@@ -67,26 +72,31 @@ resource "newrelic_nrql_alert_condition" "web_ajax_image_latency" {
   account_id                   = var.newrelic_account_id
   policy_id                    = newrelic_alert_policy.web_alert_policy.id
   type                         = "static"
-  name                         = "AJAX Image Latency Threshold"
+  name                         = "Image Load Latency Threshold"
   enabled                      = true
   violation_time_limit_seconds = 259200
 
   nrql {
-    query           = "SELECT percentile(timeToLoadEventStart, 75) FROM AjaxRequest WHERE appName = '${var.web_app_name}' AND requestUrl LIKE '%images%' FACET appName"
+    query           = "SELECT percentile(duration.ms, 95) FROM Span WHERE service.name = 'frontend-proxy' AND span.kind = 'server' AND http.url LIKE '%/images/%' FACET service.name"
     data_account_id = var.newrelic_account_id
   }
 
   critical {
     operator              = "above"
-    threshold             = 3.0
+    threshold             = 3000
     threshold_duration    = local.threshold_duration
     threshold_occurrences = "all"
   }
-  fill_option        = "last_value"
+  fill_option = "static"
+  fill_value  = 0
+
+  expiration_duration            = 300
+  close_violations_on_expiration = true
+
   aggregation_window = local.aggregation_window
   aggregation_method = "event_flow"
   aggregation_delay  = local.aggregation_delay
-  title_template     = local.web_title_template
+  title_template     = "{{tags.service.name}} [{{conditionName}}] {{priority}}"
 }
 
 ## AJAX API Latency

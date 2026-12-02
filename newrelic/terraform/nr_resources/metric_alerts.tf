@@ -11,7 +11,7 @@ resource "newrelic_alert_policy" "metric_alert_policy" {
 
 ## Errors
 resource "newrelic_nrql_alert_condition" "service_error_rate" {
-  for_each   = var.metric_alert_map
+  for_each   = local.metric_alert_map_effective
   account_id = var.newrelic_account_id
   policy_id  = newrelic_alert_policy.metric_alert_policy.id
 
@@ -31,7 +31,12 @@ resource "newrelic_nrql_alert_condition" "service_error_rate" {
     threshold_duration    = local.threshold_duration
     threshold_occurrences = "at_least_once"
   }
-  fill_option        = "none"
+  fill_option = "static"
+  fill_value  = 0
+
+  expiration_duration            = 300
+  close_violations_on_expiration = true
+
   aggregation_window = local.aggregation_window
   aggregation_method = "event_flow"
   aggregation_delay  = local.aggregation_delay
@@ -40,7 +45,7 @@ resource "newrelic_nrql_alert_condition" "service_error_rate" {
 
 ## Latency
 resource "newrelic_nrql_alert_condition" "service_latency" {
-  for_each                     = var.metric_alert_map
+  for_each                     = local.metric_alert_map_effective
   account_id                   = var.newrelic_account_id
   policy_id                    = newrelic_alert_policy.metric_alert_policy.id
   type                         = "static"
@@ -60,7 +65,7 @@ resource "newrelic_nrql_alert_condition" "service_latency" {
     threshold_occurrences = "all"
   }
   fill_option                    = "none"
-  aggregation_window             = local.aggregation_window
+  aggregation_window             = 60
   aggregation_method             = "event_flow"
   aggregation_delay              = local.aggregation_delay
   title_template                 = "[{{conditionName}}] {{priority}}"
@@ -70,7 +75,7 @@ resource "newrelic_nrql_alert_condition" "service_latency" {
 
 ## Low Throughput
 resource "newrelic_nrql_alert_condition" "service_low_throughput" {
-  for_each                     = var.metric_alert_map
+  for_each                     = local.metric_alert_map_effective
   account_id                   = var.newrelic_account_id
   policy_id                    = newrelic_alert_policy.metric_alert_policy.id
   type                         = "static"
@@ -98,7 +103,7 @@ resource "newrelic_nrql_alert_condition" "service_low_throughput" {
 
 ## High Throughput
 resource "newrelic_nrql_alert_condition" "service_high_throughput" {
-  for_each                     = var.metric_alert_map
+  for_each                     = local.metric_alert_map_effective
   account_id                   = var.newrelic_account_id
   policy_id                    = newrelic_alert_policy.metric_alert_policy.id
   type                         = "static"
@@ -118,7 +123,7 @@ resource "newrelic_nrql_alert_condition" "service_high_throughput" {
     threshold_occurrences = "all"
   }
   fill_option                    = "none"
-  aggregation_window             = local.aggregation_window
+  aggregation_window             = 60
   aggregation_method             = "event_flow"
   aggregation_delay              = local.aggregation_delay
   title_template                 = "[{{conditionName}}] {{priority}}"
@@ -198,7 +203,7 @@ resource "newrelic_nrql_alert_condition" "postgres_lock_contention" {
   violation_time_limit_seconds = 259200
 
   nrql {
-    query           = "SELECT max(postgresql.database.locks) FROM Metric WHERE mode = 'AccessExclusiveLock' AND postgresql.database.name = 'astronomy_db' FACET entity.guid"
+    query           = "SELECT max(postgresql.database.locks) FROM Metric WHERE mode = 'AccessExclusiveLock' FACET entity.guid"
     data_account_id = var.newrelic_account_id
   }
 
@@ -222,7 +227,7 @@ resource "newrelic_nrql_alert_condition" "postgres_lock_contention" {
 ##
 
 resource "newrelic_entity_tags" "tag_metric_service_error_rate" {
-  for_each = var.metric_alert_map
+  for_each = local.metric_alert_map_effective
   guid     = newrelic_nrql_alert_condition.service_error_rate[each.key].entity_guid
 
   tag {
@@ -236,7 +241,7 @@ resource "newrelic_entity_tags" "tag_metric_service_error_rate" {
 }
 
 resource "newrelic_entity_tags" "tag_metric_service_latency" {
-  for_each = var.metric_alert_map
+  for_each = local.metric_alert_map_effective
   guid     = newrelic_nrql_alert_condition.service_latency[each.key].entity_guid
 
   tag {
@@ -250,7 +255,7 @@ resource "newrelic_entity_tags" "tag_metric_service_latency" {
 }
 
 resource "newrelic_entity_tags" "tag_metric_service_low_throughput" {
-  for_each = var.metric_alert_map
+  for_each = local.metric_alert_map_effective
   guid     = newrelic_nrql_alert_condition.service_low_throughput[each.key].entity_guid
 
   tag {
@@ -264,7 +269,7 @@ resource "newrelic_entity_tags" "tag_metric_service_low_throughput" {
 }
 
 resource "newrelic_entity_tags" "tag_metric_service_high_throughput" {
-  for_each = var.metric_alert_map
+  for_each = local.metric_alert_map_effective
   guid     = newrelic_nrql_alert_condition.service_high_throughput[each.key].entity_guid
 
 

@@ -10,7 +10,7 @@ resource "newrelic_alert_policy" "span_alert_policy" {
 
 # Low Throughput
 resource "newrelic_nrql_alert_condition" "span_service_low_throughput" {
-  for_each   = var.span_alert_map
+  for_each   = local.span_alert_map_effective
   account_id = var.newrelic_account_id
   policy_id  = newrelic_alert_policy.span_alert_policy.id
 
@@ -40,7 +40,7 @@ resource "newrelic_nrql_alert_condition" "span_service_low_throughput" {
 
 # High Throughput
 resource "newrelic_nrql_alert_condition" "span_service_high_throughput" {
-  for_each   = var.span_alert_map
+  for_each   = local.span_alert_map_effective
   account_id = var.newrelic_account_id
   policy_id  = newrelic_alert_policy.span_alert_policy.id
 
@@ -70,7 +70,7 @@ resource "newrelic_nrql_alert_condition" "span_service_high_throughput" {
 
 # Latency
 resource "newrelic_nrql_alert_condition" "span_service_latency" {
-  for_each   = var.span_alert_map
+  for_each   = local.span_alert_map_effective
   account_id = var.newrelic_account_id
   policy_id  = newrelic_alert_policy.span_alert_policy.id
 
@@ -88,7 +88,7 @@ resource "newrelic_nrql_alert_condition" "span_service_latency" {
   critical {
     operator              = "above"
     threshold             = each.value.latency_threshold
-    threshold_duration    = local.service_threshold_duration
+    threshold_duration    = 120
     threshold_occurrences = "all"
   }
 
@@ -97,13 +97,13 @@ resource "newrelic_nrql_alert_condition" "span_service_latency" {
   aggregation_method             = "event_flow"
   aggregation_delay              = local.aggregation_delay
   title_template                 = "[{{conditionName}}] {{priority}}"
-  expiration_duration            = 600
+  expiration_duration            = 300
   close_violations_on_expiration = true
 }
 
 # Errors
 resource "newrelic_nrql_alert_condition" "span_service_error_percent" {
-  for_each                     = var.span_alert_map
+  for_each                     = local.span_alert_map_effective
   account_id                   = var.newrelic_account_id
   policy_id                    = newrelic_alert_policy.span_alert_policy.id
   type                         = "static"
@@ -136,7 +136,7 @@ resource "newrelic_nrql_alert_condition" "span_service_error_percent" {
 
 
 resource "newrelic_entity_tags" "tag_span_service_error_rate" {
-  for_each = var.span_alert_map
+  for_each = local.span_alert_map_effective
   guid     = newrelic_nrql_alert_condition.span_service_error_percent[each.key].entity_guid
 
   tag {
@@ -150,7 +150,7 @@ resource "newrelic_entity_tags" "tag_span_service_error_rate" {
 }
 
 resource "newrelic_entity_tags" "tag_span_service_latency" {
-  for_each = var.span_alert_map
+  for_each = local.span_alert_map_effective
   guid     = newrelic_nrql_alert_condition.span_service_latency[each.key].entity_guid
 
   tag {
@@ -164,7 +164,7 @@ resource "newrelic_entity_tags" "tag_span_service_latency" {
 }
 
 resource "newrelic_entity_tags" "tag_span_service_low_throughput" {
-  for_each = var.span_alert_map
+  for_each = local.span_alert_map_effective
   guid     = newrelic_nrql_alert_condition.span_service_low_throughput[each.key].entity_guid
 
   tag {
@@ -178,7 +178,7 @@ resource "newrelic_entity_tags" "tag_span_service_low_throughput" {
 }
 
 resource "newrelic_entity_tags" "tag_span_service_high_throughput" {
-  for_each = var.span_alert_map
+  for_each = local.span_alert_map_effective
   guid     = newrelic_nrql_alert_condition.span_service_high_throughput[each.key].entity_guid
 
 
