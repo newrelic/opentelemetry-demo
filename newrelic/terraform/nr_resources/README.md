@@ -40,6 +40,8 @@ terraform apply
 
 ## Variables
 
+The module requires Terraform 1.9 or later.
+
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
 | newrelic_api_key | New Relic User API Key | `string` | n/a | yes |
@@ -48,6 +50,9 @@ terraform apply
 | checkout_service_name | Name of the checkout service entity | `string` | `"checkout"` | no |
 | postgres_exclusive_lock_threshold | Number of AccessExclusiveLock locks on astronomy_db above which the PostgreSQL lock-contention alert fires | `number` | `0` | no |
 | node_cpu_threshold | Node CPU busy percent (100 minus idle, from host metrics) above which the node CPU alert fires | `number` | `85` | no |
+| alert_defaults | Shared alert timing, see [Alert timing and overrides](#alert-timing-and-overrides) | `object` | `{}` | no |
+| metric_alert_overrides | Changes selected fields of `metric_alert_map` entries, keyed by map key | `map(object)` | `{}` | no |
+| span_alert_overrides | Changes selected fields of `span_alert_map` entries, keyed by map key | `map(object)` | `{}` | no |
 
 Set variables using environment variables (recommended):
 
@@ -64,6 +69,38 @@ newrelic_api_key      = "your-api-key"
 newrelic_region       = "US"
 newrelic_account_id   = "1234567"
 checkout_service_name = "checkout"
+```
+
+### Alert timing and overrides
+
+`alert_defaults` sets the timing that alerts share: `threshold_duration` (60), `threshold_occurrences` (`"at_least_once"`), `aggregation_window` (30), `aggregation_delay` (30), `fill_option` (`"last_value"`), `expiration_duration` (300, Kubernetes and PostgreSQL alerts only) and `violation_time_limit_seconds` (259200). To change one, pass an object of the same shape in a `.tfvars` file.
+
+An entry in `metric_alert_map` or `span_alert_map` can set its own timing with these optional fields:
+
+| Field | When unset | Used by |
+|-------|------------|---------|
+| `threshold_duration` | `alert_defaults` value | Metric latency and high throughput, span latency |
+| `threshold_occurrences` | `alert_defaults` value | Metric latency and high throughput, span latency |
+| `aggregation_window` | `alert_defaults` value | Metric latency and high throughput |
+| `fill_option` | The alert's own fill setting | Metric error rate, latency and high throughput, span latency |
+| `expiration_duration` | No expiration | Metric error rate, latency and high throughput, span latency |
+
+Longer durations and windows make alerts slower to fire. Keep that in mind before a game day.
+
+`metric_alert_overrides` and `span_alert_overrides` change selected fields of one entry, so you don't have to restate the whole map. Keys are map keys, not service names: currency is `key2` in `span_alert_map`. Terraform rejects a key that is not in the matching map.
+
+```hcl
+span_alert_overrides = {
+  key2 = {
+    latency_threshold = 700
+  }
+}
+```
+
+When `TF_VAR_FILE` is set, `install-nr-resources.sh` passes that file to Terraform as `-var-file`:
+
+```bash
+TF_VAR_FILE=/path/to/overrides.tfvars ./newrelic/scripts/install-nr-resources.sh
 ```
 
 ## What Gets Created
