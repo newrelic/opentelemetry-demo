@@ -74,6 +74,11 @@ variable "metric_alert_map" {
     throughput_upper_threshold = number
     latency_threshold          = number
     error_rate_threshold       = number
+    threshold_duration         = optional(number)
+    threshold_occurrences      = optional(string)
+    aggregation_window         = optional(number)
+    fill_option                = optional(string)
+    expiration_duration        = optional(number)
   }))
   default = {
     key1 = {
@@ -138,6 +143,11 @@ variable "span_alert_map" {
     throughput_upper_threshold = number
     latency_threshold          = number
     error_percent_threshold    = number
+    threshold_duration         = optional(number)
+    threshold_occurrences      = optional(string)
+    aggregation_window         = optional(number)
+    fill_option                = optional(string)
+    expiration_duration        = optional(number)
   }))
   default = {
 
@@ -232,14 +242,68 @@ variable "span_alert_map" {
   }
 }
 
+##
+## Default timing and fill values for alert conditions. Used for every entry
+## that does not set its own value in the map or the overrides below.
+##
+variable "alert_defaults" {
+  description = "Default timing and fill values for alert conditions"
+  type = object({
+    threshold_duration           = optional(number, 60)
+    threshold_occurrences        = optional(string, "at_least_once")
+    aggregation_window           = optional(number, 30)
+    aggregation_delay            = optional(number, 30)
+    fill_option                  = optional(string, "last_value")
+    expiration_duration          = optional(number, 300)
+    violation_time_limit_seconds = optional(number, 259200)
+  })
+  default = {}
+}
+
+##
+## Per-key overlays for metric_alert_map and span_alert_map. Keys must match a
+## key in the matching map. Only set the fields to change; unset fields keep the map value.
+##
 variable "metric_alert_overrides" {
-  description = "Per-service overrides for metric_alert_map, keyed by service_name. Only the listed fields change."
-  type        = map(map(number))
-  default     = {}
+  description = "Per-key overrides for metric_alert_map entries"
+  type = map(object({
+    service_title_name         = optional(string)
+    throughput_lower_threshold = optional(number)
+    throughput_upper_threshold = optional(number)
+    latency_threshold          = optional(number)
+    error_rate_threshold       = optional(number)
+    threshold_duration         = optional(number)
+    threshold_occurrences      = optional(string)
+    aggregation_window         = optional(number)
+    fill_option                = optional(string)
+    expiration_duration        = optional(number)
+  }))
+  default = {}
+
+  validation {
+    condition     = alltrue([for k in keys(var.metric_alert_overrides) : contains(keys(var.metric_alert_map), k)])
+    error_message = "metric_alert_overrides keys must exist in metric_alert_map."
+  }
 }
 
 variable "span_alert_overrides" {
-  description = "Per-service overrides for span_alert_map, keyed by service_name. Only the listed fields change."
-  type        = map(map(number))
-  default     = {}
+  description = "Per-key overrides for span_alert_map entries"
+  type = map(object({
+    service_title_name         = optional(string)
+    throughput_lower_threshold = optional(number)
+    throughput_upper_threshold = optional(number)
+    latency_threshold          = optional(number)
+    error_percent_threshold    = optional(number)
+    threshold_duration         = optional(number)
+    threshold_occurrences      = optional(string)
+    aggregation_window         = optional(number)
+    fill_option                = optional(string)
+    expiration_duration        = optional(number)
+  }))
+  default = {}
+
+  validation {
+    condition     = alltrue([for k in keys(var.span_alert_overrides) : contains(keys(var.span_alert_map), k)])
+    error_message = "span_alert_overrides keys must exist in span_alert_map."
+  }
 }

@@ -6,16 +6,12 @@ provider "newrelic" {
 
 ## Reusable variables
 locals {
-  web_title_template         = "{{tags.appName}} [{{conditionName}}] {{priority}}"
-  aggregation_window         = 30
-  aggregation_delay          = 30
-  threshold_duration         = 60
-  service_threshold_duration = 300
+  web_title_template = "{{tags.appName}} [{{conditionName}}] {{priority}}"
 
-  metric_alert_map_effective = {
-    for k, v in var.metric_alert_map : k => merge(v, lookup(var.metric_alert_overrides, v.service_name, {}))
+  metric_alerts = {
+    for k, v in var.metric_alert_map : k => merge(v, { for f, val in try(var.metric_alert_overrides[k], {}) : f => val if val != null })
   }
-  span_alert_map_effective = {
-    for k, v in var.span_alert_map : k => merge(v, lookup(var.span_alert_overrides, v.service_name, {}))
+  span_alerts = {
+    for k, v in var.span_alert_map : k => merge(v, { for f, val in try(var.span_alert_overrides[k], {}) : f => val if val != null })
   }
 }
