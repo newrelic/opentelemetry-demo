@@ -92,7 +92,7 @@ resource "newrelic_nrql_alert_condition" "span_service_latency" {
     threshold_occurrences = coalesce(each.value.threshold_occurrences, var.alert_defaults.threshold_occurrences)
   }
 
-  fill_option                    = var.alert_defaults.fill_option
+  fill_option                    = coalesce(each.value.fill_option, var.alert_defaults.fill_option)
   aggregation_window             = var.alert_defaults.aggregation_window
   aggregation_method             = "event_flow"
   aggregation_delay              = var.alert_defaults.aggregation_delay

@@ -40,6 +40,8 @@ terraform apply
 
 ## Variables
 
+The module requires Terraform 1.9 or later.
+
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
 | newrelic_api_key | New Relic User API Key | `string` | n/a | yes |
