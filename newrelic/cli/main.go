@@ -96,7 +96,7 @@ func newRootCmd() *cobra.Command {
 	pf := root.PersistentFlags()
 	pf.String("repo-dir", "", "path to a clone of the repository (default: found from the current directory)")
 	pf.Bool("dry-run", false, "print the commands that would run without running them")
-	pf.BoolP("yes", "y", false, "apply Terraform changes without asking for confirmation")
+	pf.Bool("auto-approve-terraform", false, "apply Terraform changes without asking for approval; required without a terminal")
 	pf.String(regionSetting.Flag, "", fmt.Sprintf("%s [$%s]", regionSetting.Usage, regionSetting.Env))
 
 	for _, a := range actions {

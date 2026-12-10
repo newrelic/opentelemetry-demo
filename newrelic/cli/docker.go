@@ -62,6 +62,9 @@ func uninstallDocker(s *session) error {
 	if err := checkTools("docker"); err != nil {
 		return err
 	}
+	if err := checkRemovals(s); err != nil {
+		return err
+	}
 	if err := s.run.Run("docker", composeArgs(s, false, "down", "-v"), composeEnv("", nil)); err != nil {
 		return err
 	}

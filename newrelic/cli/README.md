@@ -16,8 +16,8 @@ from the current directory, or from `--repo-dir`.
 | :--- | :--- |
 | `k8s` | `kubectl`, `helm`, and access to a cluster |
 | `docker` | `docker` with Compose v2 |
-| `account`, or `--enable-browser` | `terraform`, `curl`, `jq` and `bash` (on Windows, use WSL) |
-| `--with-resources` | `terraform` |
+| `account`, and Browser monitoring (on by default) | `terraform`, `curl`, `jq` and `bash` (on Windows, use WSL) |
+| Alerts and SLOs (on by default) | `terraform` |
 
 Building the CLI needs [Go](https://go.dev/dl/).
 
@@ -52,19 +52,29 @@ runs, with secrets masked. Add `--dry-run` to print them without running them.
 
 ### Examples
 
-Deploy to Kubernetes with an existing license key:
+Deploy to Kubernetes with Browser monitoring, alerts and SLOs, without
+prompts, for example in automation:
 
 ```bash
-nr-otel-cli install k8s --license-key "$NEW_RELIC_LICENSE_KEY"
+nr-otel-cli install k8s --license-key "$NEW_RELIC_LICENSE_KEY" \
+  --api-key "$NEW_RELIC_API_KEY" --account-id "$NEW_RELIC_ACCOUNT_ID" \
+  --auto-approve-terraform
 ```
 
-Create a sub-account, deploy to it with Browser monitoring, and add alerts and
-SLOs. The sub-account's ID and license key are saved for the later commands:
+Deploy only the demo, with just a license key:
+
+```bash
+nr-otel-cli install docker --license-key "$NEW_RELIC_LICENSE_KEY" \
+  --enable-browser=false --with-resources=false
+```
+
+Create a sub-account and deploy to it. The sub-account's ID and license key are
+saved for the later commands:
 
 ```bash
 nr-otel-cli install account --api-key NRAK-... --parent-account-id 1234567 \
   --subaccount-name "OTel Demo" --admin-group-name "Admin"
-nr-otel-cli install docker --enable-browser --with-resources
+nr-otel-cli install docker
 ```
 
 Check the deployment reports to New Relic, then remove it:
@@ -101,16 +111,17 @@ precedence over the saved configuration, unset `NEW_RELIC_LICENSE_KEY` and
 | `--license-key` | `NEW_RELIC_LICENSE_KEY` | License key the demo sends data with (`k8s`, `docker`) |
 | `--api-key` | `NEW_RELIC_API_KEY` | User API key for Terraform and `validate` |
 | `--account-id` | `NEW_RELIC_ACCOUNT_ID` | Account the demo reports to |
-| `--enable-browser` | `NEW_RELIC_ENABLE_BROWSER` | Add Browser monitoring to the frontend (`k8s`, `docker`) |
-| `--with-resources` | `NEW_RELIC_WITH_RESOURCES` | Create alerts and SLOs for the demo (`k8s`, `docker`) |
+| `--enable-browser` | `NEW_RELIC_ENABLE_BROWSER` | Add Browser monitoring to the frontend; on by default (`k8s`, `docker`) |
+| `--with-resources` | `NEW_RELIC_WITH_RESOURCES` | Create alerts and SLOs for the demo; on by default (`k8s`, `docker`) |
 | `--openshift` | `IS_OPENSHIFT_CLUSTER` | Install for OpenShift; auto-detected when not set (`k8s`) |
-| `--yes`, `-y` | | Apply Terraform changes without confirmation; required without a terminal |
+| `--auto-approve-terraform` | | Apply Terraform changes without asking for approval; required without a terminal |
 | `--repo-dir` | | Path to the clone, when not running inside it |
 
 ### Terraform
 
-Terraform shows its plan and asks for confirmation before changing anything,
-unless you pass `--yes`.
+Terraform shows its plan and asks for approval before changing anything,
+unless you pass `--auto-approve-terraform`. Without a terminal, the CLI fails
+before deploying anything if a Terraform change would need approval.
 
 The `account` target takes `--parent-account-id`, `--subaccount-name` and
 `--admin-group-name`. To also create a read-only user, add
@@ -125,17 +136,27 @@ if they have Terraform state, since those live in the sub-account.
 
 ### Browser monitoring, alerts and SLOs
 
-With `--enable-browser`, the CLI creates the Browser application with the
-`nr_browser` Terraform module the first time (this needs `--api-key` and
-`--account-id`), then passes its details to the frontend as
-`NEW_RELIC_BROWSER_*` environment variables.
+`install` and `upgrade` add Browser monitoring, alerts and SLOs by default. In a
+terminal, the CLI asks first. Both need `--api-key` and `--account-id`; without
+them, the CLI fails before deploying. The demo itself only needs a license key,
+so add `--enable-browser=false --with-resources=false` to deploy without them.
+Your choice is saved, so later commands, including `upgrade`, repeat it.
 
-With `--with-resources`, the CLI applies the `nr_resources` Terraform module
-after deploying (this needs `--api-key` and `--account-id`). The SLOs look up
+For Browser monitoring, the CLI creates the Browser application with the
+`nr_browser` Terraform module the first time, then passes its details to the
+frontend as `NEW_RELIC_BROWSER_*` environment variables.
+
+For alerts and SLOs, the CLI applies the `nr_resources` Terraform module after
+deploying. The SLOs look up
 the demo's services in New Relic, so the CLI first waits for their data, using
 the same checks as `validate`. This adds a few minutes to the first install.
 
 The Kubernetes and Docker deployments share the Browser application, alerts and
-SLOs, so uninstalling either leaves them in place. Add `--remove-browser` or
-`--remove-resources` to `uninstall k8s` or `uninstall docker` to delete them
-too.
+SLOs, so uninstalling either, or turning them off on `upgrade`, leaves them in
+place, and the CLI says so. Add `--remove-browser` or `--remove-resources` to
+`uninstall k8s` or `uninstall docker` to delete them too.
+
+The Browser application, alerts and SLOs belong to the account they were
+created in. If you deploy to a different account, for example after
+`install account`, the CLI fails instead of reusing or changing them. Remove
+them from the first account with `--account-id`, or turn them off.

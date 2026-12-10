@@ -59,6 +59,7 @@ cd "$SCRIPT_DIR/../cli" && \
   NEW_RELIC_REGION="$NEW_RELIC_REGION" \
   NEW_RELIC_LICENSE_KEY="$NEW_RELIC_LICENSE_KEY" \
   NEW_RELIC_ENABLE_BROWSER=false \
+  NEW_RELIC_WITH_RESOURCES=false \
   go run . install docker
 
 # Begin validation

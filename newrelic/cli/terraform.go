@@ -43,12 +43,55 @@ func (t *terraform) hasState() bool {
 	return json.Unmarshal(data, &state) == nil && len(state.Resources) > 0
 }
 
+// stateAccounts returns the distinct New Relic account IDs recorded on the
+// resources in the module's local state.
+func (t *terraform) stateAccounts() []string {
+	data, err := os.ReadFile(filepath.Join(t.dir, "terraform.tfstate"))
+	if err != nil {
+		return nil
+	}
+	var state struct {
+		Resources []struct {
+			Instances []struct {
+				Attributes struct {
+					AccountID any `json:"account_id"`
+				} `json:"attributes"`
+			} `json:"instances"`
+		} `json:"resources"`
+	}
+	if json.Unmarshal(data, &state) != nil {
+		return nil
+	}
+	seen := map[string]bool{}
+	var accounts []string
+	for _, r := range state.Resources {
+		for _, i := range r.Instances {
+			if id := formatID(i.Attributes.AccountID); id != "" && !seen[id] {
+				seen[id] = true
+				accounts = append(accounts, id)
+			}
+		}
+	}
+	return accounts
+}
+
+// otherAccount returns the first account in the module's state that isn't
+// accountID, or "" when the state only belongs to accountID.
+func (t *terraform) otherAccount(accountID string) string {
+	for _, a := range t.stateAccounts() {
+		if a != accountID {
+			return a
+		}
+	}
+	return ""
+}
+
 func (t *terraform) init() error {
 	return t.s.run.Run("terraform", t.args("init", "-input=false"), t.env)
 }
 
 func (t *terraform) approveArgs() []string {
-	if t.s.yes {
+	if t.s.autoApprove {
 		return []string{"-auto-approve", "-input=false"}
 	}
 	return nil
@@ -171,17 +214,21 @@ func uninstallAccount(s *session) error {
 		return err
 	}
 
-	// Resources and the Browser application live in the sub-account, so
-	// remove them before the account itself.
-	for _, dep := range []struct {
-		module    string
-		uninstall func(*session) error
-	}{{moduleResources, uninstallResources}, {moduleBrowser, uninstallBrowser}} {
-		if s.terraform(dep.module, nil).hasState() {
-			step("Removing %s first, as it depends on the sub-account", dep.module)
-			if err := dep.uninstall(s); err != nil {
-				return err
-			}
+	// The alerts, SLOs and Browser application in the sub-account go before
+	// the account itself. State for another account is left alone.
+	subAccountID, _ := s.run.Probe("terraform", tf.args("output", "-raw", "account_id"), nil)
+	for _, a := range []addon{resourcesAddon, browserAddon} {
+		dep := s.terraform(a.module, nil)
+		if !dep.hasState() {
+			continue
+		}
+		if other := dep.otherAccount(subAccountID); other != "" {
+			fmt.Printf("Leaving the %s: their Terraform state is in account %s, not the sub-account.\n", a.what, other)
+			continue
+		}
+		step("Removing the %s from the sub-account first", a.what)
+		if err := destroyModule(s, a, subAccountID); err != nil {
+			return err
 		}
 	}
 
@@ -213,17 +260,21 @@ func uninstallAccount(s *session) error {
 
 // --- resources -------------------------------------------------------------
 
-func accountScopedVars(s *session) (map[string]string, error) {
+// accountScopedVars returns the variables of the nr_browser and nr_resources
+// modules, for accountID or, when empty, the account of this run.
+func accountScopedVars(s *session, accountID string) (map[string]string, error) {
 	region, err := s.region()
 	if err != nil {
 		return nil, err
 	}
-	vars := map[string]string{"newrelic_region": region}
+	vars := map[string]string{"newrelic_region": region, "newrelic_account_id": accountID}
 	if vars["newrelic_api_key"], err = s.require(apiKeySetting); err != nil {
 		return nil, err
 	}
-	if vars["newrelic_account_id"], err = s.require(accountIDSetting); err != nil {
-		return nil, err
+	if accountID == "" {
+		if vars["newrelic_account_id"], err = s.require(accountIDSetting); err != nil {
+			return nil, err
+		}
 	}
 	addOptional(s, vars, "web_app_name", webAppNameSetting)
 	return vars, nil
@@ -236,7 +287,7 @@ func installResources(s *session) error {
 	if err := s.confirmTerraform(); err != nil {
 		return err
 	}
-	vars, err := accountScopedVars(s)
+	vars, err := accountScopedVars(s, "")
 	if err != nil {
 		return err
 	}
@@ -247,32 +298,38 @@ func installResources(s *session) error {
 	return tf.apply()
 }
 
-func uninstallResources(s *session) error {
-	return destroyModule(s, moduleResources, "New Relic resources", func() {})
-}
-
-func destroyModule(s *session, module, what string, after func()) error {
+// destroyModule destroys an add-on's Terraform state in accountID or, when
+// empty, the account of this run. It refuses to run against state that
+// belongs to a different account.
+func destroyModule(s *session, a addon, accountID string) error {
 	if err := checkTools("terraform"); err != nil {
 		return err
 	}
-	if !s.terraform(module, nil).hasState() {
-		fmt.Printf("No Terraform state found for the %s, nothing to uninstall.\n", what)
+	if !s.terraform(a.module, nil).hasState() {
+		fmt.Printf("No Terraform state found for the %s, nothing to remove.\n", a.what)
 		return nil
 	}
 	if err := s.confirmTerraform(); err != nil {
 		return err
 	}
-	vars, err := accountScopedVars(s)
+	vars, err := accountScopedVars(s, accountID)
 	if err != nil {
 		return err
 	}
-	tf := s.terraform(module, vars)
+	tf := s.terraform(a.module, vars)
+	if other := tf.otherAccount(vars["newrelic_account_id"]); other != "" {
+		return fmt.Errorf("the Terraform state for the %s is in account %s, not %s; re-run with --account-id %s to remove them",
+			a.what, other, vars["newrelic_account_id"], other)
+	}
 	if err := tf.init(); err != nil {
 		return err
 	}
 	if err := tf.destroy(); err != nil {
 		return err
 	}
-	after()
+	s.forget(a.setting.Env)
+	if a.module == moduleBrowser {
+		s.forget(browserKeys...)
+	}
 	return nil
 }

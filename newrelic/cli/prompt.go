@@ -58,18 +58,24 @@ func promptString(label string, validate func(string) error, allowEmpty bool) st
 	}
 }
 
-func promptBool(label string) bool {
+func promptBool(label string, def bool) bool {
+	choices := "[y/N]"
+	if def {
+		choices = "[Y/n]"
+	}
 	for {
-		fmt.Printf("%s [y/N]: ", label)
+		fmt.Printf("%s %s: ", label, choices)
 		val, err := readLine()
 		if err != nil {
 			fmt.Println()
 			os.Exit(1)
 		}
 		switch strings.ToLower(val) {
+		case "":
+			return def
 		case "y", "yes":
 			return true
-		case "", "n", "no":
+		case "n", "no":
 			return false
 		}
 	}

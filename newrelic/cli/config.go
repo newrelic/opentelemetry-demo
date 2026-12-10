@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"regexp"
@@ -14,12 +15,14 @@ import (
 // the saved config file, in that order of precedence, before prompting for it.
 // The environment variable name doubles as the key in the saved config file.
 type setting struct {
-	Env      string
-	Flag     string
-	Usage    string
-	Prompt   string
-	Secret   bool
-	Bool     bool
+	Env    string
+	Flag   string
+	Usage  string
+	Prompt string
+	Secret bool
+	Bool   bool
+	// Default is the value of a Bool setting that is not set anywhere.
+	Default  bool
 	Validate func(string) error
 }
 
@@ -35,10 +38,10 @@ var (
 	parentAccountIDSetting = setting{Env: "NEW_RELIC_PARENT_ACCOUNT_ID", Flag: "parent-account-id", Usage: "New Relic parent account to create the sub-account in",
 		Prompt: "Parent account ID to create the sub-account in", Validate: validateAccountID}
 	enableBrowserSetting = setting{Env: "NEW_RELIC_ENABLE_BROWSER", Flag: "enable-browser", Usage: "enable New Relic Browser monitoring on the frontend",
-		Prompt: "Enable New Relic Browser monitoring on the frontend?", Bool: true}
+		Prompt: "Enable New Relic Browser monitoring on the frontend?", Bool: true, Default: true}
 
 	withResourcesSetting = setting{Env: "NEW_RELIC_WITH_RESOURCES", Flag: "with-resources", Usage: "create alerts and SLOs for the demo with Terraform",
-		Prompt: "Create New Relic alerts and SLOs for the demo?", Bool: true}
+		Prompt: "Create New Relic alerts and SLOs for the demo?", Bool: true, Default: true}
 
 	subaccountNameSetting = setting{Env: "TF_VAR_subaccount_name", Flag: "subaccount-name", Usage: "name of the sub-account to create",
 		Prompt: "Name of the sub-account to create", Validate: validateNotEmpty}
@@ -71,7 +74,7 @@ func addFlags(cmd *cobra.Command, settings ...setting) {
 	for _, s := range settings {
 		usage := fmt.Sprintf("%s [$%s]", s.Usage, s.Env)
 		if s.Bool {
-			cmd.Flags().Bool(s.Flag, false, usage)
+			cmd.Flags().Bool(s.Flag, s.Default, usage)
 		} else {
 			cmd.Flags().String(s.Flag, "", usage)
 		}
@@ -84,7 +87,7 @@ type session struct {
 	repo        *Repo
 	run         *Runner
 	saved       map[string]string
-	yes         bool
+	autoApprove bool
 	interactive bool
 }
 
@@ -95,12 +98,12 @@ func newSession(cmd *cobra.Command) (*session, error) {
 		return nil, err
 	}
 	dryRun, _ := cmd.Flags().GetBool("dry-run")
-	yes, _ := cmd.Flags().GetBool("yes")
+	autoApprove, _ := cmd.Flags().GetBool("auto-approve-terraform")
 	s := &session{
 		cmd:         cmd,
 		repo:        repo,
 		run:         &Runner{DryRun: dryRun},
-		yes:         yes,
+		autoApprove: autoApprove,
 		interactive: isInteractive(),
 	}
 	s.saved, err = loadSavedConfig(s.savedConfigPath())
@@ -171,13 +174,13 @@ func (s *session) optional(st setting) string {
 }
 
 // flagBool resolves a boolean setting, prompting when it is unset and the
-// session is interactive, and defaulting to false otherwise.
+// session is interactive, and using its default otherwise.
 func (s *session) flagBool(st setting) bool {
 	val := s.get(st)
-	var b bool
+	b := st.Default
 	if val == "" {
 		if s.interactive {
-			b = promptBool(st.Prompt)
+			b = promptBool(st.Prompt, st.Default)
 		}
 	} else {
 		b = parseBool(val)
@@ -235,13 +238,15 @@ func (s *session) save() error {
 	return os.Chmod(s.savedConfigPath(), 0o600)
 }
 
-// confirmTerraform checks that Terraform can ask for confirmation, or that
-// the user already gave it with --yes.
+var errTerraformApproval = errors.New("terraform needs approval before changing anything in New Relic: run in a terminal to review the plan, or pass --auto-approve-terraform")
+
+// confirmTerraform checks that Terraform can ask for approval, or that the
+// user already gave it with --auto-approve-terraform.
 func (s *session) confirmTerraform() error {
-	if s.yes || s.interactive || s.run.DryRun {
+	if s.autoApprove || s.interactive || s.run.DryRun {
 		return nil
 	}
-	return fmt.Errorf("terraform needs confirmation before changing resources; re-run interactively or pass --yes")
+	return errTerraformApproval
 }
 
 func loadSavedConfig(path string) (map[string]string, error) {

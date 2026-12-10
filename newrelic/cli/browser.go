@@ -28,7 +28,7 @@ func createBrowserApp(s *session) (browserApp, error) {
 	if err := s.confirmTerraform(); err != nil {
 		return nil, err
 	}
-	vars, err := accountScopedVars(s)
+	vars, err := accountScopedVars(s, "")
 	if err != nil {
 		return nil, err
 	}
@@ -95,6 +95,9 @@ func browserOutputs(tf *terraform) (browserApp, error) {
 // environment or saved config, and creating the application otherwise.
 func ensureBrowserApp(s *session) (browserApp, error) {
 	if tf := s.terraform(moduleBrowser, nil); tf.hasState() {
+		if err := checkAddonAccount(s, browserAddon); err != nil {
+			return nil, err
+		}
 		step("Reading the Browser application details from Terraform")
 		app, err := browserOutputs(tf)
 		if err == nil {
@@ -121,10 +124,6 @@ func ensureBrowserApp(s *session) (browserApp, error) {
 
 	step("Creating the Browser application (Terraform)")
 	return createBrowserApp(s)
-}
-
-func uninstallBrowser(s *session) error {
-	return destroyModule(s, moduleBrowser, "Browser application", func() { s.forget(browserKeys...) })
 }
 
 func formatID(v any) string {

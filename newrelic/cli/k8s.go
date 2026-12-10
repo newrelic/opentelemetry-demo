@@ -126,6 +126,9 @@ func uninstallK8s(s *session) error {
 	if err := checkTools("kubectl", "helm"); err != nil {
 		return err
 	}
+	if err := checkRemovals(s); err != nil {
+		return err
+	}
 	for _, release := range []string{otelDemoRelease, nrK8sRelease} {
 		if _, exists := s.run.Probe("helm", []string{"status", release, "-n", k8sNamespace}, nil); !exists {
 			fmt.Printf("Helm release %s not found, skipping.\n", release)
