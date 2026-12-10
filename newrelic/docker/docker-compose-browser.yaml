@@ -1,8 +1,17 @@
+# Browser monitoring for the frontend, layered on docker-compose.yml with an
+# extra -f. The Browser application details come from the NEW_RELIC_BROWSER_*
+# variables in the environment that runs docker compose.
 services:
   frontend:
     volumes:
-      - ./config/monkey-patch-injected.js:/app/monkey-patch.js:z
+      - ./config/monkey-patch.js:/app/monkey-patch.js:z
     command:
       - "--require=./Instrumentation.js"
       - "--require=./monkey-patch.js"
       - "server.js"
+    environment:
+      - NEW_RELIC_BROWSER_LICENSE_KEY
+      - NEW_RELIC_BROWSER_APPLICATION_ID
+      - NEW_RELIC_BROWSER_ACCOUNT_ID
+      - NEW_RELIC_BROWSER_TRUST_KEY
+      - NEW_RELIC_BROWSER_AGENT_ID

@@ -3,194 +3,308 @@ package main
 import (
 	"fmt"
 	"os"
-	"path/filepath"
+	"regexp"
+	"sort"
 	"strings"
+
+	"github.com/spf13/cobra"
 )
 
-const (
-	// NOTE: keep these in sync with newrelic/scripts/common.sh
-	// (OTEL_DEMO_CHART_VERSION / NR_K8S_CHART_VERSION). Tracked for de-duplication.
-	OtelDemoChartVersion = "0.42.8"
-	NrK8sChartVersion    = "0.16.0"
-	OtelDemoNamespace    = "opentelemetry-demo"
-)
+// setting is a value the CLI can take from a flag, an environment variable or
+// the saved config file, in that order of precedence, before prompting for it.
+// The environment variable name doubles as the key in the saved config file.
+type setting struct {
+	Env      string
+	Flag     string
+	Usage    string
+	Prompt   string
+	Secret   bool
+	Bool     bool
+	Validate func(string) error
+}
 
 var (
-	isOpenShift = false
+	regionSetting = setting{Env: "NEW_RELIC_REGION", Flag: "region", Usage: "New Relic region: US, EU or JP (default US)", Validate: validateRegion}
 
-	// Global capture of shell environment for restoration after uninstall
-	InitialLicenseKey string
-	InitialAccountId  string
+	licenseKeySetting = setting{Env: "NEW_RELIC_LICENSE_KEY", Flag: "license-key", Usage: "New Relic license key (ends in NRAL)",
+		Prompt: "New Relic license key (ends in NRAL)", Secret: true, Validate: validateLicenseKey}
+	apiKeySetting = setting{Env: "NEW_RELIC_API_KEY", Flag: "api-key", Usage: "New Relic User API key (starts with NRAK-)",
+		Prompt: "New Relic User API key (starts with NRAK-)", Secret: true, Validate: validateUserAPIKey}
+	accountIDSetting = setting{Env: "NEW_RELIC_ACCOUNT_ID", Flag: "account-id", Usage: "New Relic account ID the demo reports to",
+		Prompt: "New Relic account ID the demo reports to", Validate: validateAccountID}
+	parentAccountIDSetting = setting{Env: "NEW_RELIC_PARENT_ACCOUNT_ID", Flag: "parent-account-id", Usage: "New Relic parent account to create the sub-account in",
+		Prompt: "Parent account ID to create the sub-account in", Validate: validateAccountID}
+	enableBrowserSetting = setting{Env: "NEW_RELIC_ENABLE_BROWSER", Flag: "enable-browser", Usage: "enable New Relic Browser monitoring on the frontend",
+		Prompt: "Enable New Relic Browser monitoring on the frontend?", Bool: true}
 
-	Paths = map[string]string{
-		"otel-values":         filepath.Join("..", "k8s", "helm", "opentelemetry-demo.yaml"),
-		"otel-browser-values": filepath.Join("..", "k8s", "helm", "nr-browser.yaml"),
-		"nr-k8s-values":       filepath.Join("..", "k8s", "helm", "nr-k8s-otel-collector.yaml"),
-		"docker-compose":      filepath.Join("..", "docker", "docker-compose.yml"),
-		"docker-patch":        filepath.Join("..", "docker", "config", "monkey-patch.js"),
-		"tf-account":          filepath.Join("..", "terraform", "nr_account"),
-		"tf-resources":        filepath.Join("..", "terraform", "nr_resources"),
-		"tf-browser":          filepath.Join("..", "terraform", "nr_browser"),
-	}
-
-	Charts = map[string]struct{ Name, Repo, Version, NS string }{
-		"nr-k8s":    {"nr-k8s-otel-collector", "newrelic/nr-k8s-otel-collector", NrK8sChartVersion, OtelDemoNamespace},
-		"otel-demo": {"otel-demo", "open-telemetry/opentelemetry-demo", OtelDemoChartVersion, OtelDemoNamespace},
-	}
+	subaccountNameSetting = setting{Env: "TF_VAR_subaccount_name", Flag: "subaccount-name", Usage: "name of the sub-account to create",
+		Prompt: "Name of the sub-account to create", Validate: validateNotEmpty}
+	adminGroupNameSetting = setting{Env: "TF_VAR_admin_group_name", Flag: "admin-group-name", Usage: "existing group to grant admin access to the sub-account",
+		Prompt: "Existing group to grant admin access to the sub-account", Validate: validateNotEmpty}
+	adminRoleNameSetting   = setting{Env: "TF_VAR_admin_role_name", Flag: "admin-role-name", Usage: "role granted to the admin group (Terraform default: all_product_admin)"}
+	adminAuthDomainSetting = setting{Env: "TF_VAR_admin_authentication_domain_name", Flag: "admin-auth-domain", Usage: "authentication domain of the admin group (Terraform default: Default)"}
+	readonlyEmailSetting   = setting{Env: "TF_VAR_readonly_user_email", Flag: "readonly-user-email", Usage: "email of a read-only user to create (optional)",
+		Prompt: "Email of a read-only user to create (leave empty to skip)"}
+	readonlyNameSetting = setting{Env: "TF_VAR_readonly_user_name", Flag: "readonly-user-name", Usage: "display name of the read-only user",
+		Prompt: "Display name of the read-only user", Validate: validateNotEmpty}
+	readonlyRoleNameSetting   = setting{Env: "TF_VAR_readonly_role_name", Flag: "readonly-role-name", Usage: "role granted to the read-only group (Terraform default: read_only)"}
+	readonlyAuthDomainSetting = setting{Env: "TF_VAR_readonly_authentication_domain_name", Flag: "readonly-auth-domain", Usage: "authentication domain for the read-only user (Terraform default: Default)"}
+	webAppNameSetting         = setting{Env: "TF_VAR_web_app_name", Flag: "web-app-name", Usage: "name of the Browser application (Terraform default: frontend)"}
 )
 
-type Config struct {
-	LicenseKey, ApiKey, AccountId, Region, Target, Action                              string
-	EnableBrowser                                                                      *bool
-	SubAccountId                                                                       string
-	ParentAccountId                                                                    string
-	SubaccountName, AdminGroupName                                                     string
-	ReadonlyUserEmail, ReadonlyUserName                                                string
-	BrowserLicenseKey, BrowserAppID, BrowserAccountID, BrowserTrustKey, BrowserAgentID string
+// Browser application details, produced by the nr_browser Terraform module.
+// They are passed to the frontend as environment variables of the same name.
+var browserKeys = []string{
+	"NEW_RELIC_BROWSER_LICENSE_KEY",
+	"NEW_RELIC_BROWSER_APPLICATION_ID",
+	"NEW_RELIC_BROWSER_ACCOUNT_ID",
+	"NEW_RELIC_BROWSER_TRUST_KEY",
+	"NEW_RELIC_BROWSER_AGENT_ID",
 }
 
-// CaptureInitialEnv stores the shell's variables before .env loads
-func CaptureInitialEnv() {
-	InitialLicenseKey = os.Getenv("NEW_RELIC_LICENSE_KEY")
-	InitialAccountId = os.Getenv("NEW_RELIC_ACCOUNT_ID")
+const savedConfigFile = ".nr-otel-demo.env"
+
+func addFlags(cmd *cobra.Command, settings ...setting) {
+	for _, s := range settings {
+		usage := fmt.Sprintf("%s [$%s]", s.Usage, s.Env)
+		if s.Bool {
+			cmd.Flags().Bool(s.Flag, false, usage)
+		} else {
+			cmd.Flags().String(s.Flag, "", usage)
+		}
+	}
 }
 
-func loadConfig(cfg *Config) {
-	// 1. Load .env file preserving original case for Terraform compatibility
-	if envData, err := os.ReadFile(".env"); err == nil {
-		lines := strings.Split(string(envData), "\n")
-		for _, line := range lines {
-			pair := strings.SplitN(line, "=", 2)
-			if len(pair) == 2 {
-				key := strings.TrimSpace(pair[0])
-				val := strings.TrimSpace(pair[1])
-				os.Setenv(key, val)
-			}
+// session holds everything a single command run needs.
+type session struct {
+	cmd         *cobra.Command
+	repo        *Repo
+	run         *Runner
+	saved       map[string]string
+	yes         bool
+	interactive bool
+}
+
+func newSession(cmd *cobra.Command) (*session, error) {
+	repoDir, _ := cmd.Flags().GetString("repo-dir")
+	repo, err := findRepo(repoDir)
+	if err != nil {
+		return nil, err
+	}
+	dryRun, _ := cmd.Flags().GetBool("dry-run")
+	yes, _ := cmd.Flags().GetBool("yes")
+	s := &session{
+		cmd:         cmd,
+		repo:        repo,
+		run:         &Runner{DryRun: dryRun},
+		yes:         yes,
+		interactive: isInteractive(),
+	}
+	s.saved, err = loadSavedConfig(s.savedConfigPath())
+	if err != nil {
+		return nil, err
+	}
+	for _, k := range []string{licenseKeySetting.Env, apiKeySetting.Env, "NEW_RELIC_BROWSER_LICENSE_KEY"} {
+		s.run.AddSecret(s.saved[k])
+		s.run.AddSecret(os.Getenv(k))
+	}
+	return s, nil
+}
+
+func (s *session) savedConfigPath() string {
+	return s.repo.Path(savedConfigFile)
+}
+
+// get returns a setting's value without prompting, or "" if unset.
+func (s *session) get(st setting) string {
+	val := ""
+	if f := s.cmd.Flags().Lookup(st.Flag); f != nil && f.Changed {
+		val = f.Value.String()
+	} else if v := os.Getenv(st.Env); v != "" {
+		val = v
+	} else {
+		val = s.saved[st.Env]
+	}
+	val = strings.TrimSpace(val)
+	if st.Secret {
+		s.run.AddSecret(val)
+	}
+	return val
+}
+
+// require returns a setting's value, prompting for it when running
+// interactively, or failing with a hint about how to provide it.
+func (s *session) require(st setting) (string, error) {
+	val := s.get(st)
+	if val == "" {
+		if !s.interactive {
+			return "", fmt.Errorf("missing --%s (or the %s environment variable)", st.Flag, st.Env)
+		}
+		val = promptString(st.Prompt, st.Validate, false)
+	}
+	if st.Validate != nil {
+		if err := st.Validate(val); err != nil {
+			return "", fmt.Errorf("invalid --%s: %w", st.Flag, err)
 		}
 	}
-
-	if cfg.Region == "" {
-		cfg.Region = strings.ToUpper(getEnvOrDefault("NEW_RELIC_REGION", "US"))
+	if st.Secret {
+		s.run.AddSecret(val)
 	}
+	s.remember(st.Env, val)
+	return val, nil
+}
 
-	// Helper to check both uppercase and lowercase suffixes for TF_VARs
-	getTFVar := func(suffix string) string {
-		val := os.Getenv("TF_VAR_" + suffix)
-		if val == "" {
-			val = os.Getenv("TF_VAR_" + strings.ToUpper(suffix))
+// optional returns a setting's value, prompting for it (allowing an empty
+// answer) only if it has a prompt and the session is interactive.
+func (s *session) optional(st setting) string {
+	val := s.get(st)
+	if val == "" && st.Prompt != "" && s.interactive {
+		val = promptString(st.Prompt, nil, true)
+	}
+	if val != "" {
+		s.remember(st.Env, val)
+	}
+	return val
+}
+
+// flagBool resolves a boolean setting, prompting when it is unset and the
+// session is interactive, and defaulting to false otherwise.
+func (s *session) flagBool(st setting) bool {
+	val := s.get(st)
+	var b bool
+	if val == "" {
+		if s.interactive {
+			b = promptBool(st.Prompt)
 		}
-		return val
+	} else {
+		b = parseBool(val)
 	}
+	s.remember(st.Env, fmt.Sprint(b))
+	return b
+}
 
-	// 2. Populate fields from Environment (Standardizing to match Config struct)
-	if cfg.LicenseKey == "" {
-		cfg.LicenseKey = os.Getenv("NEW_RELIC_LICENSE_KEY")
+func (s *session) region() (string, error) {
+	r := strings.ToUpper(s.get(regionSetting))
+	if r == "" {
+		r = "US"
 	}
-	if cfg.ApiKey == "" {
-		cfg.ApiKey = os.Getenv("NEW_RELIC_API_KEY")
+	if err := validateRegion(r); err != nil {
+		return "", err
 	}
-	if cfg.AccountId == "" {
-		cfg.AccountId = os.Getenv("NEW_RELIC_ACCOUNT_ID")
-	}
+	s.remember(regionSetting.Env, r)
+	return r, nil
+}
 
-	// Meta and Terraform Vars (Lowercase suffixes for variables.tf alignment)
-	// NOTE: SubAccountId is intentionally NOT restored from TF_VAR_newrelic_account_id
-	// here. It's only meant to hold a sub-account ID freshly created by this run's
-	// "account" provisioning step (see terraform.go), which also sets AccountId to the
-	// same value. Restoring it from a leftover env var let a stale sub-account ID from
-	// a previous run silently override an explicit --NEW_RELIC_ACCOUNT_ID flag later
-	// (buildEnvMap checked SubAccountId before AccountId). AccountId's own restoration
-	// from NEW_RELIC_ACCOUNT_ID below already covers the "reuse across invocations" case.
-	if cfg.ParentAccountId == "" {
-		cfg.ParentAccountId = getTFVar("newrelic_parent_account_id")
+func (s *session) remember(key, val string) {
+	if val != "" {
+		s.saved[key] = val
 	}
-	if cfg.SubaccountName == "" {
-		cfg.SubaccountName = getTFVar("subaccount_name")
-	}
-	if cfg.AdminGroupName == "" {
-		cfg.AdminGroupName = getTFVar("admin_group_name")
-	}
-	if cfg.ReadonlyUserEmail == "" {
-		cfg.ReadonlyUserEmail = getTFVar("readonly_user_email")
-	}
-	if cfg.ReadonlyUserName == "" {
-		cfg.ReadonlyUserName = getTFVar("readonly_user_name")
-	}
+}
 
-	// Browser fields from OS/Env
-	if cfg.BrowserLicenseKey == "" {
-		cfg.BrowserLicenseKey = os.Getenv("BROWSER_LICENSE_KEY")
+func (s *session) forget(keys ...string) {
+	for _, k := range keys {
+		delete(s.saved, k)
 	}
-	if cfg.BrowserAppID == "" {
-		cfg.BrowserAppID = os.Getenv("BROWSER_APPLICATION_ID")
-	}
-	if cfg.BrowserAccountID == "" {
-		cfg.BrowserAccountID = os.Getenv("BROWSER_ACCOUNT_ID")
-	}
-	if cfg.BrowserTrustKey == "" {
-		cfg.BrowserTrustKey = os.Getenv("BROWSER_TRUST_KEY")
-	}
-	if cfg.BrowserAgentID == "" {
-		cfg.BrowserAgentID = os.Getenv("BROWSER_AGENT_ID")
-	}
+}
 
-	// 3. Populate EnableBrowser from Flag/Env
-	if cfg.EnableBrowser == nil {
-		if envVal := os.Getenv("NEW_RELIC_ENABLE_BROWSER"); envVal != "" {
-			b := strings.ToLower(envVal) == "true"
-			cfg.EnableBrowser = &b
-		}
+// save persists the values used by a successful run, so that later commands
+// (for example, deploying with the license key of a sub-account the CLI just
+// created) don't need them again.
+func (s *session) save() error {
+	if s.run.DryRun {
+		return nil
 	}
-
-	if cfg.Action == "uninstall" {
-		return
-	}
-
-	// 4. Consolidated Browser Prompt (Asked once here if still unknown)
-	if cfg.EnableBrowser == nil && (cfg.Target == "k8s" || cfg.Target == "docker") {
-		fmt.Println("\n>>> Browser Monitoring configuration missing.")
-		enable := promptBool("Do you want to enable Digital Experience Monitoring (Browser)?")
-		cfg.EnableBrowser = &enable
-	}
-
-	// Standard prompts for K8s/Docker
-	if cfg.Target == "k8s" || cfg.Target == "docker" {
-		if cfg.LicenseKey == "" {
-			cfg.LicenseKey = promptUser("Enter your License Key (ends in -NRAL)", validateLicenseKey)
-		}
-
-		// If Browser is enabled, we MUST have API Key and Account ID for the Terraform step
-		if cfg.EnableBrowser != nil && *cfg.EnableBrowser {
-			if cfg.ApiKey == "" {
-				cfg.ApiKey = promptUser("Enter your User API Key (begins with NRAK-)", validateUserApiKey)
-			}
-			if cfg.AccountId == "" {
-				cfg.AccountId = promptUser("Enter your New Relic Account ID", validateNotEmpty)
-			}
+	keys := make([]string, 0, len(s.saved))
+	for k, v := range s.saved {
+		if v != "" {
+			keys = append(keys, k)
 		}
 	}
+	sort.Strings(keys)
+	var b strings.Builder
+	for _, k := range keys {
+		fmt.Fprintf(&b, "%s=%s\n", k, s.saved[k])
+	}
+	if err := os.WriteFile(s.savedConfigPath(), []byte(b.String()), 0o600); err != nil {
+		return err
+	}
+	// WriteFile keeps the mode of an existing file, so tighten it explicitly.
+	return os.Chmod(s.savedConfigPath(), 0o600)
+}
 
-	if cfg.Target == "account" || cfg.Target == "resources" || cfg.Target == "browser" {
-		if cfg.ApiKey == "" {
-			cfg.ApiKey = promptUser("User API Key (NRAK)", validateUserApiKey)
+// confirmTerraform checks that Terraform can ask for confirmation, or that
+// the user already gave it with --yes.
+func (s *session) confirmTerraform() error {
+	if s.yes || s.interactive || s.run.DryRun {
+		return nil
+	}
+	return fmt.Errorf("terraform needs confirmation before changing resources; re-run interactively or pass --yes")
+}
+
+func loadSavedConfig(path string) (map[string]string, error) {
+	saved := map[string]string{}
+	data, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return saved, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
 		}
-		if cfg.AccountId == "" {
-			cfg.AccountId = promptUser("Parent Account ID", validateNotEmpty)
+		if k, v, ok := strings.Cut(line, "="); ok {
+			saved[strings.TrimSpace(k)] = strings.TrimSpace(v)
 		}
 	}
+	return saved, nil
+}
 
-	if cfg.Target == "account" {
-		if cfg.SubaccountName == "" {
-			cfg.SubaccountName = promptUser("New Subaccount Name", validateNotEmpty)
-		}
-		if cfg.AdminGroupName == "" {
-			cfg.AdminGroupName = promptUser("Existing Admin Group Name", validateNotEmpty)
-		}
-		if cfg.ReadonlyUserEmail == "" {
-			cfg.ReadonlyUserEmail = promptUser("New Read-Only User Email", validateNotEmpty)
-		}
-		if cfg.ReadonlyUserName == "" {
-			cfg.ReadonlyUserName = promptUser("New Read-Only User Name", validateNotEmpty)
-		}
+func parseBool(v string) bool {
+	switch strings.ToLower(strings.TrimSpace(v)) {
+	case "true", "y", "yes", "1":
+		return true
 	}
+	return false
+}
+
+func validateRegion(v string) error {
+	switch strings.ToUpper(v) {
+	case "US", "EU", "JP":
+		return nil
+	}
+	return fmt.Errorf("region must be US, EU or JP, got %q", v)
+}
+
+func validateLicenseKey(v string) error {
+	if len(v) != 40 || !strings.HasSuffix(v, "NRAL") {
+		return fmt.Errorf("must be 40 characters and end with NRAL")
+	}
+	return nil
+}
+
+func validateUserAPIKey(v string) error {
+	if !strings.HasPrefix(v, "NRAK-") || len(v) != 32 {
+		return fmt.Errorf("must start with NRAK- and be 32 characters")
+	}
+	return nil
+}
+
+// Matches a positive integer with no leading zeros.
+var accountIDPattern = regexp.MustCompile(`^[1-9][0-9]*$`)
+
+func validateAccountID(v string) error {
+	if !accountIDPattern.MatchString(v) {
+		return fmt.Errorf("must be a numeric account ID")
+	}
+	return nil
+}
+
+func validateNotEmpty(v string) error {
+	if strings.TrimSpace(v) == "" {
+		return fmt.Errorf("value is required")
+	}
+	return nil
 }

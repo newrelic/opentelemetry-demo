@@ -1,118 +1,131 @@
 # New Relic OpenTelemetry Demo CLI
 
-This CLI tool automates the deployment of the OpenTelemetry Astronomy Shop demo and its integration with New Relic. It supports provisioning New Relic sub-accounts via Terraform, deploying to Kubernetes via Helm, or running locally with Docker Compose.
+This CLI deploys the OpenTelemetry Astronomy Shop demo with New Relic, to
+Kubernetes (Helm) or Docker Compose. It also creates the New Relic sub-account,
+Browser application and resources (alerts, SLOs) for the demo with Terraform.
+
+The CLI runs on a clone of this repository. It uses the Helm values, compose
+files and Terraform modules in `newrelic/` as they are, so to customise a
+deployment you edit those files and re-run the CLI. It finds the repository
+from the current directory, or from `--repo-dir`.
 
 ## Prerequisites
 
-Ensure the following tools are installed based on your target environment for compiling or running locally:
-
-| Target | Required Tools |
+| Target | Required tools |
 | :--- | :--- |
-| **All** | **Go** (1.20+) |
-| **Kubernetes** | `kubectl`, `helm` |
-| **Docker** | `docker` (with Compose V2 support) |
-| **Terraform** | `terraform`, `jq`, `curl` |
+| `k8s` | `kubectl`, `helm`, and access to a cluster |
+| `docker` | `docker` with Compose v2 |
+| `account`, `browser` | `terraform`, `curl`, `jq` and `bash` (on Windows, use WSL) |
+| `resources` | `terraform` |
 
-## Compilation
+Building the CLI needs [Go](https://go.dev/dl/).
 
-To compile the project into a single binary for your corresponding to your operating system, run the following command from the `cli/` directory:
+## Build
 
-### macOS (Apple Silicon / M1 / M2)
-
-```bash
-GOOS=darwin GOARCH=arm64 go build -o nr-otel-cli .
-```
-
-### macOS (Intel)
+From `newrelic/cli`:
 
 ```bash
-GOOS=darwin GOARCH=amd64 go build -o nr-otel-cli .
+go build -o nr-otel-cli .
 ```
 
-### Linux (AMD64)
+Or run it without building: `go run . <command>`.
+
+## Usage
 
 ```bash
-GOOS=linux GOARCH=amd64 go build -o nr-otel-cli .
+nr-otel-cli <action> <target> [flags]
 ```
 
-### Windows
+| Action | Targets |
+| :--- | :--- |
+| `install` | `k8s`, `docker`, `account`, `resources`, `browser` |
+| `upgrade` | `k8s`, `docker`, `account`, `resources`, `browser` |
+| `uninstall` | `k8s`, `docker`, `account`, `resources`, `browser` |
+| `validate` | `k8s`, `docker`, `newrelic` |
+
+Run `nr-otel-cli` with no arguments in a terminal for an interactive menu. Run
+`nr-otel-cli <action> <target> --help` for the flags of each command.
+
+Every command prints the `helm`, `kubectl`, `terraform` or `docker` commands it
+runs, with secrets masked. Add `--dry-run` to print them without running them.
+
+### Examples
+
+Deploy to Kubernetes with an existing license key:
 
 ```bash
-GOOS=windows GOARCH=amd64 go build -o nr-otel-cli .
+nr-otel-cli install k8s --license-key "$NEW_RELIC_LICENSE_KEY"
 ```
 
-### Run the Binary
-
-Ensure the binary has execution permissions (Mac/Linux) and run it:
+Create a sub-account, deploy to it with Browser monitoring, and add alerts and
+SLOs. The sub-account's ID and license key are saved for the later commands:
 
 ```bash
-chmod +x nr-otel-cli
-./nr-otel-cli
+nr-otel-cli install account --api-key NRAK-... --parent-account-id 1234567 \
+  --subaccount-name "OTel Demo" --admin-group-name "Admin"
+nr-otel-cli install docker --enable-browser
+nr-otel-cli install resources
 ```
 
-## General Usage
-
-The CLI supports both an interactive guided mode and a non-interactive batch mode.
-
-### 1. Interactive Mode
-
-Simply run the binary (or use `go run`) without arguments to start the interactive wizard:
+Check the deployment reports to New Relic, then remove it:
 
 ```bash
-./nr-otel-cli
-# OR
-go run .
-
+nr-otel-cli validate k8s --cleanup
 ```
 
-The wizard will guide you through selecting an **Action** (Install, Upgrade, Uninstall) and a **Target** (Account, Resources, K8s, Docker), prompting for required credentials as needed.
+## Configuration
 
-### 2. Batch Mode
+Each flag can also be set with the environment variable shown in its `--help`,
+for example `--license-key` with `NEW_RELIC_LICENSE_KEY`. Values are taken from,
+in order:
 
-For automation, you can provide the action and target directly:
+1. flags
+2. environment variables
+3. the saved configuration in `newrelic/.nr-otel-demo.env`
 
-```bash
-./nr-otel-cli <action> <target> [flags]
+When a required value is still missing, the CLI prompts for it in a terminal,
+and fails otherwise.
 
-# OR
-go run . <action> <target> [flags]
+After each successful command, the CLI saves the values it used to
+`newrelic/.nr-otel-demo.env` (gitignored, readable only by you). This includes
+the license key and account ID of a sub-account created with `install account`,
+and the Browser application details. Because environment variables take
+precedence over the saved configuration, unset `NEW_RELIC_LICENSE_KEY` and
+`NEW_RELIC_ACCOUNT_ID` in your shell to use the sub-account's values.
 
-```
+### Common flags
 
-**Valid Actions:** `install`, `upgrade`, `uninstall`.
+| Flag | Environment variable | Description |
+| :--- | :--- | :--- |
+| `--region` | `NEW_RELIC_REGION` | `US` (default), `EU` or `JP` |
+| `--license-key` | `NEW_RELIC_LICENSE_KEY` | License key the demo sends data with (`k8s`, `docker`) |
+| `--api-key` | `NEW_RELIC_API_KEY` | User API key for Terraform and `validate` |
+| `--account-id` | `NEW_RELIC_ACCOUNT_ID` | Account the demo reports to |
+| `--enable-browser` | `NEW_RELIC_ENABLE_BROWSER` | Add Browser monitoring to the frontend (`k8s`, `docker`) |
+| `--openshift` | `IS_OPENSHIFT_CLUSTER` | Install for OpenShift; auto-detected when not set (`k8s`) |
+| `--yes`, `-y` | | Apply Terraform changes without confirmation; required without a terminal |
+| `--repo-dir` | | Path to the clone, when not running inside it |
 
-**Valid Targets:** `account`, `resources`, `k8s`, `docker`.
+### Terraform
 
----
+Terraform shows its plan and asks for confirmation before changing anything,
+unless you pass `--yes`.
 
-## Configuration Flags
+The `account` target takes `--parent-account-id`, `--subaccount-name` and
+`--admin-group-name`. To also create a read-only user, add
+`--readonly-user-email` and `--readonly-user-name`. Optional variables have
+their own flags, such as `--admin-role-name`, and any other `TF_VAR_*`
+environment variable is passed to Terraform, for example
+`TF_VAR_low_throughput_alert_enabled=true` for the `resources` target. See the
+module READMEs under [`../terraform`](../terraform) for all variables.
 
-All flags can be passed as command-line arguments (e.g., `--NEW_RELIC_REGION=EU`) or set as environment variables (e.g., `export NEW_RELIC_REGION=EU`).
+`uninstall account` first destroys the `resources` and `browser` Terraform
+state, if there is any, since those live in the sub-account.
 
-### Global Flags
+### Browser monitoring
 
-* `--NEW_RELIC_REGION`: "US" or "EU" (Default: US).
-* `--NEW_RELIC_ENABLE_BROWSER`: Set to "true" to enable Browser Monitoring (K8s/Docker only).
-
-### Deployment Flags (K8s / Docker)
-
-* `--NEW_RELIC_LICENSE_KEY`: Your New Relic License Key (must end in `NRAL`).
-
-### Terraform Account Flags (Target: `account`)
-
-* `--NEW_RELIC_API_KEY`: New Relic User API Key (starts with `NRAK-`).
-* `--NEW_RELIC_ACCOUNT_ID`: Your Parent Account ID.
-* `--TF_VAR_SUBACCOUNT_NAME`: Name for the new sub-account.
-* `--TF_VAR_ADMIN_GROUP_NAME`: Existing group name to grant Admin access.
-* `--TF_VAR_READONLY_USER_NAME`: Name for the new read-only user.
-* `--TF_VAR_READONLY_USER_EMAIL`: Email for the new read-only user.
-
-### Browser Monitoring Flags
-
-Required if `NEW_RELIC_ENABLE_BROWSER` is true:
-
-* `--BROWSER_LICENSE_KEY`
-* `--BROWSER_APPLICATION_ID`
-* `--BROWSER_ACCOUNT_ID`
-* `--BROWSER_TRUST_KEY`
-* `--BROWSER_AGENT_ID`
+With `--enable-browser`, the CLI creates the Browser application with the
+`nr_browser` Terraform module the first time (this needs `--api-key` and
+`--account-id`), then passes its details to the frontend as
+`NEW_RELIC_BROWSER_*` environment variables. Uninstalling `k8s` or `docker`
+leaves the Browser application in place; remove it with `uninstall browser`.

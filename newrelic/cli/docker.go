@@ -2,83 +2,97 @@ package main
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
+	"time"
 )
 
-// handleDocker manages Docker Compose deployment and Browser instrumentation.
-func handleDocker(action string, cfg *Config) {
-	checkTools("docker")
-
-	basePath := Paths["docker-compose"]
-	envPath := filepath.Join("..", "..", ".env")
-	envOverridePath := filepath.Join("..", "..", ".env.override")
-
-	args := []string{"compose"}
-
-	if _, err := os.Stat(envPath); err == nil {
-		args = append(args, "--env-file", envPath)
+func composeArgs(s *session, browser bool, args ...string) []string {
+	base := []string{"compose",
+		"--env-file", s.repo.TopLevel(".env"),
+		"--env-file", s.repo.TopLevel(".env.override"),
+		"-f", s.repo.Path("docker", "docker-compose.yml")}
+	if browser {
+		base = append(base, "-f", s.repo.Path("docker", "docker-compose-browser.yaml"))
 	}
-	if _, err := os.Stat(envOverridePath); err == nil {
-		args = append(args, "--env-file", envOverridePath)
+	return append(base, args...)
+}
+
+// composeEnv sets the variables the compose files interpolate. Commands that
+// don't start containers still need NEW_RELIC_LICENSE_KEY set, or compose
+// warns about it.
+func composeEnv(licenseKey string, app browserApp) []string {
+	if licenseKey == "" {
+		licenseKey = "unused"
 	}
-
-	args = append(args, "-f", basePath)
-
-	if action == "uninstall" {
-		args = append(args, "down", "-v")
-		env := overrideEnv(map[string]string{"NEW_RELIC_LICENSE_KEY": "DUMMY_LICENSE_KEY"})
-		runCommand("docker", args, env)
-		return
+	env := map[string]string{"NEW_RELIC_LICENSE_KEY": licenseKey}
+	for k, v := range app {
+		env[k] = v
 	}
+	return overrideEnv(env)
+}
 
-	// Browser setup logic: executes only if enabled
-	if cfg.EnableBrowser != nil && *cfg.EnableBrowser {
-		if cfg.BrowserAppID == "" {
-			fmt.Println("\n>>> Setting up Browser Monitoring (Terraform)...")
-			oldTarget := cfg.Target
-			cfg.Target = "browser"
-			handleTerraform("install", cfg)
-			cfg.Target = oldTarget
-		} else {
-			fmt.Println("\n>>> Browser configuration found, skipping Terraform.")
+func installDocker(s *session) error {
+	if err := checkTools("docker"); err != nil {
+		return err
+	}
+	licenseKey, err := s.require(licenseKeySetting)
+	if err != nil {
+		return err
+	}
+	var app browserApp
+	if s.flagBool(enableBrowserSetting) {
+		if app, err = ensureBrowserApp(s); err != nil {
+			return err
 		}
 	}
 
-	if cfg.EnableBrowser != nil && *cfg.EnableBrowser {
-		fmt.Println("\n>>> Injecting Browser IDs into Docker Patch...")
-		contentBytes, err := os.ReadFile(Paths["docker-patch"])
-		if err == nil {
-			content := string(contentBytes)
-			content = strings.ReplaceAll(content, "$LICENSE_KEY", cfg.BrowserLicenseKey)
-			content = strings.ReplaceAll(content, "$APPLICATION_ID", cfg.BrowserAppID)
-			content = strings.ReplaceAll(content, "$ACCOUNT_ID", cfg.BrowserAccountID)
-			content = strings.ReplaceAll(content, "$TRUST_KEY", cfg.BrowserTrustKey)
-			content = strings.ReplaceAll(content, "$AGENT_ID", cfg.BrowserAgentID)
-
-			injectedPatchPath := filepath.Join(filepath.Dir(Paths["docker-patch"]), "monkey-patch-injected.js")
-			os.WriteFile(injectedPatchPath, []byte(content), 0644)
-
-			overrideYamlPath := filepath.Join(filepath.Dir(basePath), "docker-compose-browser.yaml")
-			overrideContent := `
-services:
-  frontend:
-    volumes:
-      - ./config/monkey-patch-injected.js:/app/monkey-patch.js:z
-    command:
-      - "--require=./Instrumentation.js"
-      - "--require=./monkey-patch.js"
-      - "server.js"
-`
-			os.WriteFile(overrideYamlPath, []byte(overrideContent), 0644)
-			args = append(args, "-f", overrideYamlPath)
-		}
+	step("Starting the OpenTelemetry Demo with Docker Compose")
+	args := composeArgs(s, app != nil, "up", "--force-recreate", "--remove-orphans", "--detach")
+	if err := s.run.Run("docker", args, composeEnv(licenseKey, app)); err != nil {
+		return err
 	}
+	step("Done. It can take 2-5 minutes for data to show up in New Relic.")
+	fmt.Println("Open the store at http://localhost:8080")
+	return nil
+}
 
-	args = append(args, "up", "--force-recreate", "--remove-orphans", "--detach")
-	env := overrideEnv(map[string]string{"NEW_RELIC_LICENSE_KEY": cfg.LicenseKey})
-	runCommand("docker", args, env)
+func uninstallDocker(s *session) error {
+	if err := checkTools("docker"); err != nil {
+		return err
+	}
+	if err := s.run.Run("docker", composeArgs(s, false, "down", "-v"), composeEnv("", nil)); err != nil {
+		return err
+	}
+	browserHint(s)
+	return nil
+}
 
-	saveConfigToEnv(cfg)
+func waitDocker(s *session) error {
+	if err := checkTools("docker"); err != nil {
+		return err
+	}
+	env := composeEnv("", nil)
+	services, ok := s.run.Probe("docker", composeArgs(s, false, "config", "--services"), env)
+	if !ok {
+		return fmt.Errorf("could not list the Docker Compose services")
+	}
+	total := len(strings.Fields(services))
+
+	step("Waiting up to a minute for all %d containers to be running", total)
+	if s.run.DryRun {
+		return nil
+	}
+	for attempt := 1; ; attempt++ {
+		out, _ := s.run.Probe("docker", composeArgs(s, false, "ps", "--filter", "status=running", "-q"), env)
+		running := len(strings.Fields(out))
+		if running >= total {
+			fmt.Println("All containers are running.")
+			return nil
+		}
+		if attempt == 30 {
+			return fmt.Errorf("timed out waiting for containers: %d of %d running", running, total)
+		}
+		fmt.Printf("%d of %d containers running...\n", running, total)
+		time.Sleep(2 * time.Second)
+	}
 }
