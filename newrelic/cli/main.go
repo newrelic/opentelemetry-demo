@@ -94,7 +94,7 @@ func newRootCmd() *cobra.Command {
 		},
 	}
 	pf := root.PersistentFlags()
-	pf.String("repo-dir", "", "path to a clone of the repository (default: found from the current directory)")
+	pf.String("working-dir", "", "the newrelic/ directory of a clone of the repository (default: the current directory)")
 	pf.Bool("dry-run", false, "print the commands that would run without running them")
 	pf.Bool("auto-approve-terraform", false, "apply Terraform changes without asking for approval; required without a terminal")
 	pf.String(regionSetting.Flag, "", fmt.Sprintf("%s [$%s]", regionSetting.Usage, regionSetting.Env))
@@ -142,7 +142,7 @@ func wizard(root *cobra.Command) error {
 		if accountID == "" {
 			accountID = colorDim + "not set" + colorReset
 		}
-		fmt.Printf("\nRepository: %s\nRegion: %s  Account ID: %s  License key: %s  User API key: %s\n",
+		fmt.Printf("\nWorking directory: %s\nRegion: %s  Account ID: %s  License key: %s  User API key: %s\n",
 			s.repo.Root, region, accountID,
 			maskValue(s.get(licenseKeySetting)), maskValue(s.get(apiKeySetting)))
 

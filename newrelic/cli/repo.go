@@ -8,53 +8,33 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// Repo points at the newrelic/ directory of a clone of the repository. Every
-// file the CLI reads or writes is resolved from here, so the CLI behaves the
-// same from any working directory.
+// Repo points at the newrelic/ directory of a clone of the repository, the
+// CLI's working directory. Every file the CLI reads or writes is resolved
+// from here.
 type Repo struct {
 	Root string
 }
 
 const chartVersionsFile = "k8s/chart-versions.yaml"
 
-func isNewRelicDir(dir string) bool {
-	_, err := os.Stat(filepath.Join(dir, chartVersionsFile))
-	return err == nil
-}
-
-// findRepo resolves the newrelic/ directory from --repo-dir, which may point
-// at either the repository root or newrelic/ itself, or by walking up from
-// the current directory.
-func findRepo(repoDir string) (*Repo, error) {
-	if repoDir != "" {
-		abs, err := filepath.Abs(repoDir)
-		if err != nil {
+// findRepo uses --working-dir, or the current directory when it's not set,
+// as the newrelic/ directory of a clone.
+func findRepo(workingDir string) (*Repo, error) {
+	dir := workingDir
+	if dir == "" {
+		var err error
+		if dir, err = os.Getwd(); err != nil {
 			return nil, err
 		}
-		for _, dir := range []string{abs, filepath.Join(abs, "newrelic")} {
-			if isNewRelicDir(dir) {
-				return &Repo{Root: dir}, nil
-			}
-		}
-		return nil, fmt.Errorf("--repo-dir %s is not a clone of the New Relic OpenTelemetry Demo repository", repoDir)
 	}
-
-	dir, err := os.Getwd()
+	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return nil, err
 	}
-	for {
-		for _, candidate := range []string{dir, filepath.Join(dir, "newrelic")} {
-			if isNewRelicDir(candidate) {
-				return &Repo{Root: candidate}, nil
-			}
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return nil, fmt.Errorf("could not find the New Relic OpenTelemetry Demo repository from the current directory; run the CLI inside a clone or pass --repo-dir")
-		}
-		dir = parent
+	if _, err := os.Stat(filepath.Join(abs, chartVersionsFile)); err != nil {
+		return nil, fmt.Errorf("%s is not the newrelic/ directory of a clone of the New Relic OpenTelemetry Demo repository; run the CLI from that directory or pass --working-dir <clone>/newrelic", abs)
 	}
+	return &Repo{Root: abs}, nil
 }
 
 // Path joins elements onto the newrelic/ directory.

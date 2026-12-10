@@ -7,8 +7,16 @@ sub-account for the demo.
 
 The CLI runs on a clone of this repository. It uses the Helm values, compose
 files and Terraform modules in `newrelic/` as they are, so to customise a
-deployment you edit those files and re-run the CLI. It finds the repository
-from the current directory, or from `--repo-dir`.
+deployment you edit those files and re-run the CLI.
+
+## Working directory
+
+The CLI's working directory must be the `newrelic/` directory of the clone. All
+the paths it uses, its saved configuration and the Terraform state are relative
+to it. By default this is the current directory, so run the CLI from
+`newrelic/`, or pass `--working-dir <clone>/newrelic` to run it from anywhere
+else. If the directory isn't `newrelic/`, the CLI fails without doing
+anything.
 
 ## Prerequisites
 
@@ -23,18 +31,27 @@ Building the CLI needs [Go](https://go.dev/dl/).
 
 ## Build
 
-From `newrelic/cli`:
+Until the CLI is released as a binary, build it from source. From
+`newrelic/cli`, put the binary in the parent `newrelic/` directory, so it runs
+with the right working directory:
 
 ```bash
-go build -o nr-otel-cli .
+go build -o ../nr-otel-cli .
+cd ..
+./nr-otel-cli --help
 ```
 
-Or run it without building: `go run . <command>`.
+To run it without building, from `newrelic/cli`, pass the parent directory as
+the working directory:
+
+```bash
+go run . <action> <target> --working-dir ..
+```
 
 ## Usage
 
 ```bash
-nr-otel-cli <action> <target> [flags]
+./nr-otel-cli <action> <target> [flags]
 ```
 
 | Action | Targets |
@@ -44,8 +61,8 @@ nr-otel-cli <action> <target> [flags]
 | `uninstall` | `k8s`, `docker`, `account` |
 | `validate` | `k8s`, `docker`, `newrelic` |
 
-Run `nr-otel-cli` with no arguments in a terminal for an interactive menu. Run
-`nr-otel-cli <action> <target> --help` for the flags of each command.
+Run `./nr-otel-cli` with no arguments in a terminal for an interactive menu.
+Run `./nr-otel-cli <action> <target> --help` for the flags of each command.
 
 Every command prints the `helm`, `kubectl`, `terraform` or `docker` commands it
 runs, with secrets masked. Add `--dry-run` to print them without running them.
@@ -56,7 +73,7 @@ Deploy to Kubernetes with Browser monitoring, alerts and SLOs, without
 prompts, for example in automation:
 
 ```bash
-nr-otel-cli install k8s --license-key "$NEW_RELIC_LICENSE_KEY" \
+./nr-otel-cli install k8s --license-key "$NEW_RELIC_LICENSE_KEY" \
   --api-key "$NEW_RELIC_API_KEY" --account-id "$NEW_RELIC_ACCOUNT_ID" \
   --auto-approve-terraform
 ```
@@ -64,7 +81,7 @@ nr-otel-cli install k8s --license-key "$NEW_RELIC_LICENSE_KEY" \
 Deploy only the demo, with just a license key:
 
 ```bash
-nr-otel-cli install docker --license-key "$NEW_RELIC_LICENSE_KEY" \
+./nr-otel-cli install docker --license-key "$NEW_RELIC_LICENSE_KEY" \
   --enable-browser=false --with-resources=false
 ```
 
@@ -72,15 +89,15 @@ Create a sub-account and deploy to it. The sub-account's ID and license key are
 saved for the later commands:
 
 ```bash
-nr-otel-cli install account --api-key NRAK-... --parent-account-id 1234567 \
+./nr-otel-cli install account --api-key NRAK-... --parent-account-id 1234567 \
   --subaccount-name "OTel Demo" --admin-group-name "Admin"
-nr-otel-cli install docker
+./nr-otel-cli install docker
 ```
 
 Check the deployment reports to New Relic, then remove it:
 
 ```bash
-nr-otel-cli validate k8s --cleanup
+./nr-otel-cli validate k8s --cleanup
 ```
 
 ## Configuration
@@ -115,7 +132,7 @@ precedence over the saved configuration, unset `NEW_RELIC_LICENSE_KEY` and
 | `--with-resources` | `NEW_RELIC_WITH_RESOURCES` | Create alerts and SLOs for the demo; on by default (`k8s`, `docker`) |
 | `--openshift` | `IS_OPENSHIFT_CLUSTER` | Install for OpenShift; auto-detected when not set (`k8s`) |
 | `--auto-approve-terraform` | | Apply Terraform changes without asking for approval; required without a terminal |
-| `--repo-dir` | | Path to the clone, when not running inside it |
+| `--working-dir` | | The clone's `newrelic/` directory; defaults to the current directory |
 
 ### Terraform
 

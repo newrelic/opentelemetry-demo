@@ -92,8 +92,8 @@ type session struct {
 }
 
 func newSession(cmd *cobra.Command) (*session, error) {
-	repoDir, _ := cmd.Flags().GetString("repo-dir")
-	repo, err := findRepo(repoDir)
+	workingDir, _ := cmd.Flags().GetString("working-dir")
+	repo, err := findRepo(workingDir)
 	if err != nil {
 		return nil, err
 	}
