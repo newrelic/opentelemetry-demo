@@ -37,6 +37,9 @@ var (
 	enableBrowserSetting = setting{Env: "NEW_RELIC_ENABLE_BROWSER", Flag: "enable-browser", Usage: "enable New Relic Browser monitoring on the frontend",
 		Prompt: "Enable New Relic Browser monitoring on the frontend?", Bool: true}
 
+	withResourcesSetting = setting{Env: "NEW_RELIC_WITH_RESOURCES", Flag: "with-resources", Usage: "create alerts and SLOs for the demo with Terraform",
+		Prompt: "Create New Relic alerts and SLOs for the demo?", Bool: true}
+
 	subaccountNameSetting = setting{Env: "TF_VAR_subaccount_name", Flag: "subaccount-name", Usage: "name of the sub-account to create",
 		Prompt: "Name of the sub-account to create", Validate: validateNotEmpty}
 	adminGroupNameSetting = setting{Env: "TF_VAR_admin_group_name", Flag: "admin-group-name", Usage: "existing group to grant admin access to the sub-account",

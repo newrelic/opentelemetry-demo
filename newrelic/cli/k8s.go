@@ -51,12 +51,11 @@ func installK8s(s *session) error {
 	if err != nil {
 		return err
 	}
-	var app browserApp
-	if s.flagBool(enableBrowserSetting) {
-		if app, err = ensureBrowserApp(s); err != nil {
-			return err
-		}
+	ex, err := prepareExtras(s)
+	if err != nil {
+		return err
 	}
+	app := ex.browser
 	isOpenShift := openShift(s)
 
 	step("Adding Helm repositories")
@@ -115,6 +114,9 @@ func installK8s(s *session) error {
 		return err
 	}
 
+	if err := ex.finish(s); err != nil {
+		return err
+	}
 	step("Done. It can take 2-5 minutes for data to show up in New Relic.")
 	fmt.Printf("Open the store with: kubectl -n %s port-forward svc/frontend-proxy 8080:8080\n", k8sNamespace)
 	return nil

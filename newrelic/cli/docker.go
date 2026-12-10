@@ -39,16 +39,18 @@ func installDocker(s *session) error {
 	if err != nil {
 		return err
 	}
-	var app browserApp
-	if s.flagBool(enableBrowserSetting) {
-		if app, err = ensureBrowserApp(s); err != nil {
-			return err
-		}
+	ex, err := prepareExtras(s)
+	if err != nil {
+		return err
 	}
+	app := ex.browser
 
 	step("Starting the OpenTelemetry Demo with Docker Compose")
 	args := composeArgs(s, app != nil, "up", "--pull", "always", "--force-recreate", "--remove-orphans", "--detach")
 	if err := s.run.Run("docker", args, composeEnv(licenseKey, app)); err != nil {
+		return err
+	}
+	if err := ex.finish(s); err != nil {
 		return err
 	}
 	step("Done. It can take 2-5 minutes for data to show up in New Relic.")

@@ -23,8 +23,8 @@ type action struct {
 }
 
 var (
-	browserDeployFlags = []setting{licenseKeySetting, enableBrowserSetting, apiKeySetting, accountIDSetting, webAppNameSetting}
-	accountFlags       = []setting{apiKeySetting, parentAccountIDSetting, subaccountNameSetting, adminGroupNameSetting,
+	deployFlags  = []setting{licenseKeySetting, enableBrowserSetting, withResourcesSetting, apiKeySetting, accountIDSetting, webAppNameSetting}
+	accountFlags = []setting{apiKeySetting, parentAccountIDSetting, subaccountNameSetting, adminGroupNameSetting,
 		adminRoleNameSetting, adminAuthDomainSetting, readonlyEmailSetting, readonlyNameSetting,
 		readonlyRoleNameSetting, readonlyAuthDomainSetting}
 	accountScopedFlags = []setting{apiKeySetting, accountIDSetting, webAppNameSetting}
@@ -35,8 +35,9 @@ func openShiftFlag(cmd *cobra.Command) {
 	cmd.Flags().Bool("openshift", false, "install for OpenShift; auto-detected when not set [$IS_OPENSHIFT_CLUSTER]")
 }
 
-func removeBrowserFlag(cmd *cobra.Command) {
+func removeExtrasFlags(cmd *cobra.Command) {
 	cmd.Flags().Bool("remove-browser", false, "also delete the Browser application created with --enable-browser")
+	cmd.Flags().Bool("remove-resources", false, "also delete the alerts and SLOs created with --with-resources")
 }
 
 func cleanupFlag(cmd *cobra.Command) {
@@ -45,21 +46,19 @@ func cleanupFlag(cmd *cobra.Command) {
 
 func deployTargets() []target {
 	return []target{
-		{name: "k8s", short: "Deploy the demo to Kubernetes with Helm", run: installK8s, flags: browserDeployFlags, extra: openShiftFlag},
-		{name: "docker", short: "Deploy the demo with Docker Compose", run: installDocker, flags: browserDeployFlags},
+		{name: "k8s", short: "Deploy the demo to Kubernetes with Helm", run: installK8s, flags: deployFlags, extra: openShiftFlag},
+		{name: "docker", short: "Deploy the demo with Docker Compose", run: installDocker, flags: deployFlags},
 		{name: "account", short: "Create a New Relic sub-account and license key with Terraform", run: installAccount, flags: accountFlags},
-		{name: "resources", short: "Create alerts, SLOs and other New Relic resources with Terraform", run: installResources, flags: accountScopedFlags},
 	}
 }
 
 var actions = []action{
-	{name: "install", short: "Install the demo or its New Relic resources", targets: deployTargets()},
+	{name: "install", short: "Install the demo, or create a New Relic sub-account for it", targets: deployTargets()},
 	{name: "upgrade", short: "Apply changes to an existing installation", targets: deployTargets()},
-	{name: "uninstall", short: "Remove the demo or its New Relic resources", targets: []target{
-		{name: "k8s", short: "Remove the demo from Kubernetes", run: uninstallK8s, flags: accountScopedFlags, extra: removeBrowserFlag},
-		{name: "docker", short: "Stop and remove the Docker Compose deployment and its volumes", run: uninstallDocker, flags: accountScopedFlags, extra: removeBrowserFlag},
-		{name: "account", short: "Delete the sub-account, after removing resources and the Browser application in it", run: uninstallAccount, flags: accountFlags},
-		{name: "resources", short: "Delete the New Relic resources", run: uninstallResources, flags: accountScopedFlags},
+	{name: "uninstall", short: "Remove the demo, or delete its New Relic sub-account", targets: []target{
+		{name: "k8s", short: "Remove the demo from Kubernetes", run: uninstallK8s, flags: accountScopedFlags, extra: removeExtrasFlags},
+		{name: "docker", short: "Stop and remove the Docker Compose deployment and its volumes", run: uninstallDocker, flags: accountScopedFlags, extra: removeExtrasFlags},
+		{name: "account", short: "Delete the sub-account, after removing the alerts, SLOs and Browser application in it", run: uninstallAccount, flags: accountFlags},
 	}},
 	{name: "validate", short: "Check that the demo is running and reporting to New Relic", targets: []target{
 		{name: "k8s", short: "Wait for the Kubernetes pods, then check New Relic", run: validateDeployment(waitK8s, uninstallK8s), flags: validateFlags, extra: cleanupFlag},
@@ -82,8 +81,8 @@ func execute(cmd *cobra.Command, run func(*session) error) error {
 func newRootCmd() *cobra.Command {
 	root := &cobra.Command{
 		Use:           "nr-otel-cli",
-		Short:         "Deploy the OpenTelemetry Demo and its New Relic resources",
-		Long:          "Deploy the OpenTelemetry Demo to Kubernetes or Docker, and create its New Relic account and resources.\nRun without arguments in a terminal for an interactive menu.",
+		Short:         "Deploy the OpenTelemetry Demo with New Relic",
+		Long:          "Deploy the OpenTelemetry Demo to Kubernetes or Docker with New Relic, optionally with Browser monitoring, alerts and SLOs.\nIt can also create a New Relic sub-account for the demo.\nRun without arguments in a terminal for an interactive menu.",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		Args:          cobra.NoArgs,
