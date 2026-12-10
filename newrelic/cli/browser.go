@@ -19,11 +19,6 @@ func (b browserApp) complete() bool {
 	return true
 }
 
-func installBrowser(s *session) error {
-	_, err := createBrowserApp(s)
-	return err
-}
-
 // createBrowserApp applies the nr_browser module and returns the details of
 // the Browser application from its outputs.
 func createBrowserApp(s *session) (browserApp, error) {
@@ -130,6 +125,20 @@ func ensureBrowserApp(s *session) (browserApp, error) {
 
 func uninstallBrowser(s *session) error {
 	return destroyModule(s, moduleBrowser, "Browser application", func() { s.forget(browserKeys...) })
+}
+
+// afterUninstall removes the Browser application when --remove-browser is
+// set. It is kept by default because the Kubernetes and Docker deployments
+// can share it.
+func afterUninstall(s *session) error {
+	if remove, _ := s.cmd.Flags().GetBool("remove-browser"); remove {
+		step("Removing the Browser application")
+		return uninstallBrowser(s)
+	}
+	if s.terraform(moduleBrowser, nil).hasState() {
+		fmt.Println("The Browser application was left in New Relic. Remove it by adding --remove-browser.")
+	}
+	return nil
 }
 
 func formatID(v any) string {

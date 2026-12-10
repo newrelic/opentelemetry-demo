@@ -1,8 +1,9 @@
 # New Relic OpenTelemetry Demo CLI
 
 This CLI deploys the OpenTelemetry Astronomy Shop demo with New Relic, to
-Kubernetes (Helm) or Docker Compose. It also creates the New Relic sub-account,
-Browser application and resources (alerts, SLOs) for the demo with Terraform.
+Kubernetes (Helm) or Docker Compose, optionally with Browser monitoring. It
+also creates a New Relic sub-account and resources (alerts, SLOs) for the demo
+with Terraform.
 
 The CLI runs on a clone of this repository. It uses the Helm values, compose
 files and Terraform modules in `newrelic/` as they are, so to customise a
@@ -15,7 +16,7 @@ from the current directory, or from `--repo-dir`.
 | :--- | :--- |
 | `k8s` | `kubectl`, `helm`, and access to a cluster |
 | `docker` | `docker` with Compose v2 |
-| `account`, `browser` | `terraform`, `curl`, `jq` and `bash` (on Windows, use WSL) |
+| `account`, or `--enable-browser` | `terraform`, `curl`, `jq` and `bash` (on Windows, use WSL) |
 | `resources` | `terraform` |
 
 Building the CLI needs [Go](https://go.dev/dl/).
@@ -38,9 +39,9 @@ nr-otel-cli <action> <target> [flags]
 
 | Action | Targets |
 | :--- | :--- |
-| `install` | `k8s`, `docker`, `account`, `resources`, `browser` |
-| `upgrade` | `k8s`, `docker`, `account`, `resources`, `browser` |
-| `uninstall` | `k8s`, `docker`, `account`, `resources`, `browser` |
+| `install` | `k8s`, `docker`, `account`, `resources` |
+| `upgrade` | `k8s`, `docker`, `account`, `resources` |
+| `uninstall` | `k8s`, `docker`, `account`, `resources` |
 | `validate` | `k8s`, `docker`, `newrelic` |
 
 Run `nr-otel-cli` with no arguments in a terminal for an interactive menu. Run
@@ -119,13 +120,15 @@ environment variable is passed to Terraform, for example
 `TF_VAR_low_throughput_alert_enabled=true` for the `resources` target. See the
 module READMEs under [`../terraform`](../terraform) for all variables.
 
-`uninstall account` first destroys the `resources` and `browser` Terraform
-state, if there is any, since those live in the sub-account.
+`uninstall account` first destroys the resources and the Browser application,
+if they have Terraform state, since those live in the sub-account.
 
 ### Browser monitoring
 
 With `--enable-browser`, the CLI creates the Browser application with the
 `nr_browser` Terraform module the first time (this needs `--api-key` and
 `--account-id`), then passes its details to the frontend as
-`NEW_RELIC_BROWSER_*` environment variables. Uninstalling `k8s` or `docker`
-leaves the Browser application in place; remove it with `uninstall browser`.
+`NEW_RELIC_BROWSER_*` environment variables. The Kubernetes and Docker
+deployments share the same Browser application, so uninstalling either leaves
+it in place. Add `--remove-browser` to `uninstall k8s` or `uninstall docker` to
+delete it too.

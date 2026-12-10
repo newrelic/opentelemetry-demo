@@ -63,8 +63,7 @@ func uninstallDocker(s *session) error {
 	if err := s.run.Run("docker", composeArgs(s, false, "down", "-v"), composeEnv("", nil)); err != nil {
 		return err
 	}
-	browserHint(s)
-	return nil
+	return afterUninstall(s)
 }
 
 func waitDocker(s *session) error {

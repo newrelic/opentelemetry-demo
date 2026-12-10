@@ -35,6 +35,10 @@ func openShiftFlag(cmd *cobra.Command) {
 	cmd.Flags().Bool("openshift", false, "install for OpenShift; auto-detected when not set [$IS_OPENSHIFT_CLUSTER]")
 }
 
+func removeBrowserFlag(cmd *cobra.Command) {
+	cmd.Flags().Bool("remove-browser", false, "also delete the Browser application created with --enable-browser")
+}
+
 func cleanupFlag(cmd *cobra.Command) {
 	cmd.Flags().Bool("cleanup", false, "uninstall the deployment after a successful validation")
 }
@@ -45,7 +49,6 @@ func deployTargets() []target {
 		{name: "docker", short: "Deploy the demo with Docker Compose", run: installDocker, flags: browserDeployFlags},
 		{name: "account", short: "Create a New Relic sub-account and license key with Terraform", run: installAccount, flags: accountFlags},
 		{name: "resources", short: "Create alerts, SLOs and other New Relic resources with Terraform", run: installResources, flags: accountScopedFlags},
-		{name: "browser", short: "Create the New Relic Browser application with Terraform", run: installBrowser, flags: accountScopedFlags},
 	}
 }
 
@@ -53,11 +56,10 @@ var actions = []action{
 	{name: "install", short: "Install the demo or its New Relic resources", targets: deployTargets()},
 	{name: "upgrade", short: "Apply changes to an existing installation", targets: deployTargets()},
 	{name: "uninstall", short: "Remove the demo or its New Relic resources", targets: []target{
-		{name: "k8s", short: "Remove the demo from Kubernetes", run: uninstallK8s},
-		{name: "docker", short: "Stop and remove the Docker Compose deployment and its volumes", run: uninstallDocker},
+		{name: "k8s", short: "Remove the demo from Kubernetes", run: uninstallK8s, flags: accountScopedFlags, extra: removeBrowserFlag},
+		{name: "docker", short: "Stop and remove the Docker Compose deployment and its volumes", run: uninstallDocker, flags: accountScopedFlags, extra: removeBrowserFlag},
 		{name: "account", short: "Delete the sub-account, after removing resources and the Browser application in it", run: uninstallAccount, flags: accountFlags},
 		{name: "resources", short: "Delete the New Relic resources", run: uninstallResources, flags: accountScopedFlags},
-		{name: "browser", short: "Delete the New Relic Browser application", run: uninstallBrowser, flags: accountScopedFlags},
 	}},
 	{name: "validate", short: "Check that the demo is running and reporting to New Relic", targets: []target{
 		{name: "k8s", short: "Wait for the Kubernetes pods, then check New Relic", run: validateDeployment(waitK8s, uninstallK8s), flags: validateFlags, extra: cleanupFlag},
@@ -81,7 +83,7 @@ func newRootCmd() *cobra.Command {
 	root := &cobra.Command{
 		Use:           "nr-otel-cli",
 		Short:         "Deploy the OpenTelemetry Demo and its New Relic resources",
-		Long:          "Deploy the OpenTelemetry Demo to Kubernetes or Docker, and create its New Relic account, Browser application and resources.\nRun without arguments in a terminal for an interactive menu.",
+		Long:          "Deploy the OpenTelemetry Demo to Kubernetes or Docker, and create its New Relic account and resources.\nRun without arguments in a terminal for an interactive menu.",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		Args:          cobra.NoArgs,
@@ -99,7 +101,8 @@ func newRootCmd() *cobra.Command {
 	pf.String(regionSetting.Flag, "", fmt.Sprintf("%s [$%s]", regionSetting.Usage, regionSetting.Env))
 
 	for _, a := range actions {
-		ac := &cobra.Command{Use: a.name, Short: a.short, Args: cobra.NoArgs}
+		ac := &cobra.Command{Use: a.name, Short: a.short, Args: cobra.NoArgs,
+			RunE: func(cmd *cobra.Command, _ []string) error { return cmd.Help() }}
 		for _, t := range a.targets {
 			run := t.run
 			tc := &cobra.Command{

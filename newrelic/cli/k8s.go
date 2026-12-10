@@ -138,8 +138,7 @@ func uninstallK8s(s *session) error {
 			return err
 		}
 	}
-	browserHint(s)
-	return nil
+	return afterUninstall(s)
 }
 
 func waitK8s(s *session) error {
@@ -149,10 +148,4 @@ func waitK8s(s *session) error {
 	step("Waiting up to 5 minutes for all pods to be running")
 	return s.run.Run("kubectl", []string{"wait", "--for=jsonpath={.status.phase}=Running", "pod", "--all",
 		"-n", k8sNamespace, "--timeout=300s"}, nil)
-}
-
-func browserHint(s *session) {
-	if s.terraform(moduleBrowser, nil).hasState() {
-		fmt.Println("The Browser application was left in New Relic. Remove it with: uninstall browser")
-	}
 }
