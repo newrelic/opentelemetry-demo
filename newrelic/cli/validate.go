@@ -34,13 +34,13 @@ func countAbove0(results []map[string]any) bool {
 
 var nrqlChecks = []nrqlCheck{
 	{"GET spans from frontend",
-		demoSpans + " AND entity.name = 'frontend' AND name = 'GET' SINCE 1 minute ago", countAbove0},
+		demoSpans + " AND entity.name = 'frontend' AND name = 'GET' SINCE 3 minutes ago", countAbove0},
 	{"AddItem spans from cart",
-		demoSpans + " AND entity.name = 'cart' AND name = 'POST /oteldemo.CartService/AddItem' SINCE 1 minute ago", countAbove0},
+		demoSpans + " AND entity.name = 'cart' AND name = 'POST /oteldemo.CartService/AddItem' SINCE 3 minutes ago", countAbove0},
 	{"GetProduct spans from product-catalog",
-		demoSpans + " AND entity.name = 'product-catalog' AND name = 'oteldemo.ProductCatalogService/GetProduct' SINCE 1 minute ago", countAbove0},
+		demoSpans + " AND entity.name = 'product-catalog' AND name = 'oteldemo.ProductCatalogService/GetProduct' SINCE 3 minutes ago", countAbove0},
 	{"spans from at least 10 services",
-		demoSpans + " FACET service.name SINCE 1 minute ago LIMIT MAX",
+		demoSpans + " FACET service.name SINCE 3 minutes ago LIMIT MAX",
 		func(results []map[string]any) bool {
 			if len(results) < 10 {
 				return false
@@ -127,7 +127,7 @@ func validateNewRelic(s *session) error {
 	}
 
 	ng := &nerdGraph{url: nerdGraphURLs[region], apiKey: apiKey, accountID: id, client: &http.Client{Timeout: 30 * time.Second}}
-	const attempts = 15
+	const attempts = 36
 	step("Checking for the demo's telemetry in New Relic account %s", accountID)
 	for _, c := range nrqlChecks {
 		passed := false

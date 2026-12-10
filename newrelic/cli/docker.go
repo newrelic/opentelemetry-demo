@@ -47,7 +47,7 @@ func installDocker(s *session) error {
 	}
 
 	step("Starting the OpenTelemetry Demo with Docker Compose")
-	args := composeArgs(s, app != nil, "up", "--force-recreate", "--remove-orphans", "--detach")
+	args := composeArgs(s, app != nil, "up", "--pull", "always", "--force-recreate", "--remove-orphans", "--detach")
 	if err := s.run.Run("docker", args, composeEnv(licenseKey, app)); err != nil {
 		return err
 	}
