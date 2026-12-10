@@ -57,15 +57,25 @@ go run . <action> <target> --working-dir ..
 | Action | Targets |
 | :--- | :--- |
 | `install` | `k8s`, `docker`, `account` |
-| `upgrade` | `k8s`, `docker`, `account` |
 | `uninstall` | `k8s`, `docker`, `account` |
 | `validate` | `k8s`, `docker`, `newrelic` |
 
 Run `./nr-otel-cli` with no arguments in a terminal for an interactive menu.
 Run `./nr-otel-cli <action> <target> --help` for the flags of each command.
 
+`install` is idempotent, so you can run it again on an existing deployment or
+sub-account to apply changes, for example after editing the Helm values or
+turning Browser monitoring off. Helm and Terraform only change what differs,
+and Docker Compose recreates the containers.
+
+`uninstall` keeps going when a step fails, so it removes as much as it can, then
+lists the steps that failed and exits with an error. Run it again once you've
+fixed the cause.
+
 Every command prints the `helm`, `kubectl`, `terraform` or `docker` commands it
-runs, with secrets masked. Add `--dry-run` to print them without running them.
+runs, with secrets masked. Their own output is only shown when they fail; add
+`--verbose` to see all of it. Add `--dry-run` to print the commands without
+running them.
 
 ### Examples
 
@@ -132,13 +142,20 @@ precedence over the saved configuration, unset `NEW_RELIC_LICENSE_KEY` and
 | `--with-resources` | `NEW_RELIC_WITH_RESOURCES` | Create alerts and SLOs for the demo; on by default (`k8s`, `docker`) |
 | `--openshift` | `IS_OPENSHIFT_CLUSTER` | Install for OpenShift; auto-detected when not set (`k8s`) |
 | `--auto-approve-terraform` | | Apply Terraform changes without asking for approval; required without a terminal |
+| `--verbose` | | Show the full output of `helm`, `kubectl`, `docker` and `terraform`, including Terraform's full plan |
 | `--working-dir` | | The clone's `newrelic/` directory; defaults to the current directory |
 
 ### Terraform
 
-Terraform shows its plan and asks for approval before changing anything,
-unless you pass `--auto-approve-terraform`. Without a terminal, the CLI fails
-before deploying anything if a Terraform change would need approval.
+Before changing anything, the CLI saves a Terraform plan, shows a summary of
+it, and asks for approval, then applies exactly that plan. The summary counts
+the resources to add and destroy by type, and lists each resource to update or
+replace. Add `--verbose` to see Terraform's full plan and output instead, with
+Terraform asking for approval itself.
+
+Pass `--auto-approve-terraform` to apply without asking. Without a terminal,
+the CLI fails before deploying anything if a Terraform change would need
+approval.
 
 The `account` target takes `--parent-account-id`, `--subaccount-name` and
 `--admin-group-name`. To also create a read-only user, add
@@ -153,25 +170,28 @@ if they have Terraform state, since those live in the sub-account.
 
 ### Browser monitoring, alerts and SLOs
 
-`install` and `upgrade` add Browser monitoring, alerts and SLOs by default. In a
-terminal, the CLI asks first. Both need `--api-key` and `--account-id`; without
-them, the CLI fails before deploying. The demo itself only needs a license key,
+`install` adds Browser monitoring, alerts and SLOs by default. Both need
+`--api-key` and `--account-id`; without them, the CLI fails before deploying. The demo itself only needs a license key,
 so add `--enable-browser=false --with-resources=false` to deploy without them.
-Your choice is saved, so later commands, including `upgrade`, repeat it.
+In a terminal, the CLI always asks, with the flag, environment variable or your
+last answer as the default. Without a terminal, it uses that value, or turns
+them on if none is set.
 
 For Browser monitoring, the CLI creates the Browser application with the
 `nr_browser` Terraform module the first time, then passes its details to the
 frontend as `NEW_RELIC_BROWSER_*` environment variables.
 
 For alerts and SLOs, the CLI applies the `nr_resources` Terraform module after
-deploying. The SLOs look up
-the demo's services in New Relic, so the CLI first waits for their data, using
-the same checks as `validate`. This adds a few minutes to the first install.
+deploying. The SLOs look up the demo's services in New Relic, so the CLI first
+waits for their data, using the same checks as `validate`. This adds a few
+minutes to the first install.
 
 The Kubernetes and Docker deployments share the Browser application, alerts and
-SLOs, so uninstalling either, or turning them off on `upgrade`, leaves them in
-place, and the CLI says so. Add `--remove-browser` or `--remove-resources` to
-`uninstall k8s` or `uninstall docker` to delete them too.
+SLOs, so turning them off on a later `install` leaves them in place, and the CLI
+says so. `uninstall k8s` and `uninstall docker` ask whether to delete them too,
+defaulting to no, or to yes if you add `--remove-browser` or
+`--remove-resources`. Without a terminal, they're kept unless you add those
+flags.
 
 The Browser application, alerts and SLOs belong to the account they were
 created in. If you deploy to a different account, for example after

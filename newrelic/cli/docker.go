@@ -45,7 +45,7 @@ func installDocker(s *session) error {
 	}
 	app := ex.browser
 
-	step("Starting the OpenTelemetry Demo with Docker Compose")
+	step("Starting the OpenTelemetry Demo with Docker Compose. Pulling the images can take a few minutes.")
 	args := composeArgs(s, app != nil, "up", "--pull", "always", "--force-recreate", "--remove-orphans", "--detach")
 	if err := s.run.Run("docker", args, composeEnv(licenseKey, app)); err != nil {
 		return err
@@ -53,22 +53,20 @@ func installDocker(s *session) error {
 	if err := ex.finish(s); err != nil {
 		return err
 	}
-	step("Done. It can take 2-5 minutes for data to show up in New Relic.")
+	step("Done. It can take 2-5 minutes for workloads to start running with data arriving in New Relic.")
 	fmt.Println("Open the store at http://localhost:8080")
 	return nil
 }
 
 func uninstallDocker(s *session) error {
-	if err := checkTools("docker"); err != nil {
-		return err
+	c := &cleanup{}
+	toolErr := checkTools("docker")
+	removals := planRemovals(s, c)
+	if c.check("remove the Docker Compose deployment", toolErr) {
+		c.check("remove the Docker Compose deployment", s.run.Run("docker", composeArgs(s, false, "down", "-v"), composeEnv("", nil)))
 	}
-	if err := checkRemovals(s); err != nil {
-		return err
-	}
-	if err := s.run.Run("docker", composeArgs(s, false, "down", "-v"), composeEnv("", nil)); err != nil {
-		return err
-	}
-	return afterUninstall(s)
+	afterUninstall(s, removals, c)
+	return c.err()
 }
 
 func waitDocker(s *session) error {

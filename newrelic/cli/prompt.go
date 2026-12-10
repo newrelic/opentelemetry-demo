@@ -10,12 +10,13 @@ import (
 )
 
 const (
-	colorReset = "\033[0m"
-	colorCyan  = "\033[36m"
-	colorGreen = "\033[32m"
-	colorRed   = "\033[31m"
-	colorBold  = "\033[1m"
-	colorDim   = "\033[2m"
+	colorReset  = "\033[0m"
+	colorCyan   = "\033[36m"
+	colorGreen  = "\033[32m"
+	colorRed    = "\033[31m"
+	colorYellow = "\033[33m"
+	colorBold   = "\033[1m"
+	colorDim    = "\033[2m"
 )
 
 // A single reader for the whole run: separate bufio.Readers on os.Stdin would
@@ -35,6 +36,9 @@ func readLine() (string, error) {
 }
 
 func promptString(label string, validate func(string) error, allowEmpty bool) string {
+	if allowEmpty {
+		label += " (press Enter to skip)"
+	}
 	for {
 		fmt.Printf("%s: ", label)
 		val, err := readLine()
@@ -59,9 +63,9 @@ func promptString(label string, validate func(string) error, allowEmpty bool) st
 }
 
 func promptBool(label string, def bool) bool {
-	choices := "[y/N]"
+	choices := "[y/n, default: n]"
 	if def {
-		choices = "[Y/n]"
+		choices = "[y/n, default: y]"
 	}
 	for {
 		fmt.Printf("%s %s: ", label, choices)
@@ -88,7 +92,7 @@ func promptChoice(label string, options []string) (int, bool) {
 			fmt.Printf("  %d. %s\n", i+1, o)
 		}
 		fmt.Printf("  %d. %s\n", len(options)+1, "Back / Exit")
-		fmt.Print("Selection: ")
+		fmt.Printf("Selection (1-%d): ", len(options)+1)
 		val, err := readLine()
 		if err != nil {
 			return 0, false

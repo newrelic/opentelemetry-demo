@@ -11,8 +11,10 @@ import (
 // Runner executes external tools. Every command that changes something is
 // printed before it runs, with secrets masked, so users can see (and copy)
 // exactly what the CLI does. With DryRun set, those commands are only printed.
+// With Quiet set, their output is shown only when they fail.
 type Runner struct {
 	DryRun  bool
+	Quiet   bool
 	secrets []string
 }
 
@@ -53,7 +55,7 @@ func command(name string, args []string, env []string) *exec.Cmd {
 	return cmd
 }
 
-// Run prints and runs a command attached to the terminal.
+// Run prints and runs a command, attached to the terminal unless Quiet is set.
 func (r *Runner) Run(name string, args []string, env []string) error {
 	return r.RunInput(name, args, env, nil)
 }
@@ -65,13 +67,21 @@ func (r *Runner) RunInput(name string, args []string, env []string, stdin []byte
 		return nil
 	}
 	cmd := command(name, args, env)
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
 	if stdin != nil {
 		cmd.Stdin = bytes.NewReader(stdin)
-	} else {
+	}
+	if r.Quiet {
+		if out, err := cmd.CombinedOutput(); err != nil {
+			fmt.Fprint(os.Stderr, r.mask(string(out)))
+			return fmt.Errorf("%s %s failed: %w", name, firstArg(args), err)
+		}
+		return nil
+	}
+	if stdin == nil {
 		cmd.Stdin = os.Stdin
 	}
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("%s %s failed: %w", name, firstArg(args), err)
 	}

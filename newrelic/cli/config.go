@@ -50,7 +50,7 @@ var (
 	adminRoleNameSetting   = setting{Env: "TF_VAR_admin_role_name", Flag: "admin-role-name", Usage: "role granted to the admin group (Terraform default: all_product_admin)"}
 	adminAuthDomainSetting = setting{Env: "TF_VAR_admin_authentication_domain_name", Flag: "admin-auth-domain", Usage: "authentication domain of the admin group (Terraform default: Default)"}
 	readonlyEmailSetting   = setting{Env: "TF_VAR_readonly_user_email", Flag: "readonly-user-email", Usage: "email of a read-only user to create (optional)",
-		Prompt: "Email of a read-only user to create (leave empty to skip)"}
+		Prompt: "Email of a read-only user to create"}
 	readonlyNameSetting = setting{Env: "TF_VAR_readonly_user_name", Flag: "readonly-user-name", Usage: "display name of the read-only user",
 		Prompt: "Display name of the read-only user", Validate: validateNotEmpty}
 	readonlyRoleNameSetting   = setting{Env: "TF_VAR_readonly_role_name", Flag: "readonly-role-name", Usage: "role granted to the read-only group (Terraform default: read_only)"}
@@ -88,6 +88,7 @@ type session struct {
 	run         *Runner
 	saved       map[string]string
 	autoApprove bool
+	verbose     bool
 	interactive bool
 }
 
@@ -99,11 +100,13 @@ func newSession(cmd *cobra.Command) (*session, error) {
 	}
 	dryRun, _ := cmd.Flags().GetBool("dry-run")
 	autoApprove, _ := cmd.Flags().GetBool("auto-approve-terraform")
+	verbose, _ := cmd.Flags().GetBool("verbose")
 	s := &session{
 		cmd:         cmd,
 		repo:        repo,
-		run:         &Runner{DryRun: dryRun},
+		run:         &Runner{DryRun: dryRun, Quiet: !verbose},
 		autoApprove: autoApprove,
+		verbose:     verbose,
 		interactive: isInteractive(),
 	}
 	s.saved, err = loadSavedConfig(s.savedConfigPath())
@@ -173,17 +176,16 @@ func (s *session) optional(st setting) string {
 	return val
 }
 
-// flagBool resolves a boolean setting, prompting when it is unset and the
-// session is interactive, and using its default otherwise.
+// flagBool resolves a boolean setting from its flag, environment variable,
+// saved value or default, in that order. When the session is interactive, the
+// user is always asked, with that value as the default answer.
 func (s *session) flagBool(st setting) bool {
-	val := s.get(st)
 	b := st.Default
-	if val == "" {
-		if s.interactive {
-			b = promptBool(st.Prompt, st.Default)
-		}
-	} else {
-		b = parseBool(val)
+	if v := s.get(st); v != "" {
+		b = parseBool(v)
+	}
+	if s.interactive {
+		b = promptBool(st.Prompt, b)
 	}
 	s.remember(st.Env, fmt.Sprint(b))
 	return b

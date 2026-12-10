@@ -35,8 +35,27 @@ func openShift(s *session) bool {
 	return detected
 }
 
-func installK8s(s *session) error {
+// checkCluster fails early when kubectl can't reach a cluster, before the
+// CLI changes anything in New Relic or reports a release as missing.
+func checkCluster(s *session) error {
 	if err := checkTools("kubectl", "helm"); err != nil {
+		return err
+	}
+	if s.run.DryRun {
+		return nil
+	}
+	context, ok := s.run.Probe("kubectl", []string{"config", "current-context"}, nil)
+	if !ok || context == "" {
+		return fmt.Errorf("kubectl has no current context: start a cluster or pick one with kubectl config use-context, then re-run")
+	}
+	if _, ok := s.run.Probe("kubectl", []string{"version", "--request-timeout=10s"}, nil); !ok {
+		return fmt.Errorf("can't reach the Kubernetes cluster of kubectl context %q: check it's running, or pick another with kubectl config use-context", context)
+	}
+	return nil
+}
+
+func installK8s(s *session) error {
+	if err := checkCluster(s); err != nil {
 		return err
 	}
 	licenseKey, err := s.require(licenseKeySetting)
@@ -117,37 +136,33 @@ func installK8s(s *session) error {
 	if err := ex.finish(s); err != nil {
 		return err
 	}
-	step("Done. It can take 2-5 minutes for data to show up in New Relic.")
+	step("Done. It can take 2-5 minutes for workloads to start running with data arriving in New Relic.")
 	fmt.Printf("Open the store with: kubectl -n %s port-forward svc/frontend-proxy 8080:8080\n", k8sNamespace)
 	return nil
 }
 
 func uninstallK8s(s *session) error {
-	if err := checkTools("kubectl", "helm"); err != nil {
-		return err
-	}
-	if err := checkRemovals(s); err != nil {
-		return err
-	}
-	for _, release := range []string{otelDemoRelease, nrK8sRelease} {
-		if _, exists := s.run.Probe("helm", []string{"status", release, "-n", k8sNamespace}, nil); !exists {
-			fmt.Printf("Helm release %s not found, skipping.\n", release)
-			continue
+	c := &cleanup{}
+	clusterErr := checkCluster(s)
+	removals := planRemovals(s, c)
+	if c.check("remove the demo from Kubernetes", clusterErr) {
+		for _, release := range []string{otelDemoRelease, nrK8sRelease} {
+			if _, exists := s.run.Probe("helm", []string{"status", release, "-n", k8sNamespace}, nil); !exists {
+				fmt.Printf("Helm release %s not found, skipping.\n", release)
+				continue
+			}
+			c.check("uninstall the Helm release "+release, s.run.Run("helm", []string{"uninstall", release, "-n", k8sNamespace}, nil))
 		}
-		if err := s.run.Run("helm", []string{"uninstall", release, "-n", k8sNamespace}, nil); err != nil {
-			return err
-		}
-	}
-	if _, exists := s.run.Probe("kubectl", []string{"get", "namespace", k8sNamespace}, nil); exists {
-		if err := s.run.Run("kubectl", []string{"delete", "namespace", k8sNamespace}, nil); err != nil {
-			return err
+		if _, exists := s.run.Probe("kubectl", []string{"get", "namespace", k8sNamespace}, nil); exists {
+			c.check("delete the "+k8sNamespace+" namespace", s.run.Run("kubectl", []string{"delete", "namespace", k8sNamespace}, nil))
 		}
 	}
-	return afterUninstall(s)
+	afterUninstall(s, removals, c)
+	return c.err()
 }
 
 func waitK8s(s *session) error {
-	if err := checkTools("kubectl"); err != nil {
+	if err := checkCluster(s); err != nil {
 		return err
 	}
 	step("Waiting up to 5 minutes for all pods to be running")

@@ -100,12 +100,17 @@ func ensureBrowserApp(s *session) (browserApp, error) {
 		}
 		step("Reading the Browser application details from Terraform")
 		app, err := browserOutputs(tf)
-		if err == nil {
-			for k, v := range app {
-				s.remember(k, v)
-			}
+		if err != nil {
+			// For example, after a destroy that removed the ingest key but
+			// not the application. Applying the module puts back what's
+			// missing and keeps the existing application.
+			step("The nr_browser Terraform state is incomplete, applying it again to repair it")
+			return createBrowserApp(s)
 		}
-		return app, err
+		for k, v := range app {
+			s.remember(k, v)
+		}
+		return app, nil
 	}
 
 	app := browserApp{}

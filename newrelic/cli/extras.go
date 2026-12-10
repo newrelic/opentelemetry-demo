@@ -67,13 +67,18 @@ func checkAddonAccount(s *session, a addon) error {
 // fails before anything changes. It creates or reads the Browser
 // application, and checks that the alerts and SLOs can be created later.
 func prepareExtras(s *session) (*extras, error) {
-	var on []addon
+	var on, off []addon
 	for _, a := range []addon{browserAddon, resourcesAddon} {
 		if s.flagBool(a.setting) {
 			on = append(on, a)
-		} else if s.terraform(a.module, nil).hasState() {
-			fmt.Printf("--%s is false, but the %s created earlier are still in New Relic. Delete them with: %s\n",
-				a.setting.Flag, a.what, uninstallHint(s, a))
+		} else {
+			off = append(off, a)
+		}
+	}
+	for _, a := range off {
+		if s.terraform(a.module, nil).hasState() {
+			fmt.Printf("%s is off, but the %s created earlier are still in New Relic. Delete them with: %s\n",
+				strings.ToUpper(a.label[:1])+a.label[1:], a.what, uninstallHint(s, a))
 		}
 	}
 	e := &extras{}
@@ -129,47 +134,88 @@ func (e *extras) finish(s *session) error {
 	}
 	step("Creating alerts and SLOs (Terraform)")
 	if err := installResources(s); err != nil {
-		return fmt.Errorf("%w; if the service entities don't exist in New Relic yet, re-run with upgrade in a few minutes", err)
+		return fmt.Errorf("%w; if the service entities don't exist in New Relic yet, re-run install in a few minutes", err)
 	}
 	return nil
 }
 
-// checkRemovals runs before uninstalling, so that an add-on that can't be
-// removed stops the uninstall before the deployment is gone.
-func checkRemovals(s *session) error {
+// cleanup collects the failures of an uninstall, which keeps going after a
+// step fails so that it removes as much as it can.
+type cleanup struct {
+	failures []string
+}
+
+func (c *cleanup) check(what string, err error) bool {
+	if err == nil {
+		return true
+	}
+	fmt.Printf("%sFailed to %s: %v. Continuing with the rest of the uninstall.%s\n", colorRed, what, err, colorReset)
+	c.failures = append(c.failures, fmt.Sprintf("%s: %v", what, err))
+	return false
+}
+
+func (c *cleanup) err() error {
+	if len(c.failures) == 0 {
+		return nil
+	}
+	steps := "1 step"
+	if len(c.failures) > 1 {
+		steps = fmt.Sprintf("%d steps", len(c.failures))
+	}
+	return fmt.Errorf("the uninstall finished, but %s failed:\n  - %s", steps, strings.Join(c.failures, "\n  - "))
+}
+
+// planRemovals decides, before uninstalling, which add-ons to delete with the
+// deployment: those given --remove-*, or, in a terminal, those the user says
+// yes to. It maps each of them to whether it can be removed: one that can't,
+// for example because its state is in another account, is reported and kept.
+func planRemovals(s *session, c *cleanup) map[string]bool {
+	removals := map[string]bool{}
 	for _, a := range []addon{resourcesAddon, browserAddon} {
 		remove, _ := s.cmd.Flags().GetBool(a.remove)
-		tf := s.terraform(a.module, nil)
-		if !remove || !tf.hasState() {
+		if s.interactive {
+			remove = promptBool(fmt.Sprintf("Also delete the %s from New Relic?", a.what), remove)
+		}
+		if !remove {
 			continue
 		}
-		if err := s.confirmTerraform(); err != nil {
-			return err
+		tf := s.terraform(a.module, nil)
+		if !tf.hasState() {
+			removals[a.module] = true
+			continue
+		}
+		removals[a.module] = false
+		what := "remove the " + a.what
+		if !c.check(what, s.confirmTerraform()) {
+			continue
 		}
 		vars, err := accountScopedVars(s, "")
-		if err != nil {
-			return err
+		if !c.check(what, err) {
+			continue
 		}
 		if other := tf.otherAccount(vars["newrelic_account_id"]); other != "" {
-			return fmt.Errorf("the Terraform state for the %s is in account %s, not %s; re-run with --account-id %s to remove them",
-				a.what, other, vars["newrelic_account_id"], other)
+			c.check(what, fmt.Errorf("their Terraform state is in account %s, not %s; re-run with --account-id %s to remove them",
+				other, vars["newrelic_account_id"], other))
+			continue
 		}
+		removals[a.module] = true
 	}
-	return nil
+	return removals
 }
 
-// afterUninstall removes the add-ons when asked to. They are kept by default
+// afterUninstall deletes the add-ons chosen by planRemovals. Others are kept,
 // because the Kubernetes and Docker deployments share them.
-func afterUninstall(s *session) error {
+func afterUninstall(s *session, removals map[string]bool, c *cleanup) {
 	for _, a := range []addon{resourcesAddon, browserAddon} {
-		if remove, _ := s.cmd.Flags().GetBool(a.remove); remove {
+		remove, requested := removals[a.module]
+		hasState := s.terraform(a.module, nil).hasState()
+		if remove && !hasState {
+			fmt.Printf("No %s to delete: terraform/%s has no Terraform state.\n", a.what, a.module)
+		} else if remove {
 			step("Removing the %s", a.what)
-			if err := destroyModule(s, a, ""); err != nil {
-				return err
-			}
-		} else if s.terraform(a.module, nil).hasState() {
-			fmt.Printf("The %s were left in New Relic. Remove them by adding --%s.\n", a.what, a.remove)
+			c.check("remove the "+a.what, destroyModule(s, a, ""))
+		} else if !requested && hasState {
+			fmt.Printf("The %s were left in New Relic. To delete them, run uninstall again and answer yes, or add --%s.\n", a.what, a.remove)
 		}
 	}
-	return nil
 }

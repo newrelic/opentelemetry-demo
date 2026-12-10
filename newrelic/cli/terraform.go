@@ -2,9 +2,12 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
+	"strings"
 )
 
 const (
@@ -90,20 +93,178 @@ func (t *terraform) init() error {
 	return t.s.run.Run("terraform", t.args("init", "-input=false"), t.env)
 }
 
-func (t *terraform) approveArgs() []string {
-	if t.s.autoApprove {
-		return []string{"-auto-approve", "-input=false"}
+func (t *terraform) apply(extra ...string) error {
+	return t.change(false, extra...)
+}
+
+func (t *terraform) destroy() error {
+	return t.change(true)
+}
+
+// change applies or destroys the module. With --verbose, Terraform shows its
+// full plan and asks for approval itself. Otherwise the CLI saves the plan,
+// prints a summary of it, asks for approval, and applies that saved plan.
+func (t *terraform) change(destroy bool, extra ...string) error {
+	command := "apply"
+	if destroy {
+		command = "destroy"
+	}
+	if t.s.verbose {
+		args := append(t.args(command), extra...)
+		if t.s.autoApprove {
+			args = append(args, "-auto-approve", "-input=false")
+		}
+		return t.s.run.Run("terraform", args, t.env)
+	}
+
+	tmp, err := os.MkdirTemp("", "nr-otel-demo-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(tmp)
+	planFile := filepath.Join(tmp, "tfplan")
+	planArgs := t.args("plan", "-input=false", "-out="+planFile)
+	if destroy {
+		planArgs = append(planArgs, "-destroy")
+	}
+	if err := t.s.run.Run("terraform", append(planArgs, extra...), t.env); err != nil {
+		return err
+	}
+	applyArgs := t.args("apply", "-input=false", planFile)
+	if t.s.run.DryRun {
+		return t.s.run.Run("terraform", applyArgs, t.env)
+	}
+
+	out, ok := t.s.run.Probe("terraform", t.args("show", "-json", planFile), t.env)
+	if !ok {
+		return fmt.Errorf("reading the Terraform plan in %s failed", t.dir)
+	}
+	plan, err := summarizePlan([]byte(out))
+	if err != nil {
+		return err
+	}
+	fmt.Print(plan.String())
+	if plan.changes() > 0 && !t.s.autoApprove {
+		fmt.Println(colorDim + "Run with --verbose to see Terraform's full plan." + colorReset)
+		label := "Apply these changes?"
+		if destroy {
+			label = "Destroy these resources?"
+		}
+		if !promptBool(label, false) {
+			return errors.New("cancelled: Terraform made no changes")
+		}
+	}
+	if err := t.s.run.Run("terraform", applyArgs, t.env); err != nil {
+		return err
+	}
+	if plan.changes() > 0 {
+		fmt.Printf("Terraform %s.\n", plan.counts("added", "changed", "destroyed"))
 	}
 	return nil
 }
 
-func (t *terraform) apply(extra ...string) error {
-	args := append(t.args("apply"), t.approveArgs()...)
-	return t.s.run.Run("terraform", append(args, extra...), t.env)
+// planSummary counts the resource changes in a Terraform plan. Additions and
+// deletions are grouped by resource type, while updates and replacements,
+// usually few and the ones worth checking, are listed by address.
+type planSummary struct {
+	add, update, destroy int
+	lines                []string
 }
 
-func (t *terraform) destroy() error {
-	return t.s.run.Run("terraform", append(t.args("destroy"), t.approveArgs()...), t.env)
+func (p planSummary) changes() int { return p.add + p.update + p.destroy }
+
+// counts describes the non-zero counts with the given verbs, for example
+// "add 3 and destroy 1 resources" or "destroy 1 resource".
+func (p planSummary) counts(add, update, destroy string) string {
+	var parts []string
+	for _, c := range []struct {
+		verb string
+		n    int
+	}{{add, p.add}, {update, p.update}, {destroy, p.destroy}} {
+		if c.n > 0 {
+			parts = append(parts, fmt.Sprintf("%s %d", c.verb, c.n))
+		}
+	}
+	text := strings.Join(parts, ", ")
+	if i := strings.LastIndex(text, ", "); i >= 0 {
+		text = text[:i] + " and " + text[i+2:]
+	}
+	if p.changes() == 1 {
+		return text + " resource"
+	}
+	return text + " resources"
+}
+
+func (p planSummary) String() string {
+	if p.changes() == 0 {
+		return "Terraform: no changes.\n"
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "Terraform will %s:\n", p.counts("add", "change", "destroy"))
+	for _, l := range p.lines {
+		fmt.Fprintf(&b, "  %s\n", l)
+	}
+	return b.String()
+}
+
+func summarizePlan(data []byte) (planSummary, error) {
+	var plan struct {
+		ResourceChanges []struct {
+			Address string `json:"address"`
+			Mode    string `json:"mode"`
+			Type    string `json:"type"`
+			Change  struct {
+				Actions []string `json:"actions"`
+			} `json:"change"`
+		} `json:"resource_changes"`
+	}
+	var p planSummary
+	if err := json.Unmarshal(data, &plan); err != nil {
+		return p, fmt.Errorf("parsing the Terraform plan: %w", err)
+	}
+	created, deleted := map[string]int{}, map[string]int{}
+	var updated, replaced []string
+	for _, rc := range plan.ResourceChanges {
+		if rc.Mode != "managed" {
+			continue
+		}
+		switch strings.Join(rc.Change.Actions, ",") {
+		case "create":
+			p.add++
+			created[rc.Type]++
+		case "delete":
+			p.destroy++
+			deleted[rc.Type]++
+		case "update":
+			p.update++
+			updated = append(updated, rc.Address)
+		case "delete,create", "create,delete":
+			p.add++
+			p.destroy++
+			replaced = append(replaced, rc.Address)
+		}
+	}
+	byType := func(symbol string, counts map[string]int) {
+		types := make([]string, 0, len(counts))
+		for t := range counts {
+			types = append(types, t)
+		}
+		sort.Strings(types)
+		for _, t := range types {
+			p.lines = append(p.lines, fmt.Sprintf("%s %3d %s", symbol, counts[t], t))
+		}
+	}
+	byType(colorGreen+"+"+colorReset, created)
+	byType(colorRed+"-"+colorReset, deleted)
+	sort.Strings(updated)
+	sort.Strings(replaced)
+	for _, a := range updated {
+		p.lines = append(p.lines, colorYellow+"~"+colorReset+" update  "+a)
+	}
+	for _, a := range replaced {
+		p.lines = append(p.lines, colorRed+"-/+"+colorReset+" replace "+a)
+	}
+	return p, nil
 }
 
 func (t *terraform) output(name string) (string, error) {
@@ -216,6 +377,7 @@ func uninstallAccount(s *session) error {
 
 	// The alerts, SLOs and Browser application in the sub-account go before
 	// the account itself. State for another account is left alone.
+	c := &cleanup{}
 	subAccountID, _ := s.run.Probe("terraform", tf.args("output", "-raw", "account_id"), nil)
 	for _, a := range []addon{resourcesAddon, browserAddon} {
 		dep := s.terraform(a.module, nil)
@@ -227,24 +389,22 @@ func uninstallAccount(s *session) error {
 			continue
 		}
 		step("Removing the %s from the sub-account first", a.what)
-		if err := destroyModule(s, a, subAccountID); err != nil {
-			return err
-		}
+		c.check("remove the "+a.what, destroyModule(s, a, subAccountID))
 	}
 
 	vars, err := accountVars(s)
-	if err != nil {
-		return err
+	if !c.check("delete the sub-account", err) {
+		return c.err()
 	}
 	tf = s.terraform(moduleAccount, vars)
-	if err := tf.init(); err != nil {
-		return err
+	if !c.check("delete the sub-account", tf.init()) {
+		return c.err()
 	}
 	accountID, _ := tf.output("account_id")
 	licenseKey, _ := tf.output("license_key")
 	s.run.AddSecret(licenseKey)
-	if err := tf.destroy(); err != nil {
-		return err
+	if !c.check("delete the sub-account", tf.destroy()) {
+		return c.err()
 	}
 
 	if s.saved[accountIDSetting.Env] == accountID {
@@ -255,7 +415,7 @@ func uninstallAccount(s *session) error {
 	}
 	s.forget(subaccountNameSetting.Env, adminGroupNameSetting.Env, readonlyEmailSetting.Env, readonlyNameSetting.Env)
 	s.forget(browserKeys...)
-	return nil
+	return c.err()
 }
 
 // --- resources -------------------------------------------------------------
