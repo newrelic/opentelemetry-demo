@@ -8,7 +8,8 @@ provider "newrelic" {
 locals {
   web_title_template = "{{tags.appName}} [{{conditionName}}] {{priority}}"
 
-  alert_timing_defaults = {
+  # Ensures every catalogue entry has the optional attributes; null means "use the resource's fallback".
+  alert_optional_fields = {
     threshold_duration    = null
     threshold_occurrences = null
     aggregation_window    = null
@@ -159,10 +160,10 @@ locals {
   }
 
   metric_alerts = {
-    for k, v in local.metric_services : k => merge(local.alert_timing_defaults, v, { for f, val in try(var.metric_alert_thresholds[k], {}) : f => val if val != null })
+    for k, v in local.metric_services : k => merge(local.alert_optional_fields, v, { for f, val in try(var.metric_alert_thresholds[k], {}) : f => val if val != null })
   }
   span_alerts = {
-    for k, v in local.span_services : k => merge(local.alert_timing_defaults, v, { for f, val in try(var.span_alert_thresholds[k], {}) : f => val if val != null })
+    for k, v in local.span_services : k => merge(local.alert_optional_fields, v, { for f, val in try(var.span_alert_thresholds[k], {}) : f => val if val != null })
   }
 }
 

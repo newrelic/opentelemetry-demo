@@ -88,7 +88,6 @@ variable "alert_defaults" {
 variable "metric_alert_thresholds" {
   description = "Per-service overrides for the metric alert catalogue, keyed by service_name"
   type = map(object({
-    service_title_name         = optional(string)
     throughput_lower_threshold = optional(number)
     throughput_upper_threshold = optional(number)
     latency_threshold          = optional(number)
@@ -109,7 +108,6 @@ variable "metric_alert_thresholds" {
 variable "span_alert_thresholds" {
   description = "Per-service overrides for the span alert catalogue, keyed by service_name"
   type = map(object({
-    service_title_name         = optional(string)
     throughput_lower_threshold = optional(number)
     throughput_upper_threshold = optional(number)
     latency_threshold          = optional(number)
