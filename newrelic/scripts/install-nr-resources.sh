@@ -25,13 +25,8 @@ create_resources() {
     echo "Initializing Terraform..."
     terraform -chdir="$terraform_dir" init
 
-    local var_file_flag=()
-    if [ -n "${NR_TF_VAR_FILE:-}" ]; then
-        var_file_flag=(-var-file="$(cd "$(dirname "$NR_TF_VAR_FILE")" && pwd)/$(basename "$NR_TF_VAR_FILE")")
-    fi
-
     echo "Creating New Relic resources..."
-    terraform -chdir="$terraform_dir" apply $auto_approve_flag ${var_file_flag[@]+"${var_file_flag[@]}"}
+    terraform -chdir="$terraform_dir" apply $auto_approve_flag
 }
 
 # Main
