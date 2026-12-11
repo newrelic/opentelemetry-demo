@@ -57,7 +57,8 @@ cd "$SCRIPT_DIR/../cli" && \
   NEW_RELIC_REGION="$NEW_RELIC_REGION" \
   NEW_RELIC_LICENSE_KEY="$NEW_RELIC_LICENSE_KEY" \
   NEW_RELIC_ENABLE_BROWSER=false \
-  go run . install k8s
+  NEW_RELIC_WITH_RESOURCES=false \
+  go run . install k8s --working-dir ..
 
 # Begin validation
 echo "Validating OpenTelemetry Demo and New Relic Collector Kubernetes installation..."
@@ -90,5 +91,5 @@ fi
 if [ "${K8S_CLEANUP_ENABLED:-true}" = "true" ]; then
   echo "Validation succeeded! Cleaning up Kubernetes resources..."
   cd "$SCRIPT_DIR/../cli" && \
-    go run . uninstall k8s
+    go run . uninstall k8s --working-dir ..
 fi
