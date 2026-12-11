@@ -39,14 +39,7 @@ func createBrowserApp(s *session) (browserApp, error) {
 	if err := tf.apply(); err != nil {
 		return nil, err
 	}
-	app, err := browserOutputs(tf)
-	if err != nil {
-		return nil, err
-	}
-	for k, v := range app {
-		s.remember(k, v)
-	}
-	return app, nil
+	return browserOutputs(tf)
 }
 
 func browserOutputs(tf *terraform) (browserApp, error) {
@@ -92,7 +85,8 @@ func browserOutputs(tf *terraform) (browserApp, error) {
 
 // ensureBrowserApp returns the Browser application details for a deployment,
 // preferring the nr_browser Terraform state, then values from the
-// environment or saved config, and creating the application otherwise.
+// environment, and creating the application otherwise. They are never saved,
+// so they can't go stale.
 func ensureBrowserApp(s *session) (browserApp, error) {
 	if tf := s.terraform(moduleBrowser, nil); tf.hasState() {
 		if err := checkAddonAccount(s, browserAddon); err != nil {
@@ -107,22 +101,15 @@ func ensureBrowserApp(s *session) (browserApp, error) {
 			step("The nr_browser Terraform state is incomplete, applying it again to repair it")
 			return createBrowserApp(s)
 		}
-		for k, v := range app {
-			s.remember(k, v)
-		}
 		return app, nil
 	}
 
 	app := browserApp{}
 	for _, k := range browserKeys {
-		if v := os.Getenv(k); v != "" {
-			app[k] = v
-		} else {
-			app[k] = s.saved[k]
-		}
+		app[k] = os.Getenv(k)
 	}
 	if app.complete() {
-		step("Using the Browser application details from the environment or saved config")
+		step("Using the Browser application details from the environment")
 		s.run.AddSecret(app["NEW_RELIC_BROWSER_LICENSE_KEY"])
 		return app, nil
 	}

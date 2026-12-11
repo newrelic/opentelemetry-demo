@@ -356,8 +356,6 @@ func installAccount(s *session) error {
 	}
 	s.remember(accountIDSetting.Env, accountID)
 	s.remember(licenseKeySetting.Env, licenseKey)
-	// Browser details belong to the previous account.
-	s.forget(browserKeys...)
 	step("Sub-account %s created. Its account ID and license key are saved in %s for the next commands.", accountID, s.savedConfigPath())
 	return nil
 }
@@ -414,7 +412,6 @@ func uninstallAccount(s *session) error {
 		s.forget(licenseKeySetting.Env)
 	}
 	s.forget(subaccountNameSetting.Env, adminGroupNameSetting.Env, readonlyEmailSetting.Env, readonlyNameSetting.Env)
-	s.forget(browserKeys...)
 	return c.err()
 }
 
@@ -488,8 +485,5 @@ func destroyModule(s *session, a addon, accountID string) error {
 		return err
 	}
 	s.forget(a.setting.Env)
-	if a.module == moduleBrowser {
-		s.forget(browserKeys...)
-	}
 	return nil
 }

@@ -113,10 +113,14 @@ func newSession(cmd *cobra.Command) (*session, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, k := range []string{licenseKeySetting.Env, apiKeySetting.Env, "NEW_RELIC_BROWSER_LICENSE_KEY"} {
+	// Earlier versions saved the Browser application details, which are now
+	// always read from Terraform or the environment.
+	s.forget(browserKeys...)
+	for _, k := range []string{licenseKeySetting.Env, apiKeySetting.Env} {
 		s.run.AddSecret(s.saved[k])
 		s.run.AddSecret(os.Getenv(k))
 	}
+	s.run.AddSecret(os.Getenv("NEW_RELIC_BROWSER_LICENSE_KEY"))
 	return s, nil
 }
 

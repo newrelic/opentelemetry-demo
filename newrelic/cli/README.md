@@ -123,10 +123,10 @@ in order:
 When a required value is still missing, the CLI prompts for it in a terminal,
 and fails otherwise.
 
-After each successful command, the CLI saves the values it used to
+After each command, the CLI saves the values it used to
 `newrelic/.nr-otel-demo.env` (gitignored, readable only by you). This includes
-the license key and account ID of a sub-account created with `install account`,
-and the Browser application details. Because environment variables take
+the license key and account ID of a sub-account created with `install account`.
+Because environment variables take
 precedence over the saved configuration, unset `NEW_RELIC_LICENSE_KEY` and
 `NEW_RELIC_ACCOUNT_ID` in your shell to use the sub-account's values.
 
@@ -178,8 +178,10 @@ last answer as the default. Without a terminal, it uses that value, or turns
 them on if none is set.
 
 For Browser monitoring, the CLI creates the Browser application with the
-`nr_browser` Terraform module the first time, then passes its details to the
-frontend as `NEW_RELIC_BROWSER_*` environment variables.
+`nr_browser` Terraform module the first time, then reads its details from the
+Terraform state on every run and passes them to the frontend as
+`NEW_RELIC_BROWSER_*` environment variables. To use an existing Browser
+application instead, set all five of those variables before running the CLI.
 
 For alerts and SLOs, the CLI applies the `nr_resources` Terraform module after
 deploying. The SLOs look up the demo's services in New Relic, so the CLI first
