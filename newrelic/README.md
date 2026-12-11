@@ -299,6 +299,7 @@ Three independent Terraform modules are provided in the [`terraform/`](./terrafo
 
 3. **[`nr_browser`](./terraform/nr_browser/)** - Creates the Browser application and its ingest key
    - Enables Session Replay on the new application (recorded automatically, 10% of sessions and 100% of sessions with errors), since the provider cannot set it and the application would otherwise record nothing
+   - The frontend reads the application's details from the `NEW_RELIC_BROWSER_LICENSE_KEY`, `NEW_RELIC_BROWSER_APPLICATION_ID`, `NEW_RELIC_BROWSER_ACCOUNT_ID`, `NEW_RELIC_BROWSER_TRUST_KEY` and `NEW_RELIC_BROWSER_AGENT_ID` environment variables. With `--enable-browser`, the [CLI](./cli/README.md#browser-monitoring-alerts-and-slos) uses your own Browser application if all five are set. Otherwise, it uses the application in this module's Terraform state, creating it the first time
 
 > [!WARNING]
 > The `nr_resources` module is a work in progress. Only SLOs are currently implemented. Additional resources (alerts, dashboards, teams, etc.) will be added in future releases.
