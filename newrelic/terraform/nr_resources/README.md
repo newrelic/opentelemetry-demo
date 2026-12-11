@@ -87,7 +87,7 @@ A service in `metric_alert_thresholds` or `span_alert_thresholds` can set its ow
 
 Longer durations and windows make alerts slower to fire. Keep that in mind before a game day.
 
-`metric_alert_thresholds` and `span_alert_thresholds` change selected fields of one service. Keys are service names, such as `currency`. Set only the fields you want to change. A key that is not a service in the catalogue fails the run with a check error that lists the unknown keys.
+`metric_alert_thresholds` and `span_alert_thresholds` change selected fields of one service. Keys are service names, such as `currency`. Set only the fields you want to change. A key that is not a service in the catalogue is ignored, and `terraform plan` prints a warning that lists the unknown keys.
 
 ```hcl
 span_alert_thresholds = {
