@@ -1,118 +1,117 @@
 # New Relic OpenTelemetry Demo CLI
 
-This CLI tool automates the deployment of the OpenTelemetry Astronomy Shop demo and its integration with New Relic. It supports provisioning New Relic sub-accounts via Terraform, deploying to Kubernetes via Helm, or running locally with Docker Compose.
+This CLI deploys the OpenTelemetry Astronomy Shop demo with New Relic, to
+Kubernetes (Helm) or Docker Compose.
+
+> [!NOTE]
+> The CLI is being rebuilt in a series of pull requests. Browser monitoring,
+> alerts and SLOs, New Relic sub-accounts and validation will be added back in
+> the next ones. Until then, use the [scripts](../scripts) for them.
+
+The CLI runs on a clone of this repository. It uses the Helm values and compose
+files in `newrelic/` as they are, so to customise a deployment you edit those
+files and re-run the CLI.
+
+## Working directory
+
+The CLI's working directory must be the `newrelic/` directory of the clone. All
+the paths it uses, and its saved configuration, are relative to it. By default
+this is the current directory, so run the CLI from `newrelic/`, or pass
+`--working-dir <clone>/newrelic` to run it from anywhere else. If the directory
+isn't `newrelic/`, the CLI fails without doing anything.
 
 ## Prerequisites
 
-Ensure the following tools are installed based on your target environment for compiling or running locally:
-
-| Target | Required Tools |
+| Target | Required tools |
 | :--- | :--- |
-| **All** | **Go** (1.20+) |
-| **Kubernetes** | `kubectl`, `helm` |
-| **Docker** | `docker` (with Compose V2 support) |
-| **Terraform** | `terraform`, `jq`, `curl` |
+| `k8s` | `kubectl`, `helm`, and access to a cluster |
+| `docker` | `docker` with Compose v2 |
 
-## Compilation
+Building the CLI needs [Go](https://go.dev/dl/).
 
-To compile the project into a single binary for your corresponding to your operating system, run the following command from the `cli/` directory:
+## Build
 
-### macOS (Apple Silicon / M1 / M2)
-
-```bash
-GOOS=darwin GOARCH=arm64 go build -o nr-otel-cli .
-```
-
-### macOS (Intel)
+Until the CLI is released as a binary, build it from source. From
+`newrelic/cli`, put the binary in the parent `newrelic/` directory, so it runs
+with the right working directory:
 
 ```bash
-GOOS=darwin GOARCH=amd64 go build -o nr-otel-cli .
+go build -o ../nr-otel-cli .
+cd ..
+./nr-otel-cli --help
 ```
 
-### Linux (AMD64)
+To run it without building, from `newrelic/cli`, pass the parent directory as
+the working directory:
 
 ```bash
-GOOS=linux GOARCH=amd64 go build -o nr-otel-cli .
+go run . <action> <target> --working-dir ..
 ```
 
-### Windows
-
-```bash
-GOOS=windows GOARCH=amd64 go build -o nr-otel-cli .
-```
-
-### Run the Binary
-
-Ensure the binary has execution permissions (Mac/Linux) and run it:
-
-```bash
-chmod +x nr-otel-cli
-./nr-otel-cli
-```
-
-## General Usage
-
-The CLI supports both an interactive guided mode and a non-interactive batch mode.
-
-### 1. Interactive Mode
-
-Simply run the binary (or use `go run`) without arguments to start the interactive wizard:
-
-```bash
-./nr-otel-cli
-# OR
-go run .
-
-```
-
-The wizard will guide you through selecting an **Action** (Install, Upgrade, Uninstall) and a **Target** (Account, Resources, K8s, Docker), prompting for required credentials as needed.
-
-### 2. Batch Mode
-
-For automation, you can provide the action and target directly:
+## Usage
 
 ```bash
 ./nr-otel-cli <action> <target> [flags]
-
-# OR
-go run . <action> <target> [flags]
-
 ```
 
-**Valid Actions:** `install`, `upgrade`, `uninstall`.
+| Action | Targets |
+| :--- | :--- |
+| `install` | `k8s`, `docker` |
+| `uninstall` | `k8s`, `docker` |
 
-**Valid Targets:** `account`, `resources`, `k8s`, `docker`.
+Run `./nr-otel-cli` with no arguments in a terminal for an interactive menu.
+Run `./nr-otel-cli <action> <target> --help` for the flags of each command.
 
----
+`install` is idempotent, so you can run it again on an existing deployment to
+apply changes, for example after editing the Helm values. Helm only changes
+what differs, and Docker Compose recreates the containers.
 
-## Configuration Flags
+`uninstall` keeps going when a step fails, so it removes as much as it can, then
+lists the steps that failed and exits with an error. Run it again once you've
+fixed the cause.
 
-All flags can be passed as command-line arguments (e.g., `--NEW_RELIC_REGION=EU`) or set as environment variables (e.g., `export NEW_RELIC_REGION=EU`).
+Every command prints the `helm`, `kubectl` or `docker` commands it runs, with
+secrets masked. Their own output is only shown when they fail; add `--verbose`
+to see all of it. Add `--dry-run` to print the commands without running them.
 
-### Global Flags
+### Examples
 
-* `--NEW_RELIC_REGION`: "US" or "EU" (Default: US).
-* `--NEW_RELIC_ENABLE_BROWSER`: Set to "true" to enable Browser Monitoring (K8s/Docker only).
+Deploy to Kubernetes without prompts, for example in automation:
 
-### Deployment Flags (K8s / Docker)
+```bash
+./nr-otel-cli install k8s --license-key "$NEW_RELIC_LICENSE_KEY"
+```
 
-* `--NEW_RELIC_LICENSE_KEY`: Your New Relic License Key (must end in `NRAL`).
+Deploy with Docker Compose to the EU region:
 
-### Terraform Account Flags (Target: `account`)
+```bash
+./nr-otel-cli install docker --license-key "$NEW_RELIC_LICENSE_KEY" --region EU
+```
 
-* `--NEW_RELIC_API_KEY`: New Relic User API Key (starts with `NRAK-`).
-* `--NEW_RELIC_ACCOUNT_ID`: Your Parent Account ID.
-* `--TF_VAR_SUBACCOUNT_NAME`: Name for the new sub-account.
-* `--TF_VAR_ADMIN_GROUP_NAME`: Existing group name to grant Admin access.
-* `--TF_VAR_READONLY_USER_NAME`: Name for the new read-only user.
-* `--TF_VAR_READONLY_USER_EMAIL`: Email for the new read-only user.
+## Configuration
 
-### Browser Monitoring Flags
+Each flag can also be set with the environment variable shown in its `--help`,
+for example `--license-key` with `NEW_RELIC_LICENSE_KEY`. Values are taken from,
+in order:
 
-Required if `NEW_RELIC_ENABLE_BROWSER` is true:
+1. flags
+2. environment variables
+3. the saved configuration in `newrelic/.nr-otel-demo.env`
 
-* `--BROWSER_LICENSE_KEY`
-* `--BROWSER_APPLICATION_ID`
-* `--BROWSER_ACCOUNT_ID`
-* `--BROWSER_TRUST_KEY`
-* `--BROWSER_AGENT_ID`
+When a required value is still missing, the CLI prompts for it in a terminal,
+and fails otherwise.
+
+After each command, the CLI saves the values it used to
+`newrelic/.nr-otel-demo.env` (gitignored, readable only by you), so later
+commands don't need them again.
+
+### Common flags
+
+| Flag | Environment variable | Description |
+| :--- | :--- | :--- |
+| `--region` | `NEW_RELIC_REGION` | `US` (default), `EU` or `JP` |
+| `--license-key` | `NEW_RELIC_LICENSE_KEY` | License key the demo sends data with (`install`) |
+| `--openshift` | `IS_OPENSHIFT_CLUSTER` | Install for OpenShift; auto-detected when not set (`install k8s`) |
+| `--verbose` | | Show the full output of `helm`, `kubectl` and `docker` |
+| `--dry-run` | | Print the commands without running them |
+| `--working-dir` | | The clone's `newrelic/` directory; defaults to the current directory |

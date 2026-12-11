@@ -1,134 +1,142 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"strings"
-	"text/template"
 )
 
-// fetchBrowserConfigFromTF retrieves browser monitoring metadata from Terraform outputs.
-func fetchBrowserConfigFromTF(tfArgs []string, env []string, cfg *Config) {
-	cmd := exec.Command("terraform", append(tfArgs, "output", "-json", "browser_js_config")...)
-	cmd.Env = env
-	out, _ := cmd.Output()
+const (
+	k8sNamespace      = "opentelemetry-demo"
+	licenseSecretName = "newrelic-license-key"
+	otelDemoRelease   = "otel-demo"
+	nrK8sRelease      = "nr-k8s-otel-collector"
+)
 
-	var tfOutput string
-	json.Unmarshal(out, &tfOutput)
-	var nrConfig BrowserConfig
-	json.Unmarshal([]byte(tfOutput), &nrConfig)
-
-	cmdKey := exec.Command("terraform", append(tfArgs, "output", "-raw", "browser_license_key")...)
-	cmdKey.Env = env
-	outKey, _ := cmdKey.Output()
-
-	cfg.BrowserLicenseKey = strings.TrimSpace(string(outKey))
-	cfg.BrowserAppID = formatID(nrConfig.Info.AppID)
-	cfg.BrowserAccountID = formatID(nrConfig.LoaderConfig.AccountID)
-	cfg.BrowserTrustKey = formatID(nrConfig.LoaderConfig.TrustKey)
-	cfg.BrowserAgentID = formatID(nrConfig.LoaderConfig.AgentID)
+var helmRepos = [][2]string{
+	{"newrelic", "https://helm-charts.newrelic.com"},
+	{"open-telemetry", "https://open-telemetry.github.io/opentelemetry-helm-charts"},
 }
 
-// generateBrowserYaml populates the nr-browser.yaml file using a template.
-func generateBrowserYaml(cfg *Config) {
-	data := TemplateData{
-		LicenseKey: cfg.BrowserLicenseKey,
-		AppID:      cfg.BrowserAppID,
-		AccountID:  cfg.BrowserAccountID,
-		TrustKey:   cfg.BrowserTrustKey,
-		AgentID:    cfg.BrowserAgentID,
+// openShift resolves --openshift, then IS_OPENSHIFT_CLUSTER, and otherwise
+// detects OpenShift from the cluster's API groups.
+func openShift(s *session) bool {
+	if f := s.cmd.Flags().Lookup("openshift"); f != nil && f.Changed {
+		return parseBool(f.Value.String())
 	}
-
-	yamlPath := Paths["otel-browser-values"]
-	tmpl, err := template.ParseFiles(yamlPath + ".tmpl")
-	if err != nil {
-		fmt.Printf("Error: Template file not found at %s.tmpl\n", yamlPath)
-		return
+	if v := os.Getenv("IS_OPENSHIFT_CLUSTER"); v != "" {
+		return parseBool(v)
 	}
-	outFile, _ := os.Create(yamlPath)
-	defer outFile.Close()
-	tmpl.Execute(outFile, data)
-}
-
-// handleK8s manages the Kubernetes installation, upgrade, and uninstallation workflows.
-func handleK8s(action string, cfg *Config) {
-	checkTools("kubectl", "helm")
-	ns := Charts["otel-demo"].NS
-
-	if action == "uninstall" {
-		runCommand("helm", []string{"uninstall", Charts["otel-demo"].Name, "-n", ns}, nil)
-		runCommand("helm", []string{"uninstall", Charts["nr-k8s"].Name, "-n", ns}, nil)
-		runCommand("kubectl", []string{"delete", "ns", ns}, nil)
-		return
-	}
-
-	// Browser setup logic: executes only if enabled and config is missing
-	if cfg.EnableBrowser != nil && *cfg.EnableBrowser {
-		if cfg.BrowserAppID == "" {
-			fmt.Println("\n>>> Setting up Browser Monitoring (Terraform)...")
-			oldTarget := cfg.Target
-			cfg.Target = "browser"
-			handleTerraform("install", cfg)
-			cfg.Target = oldTarget
-			generateBrowserYaml(cfg)
-		} else {
-			generateBrowserYaml(cfg)
-		}
-	}
-
-	runCommand("helm", []string{"repo", "add", "newrelic", "https://helm-charts.newrelic.com"}, nil)
-	runCommand("helm", []string{"repo", "add", "open-telemetry", "https://open-telemetry.github.io/opentelemetry-helm-charts"}, nil)
-	runCommand("helm", []string{"repo", "update", "newrelic", "open-telemetry"}, nil)
-
-	detectOpenShift()
-	exec.Command("kubectl", "create", "ns", ns).Run()
-
-	exec.Command("kubectl", "delete", "secret", "newrelic-license-key", "-n", ns).Run()
-	runCommand("kubectl", []string{"create", "secret", "generic", "newrelic-license-key", "--from-literal=license-key=" + cfg.LicenseKey, "-n", ns}, nil)
-
-	installChart("nr-k8s", []string{Paths["nr-k8s-values"]}, "global.region="+strings.ToLower(cfg.Region))
-
-	otelValues := []string{Paths["otel-values"]}
-	if cfg.EnableBrowser != nil && *cfg.EnableBrowser {
-		otelValues = append(otelValues, Paths["otel-browser-values"])
-	}
-	installChart("otel-demo", otelValues)
-}
-
-// installChart executes the helm upgrade --install command for a given chart.
-func installChart(key string, values []string, extraSets ...string) {
-	c := Charts[key]
-	version, err := chartVersion(c.VersionKey)
-	if err != nil {
-		fmt.Printf("%sError: reading the %s chart version: %v%s\n", ColorRed, c.Name, err, ColorReset)
-		os.Exit(1)
-	}
-	args := []string{"upgrade", "--install", c.Name, c.Repo, "--version", version, "-n", c.NS}
-	for _, v := range values {
-		args = append(args, "-f", v)
-	}
-	for _, s := range extraSets {
-		args = append(args, "--set", s)
-	}
-
-	if isOpenShift {
-		if key == "nr-k8s" {
-			args = append(args, "--set", "provider=OPEN_SHIFT")
-		}
-		if key == "otel-demo" {
-			args = append(args, "--set", "serviceAccount.create=false", "--set", "serviceAccount.name="+c.NS)
-		}
-	}
-	runCommand("helm", args, nil)
-}
-
-// detectOpenShift checks the cluster for OpenShift-specific API versions.
-func detectOpenShift() {
-	out, err := exec.Command("kubectl", "api-versions").Output()
-	if err == nil && strings.Contains(string(out), "security.openshift.io") {
-		isOpenShift = true
+	out, ok := s.run.Probe("kubectl", []string{"api-versions"}, nil)
+	detected := ok && strings.Contains(out, "security.openshift.io")
+	if detected {
 		fmt.Println("OpenShift detected.")
 	}
+	return detected
+}
+
+// checkCluster fails early when kubectl can't reach a cluster, before the
+// CLI changes anything or reports a release as missing.
+func checkCluster(s *session) error {
+	if err := checkTools("kubectl", "helm"); err != nil {
+		return err
+	}
+	if s.run.DryRun {
+		return nil
+	}
+	context, ok := s.run.Probe("kubectl", []string{"config", "current-context"}, nil)
+	if !ok || context == "" {
+		return fmt.Errorf("kubectl has no current context: start a cluster or pick one with kubectl config use-context, then re-run")
+	}
+	if _, ok := s.run.Probe("kubectl", []string{"version", "--request-timeout=10s"}, nil); !ok {
+		return fmt.Errorf("can't reach the Kubernetes cluster of kubectl context %q: check it's running, or pick another with kubectl config use-context", context)
+	}
+	return nil
+}
+
+func installK8s(s *session) error {
+	if err := checkCluster(s); err != nil {
+		return err
+	}
+	licenseKey, err := s.require(licenseKeySetting)
+	if err != nil {
+		return err
+	}
+	region, err := s.region()
+	if err != nil {
+		return err
+	}
+	versions, err := s.repo.ChartVersions()
+	if err != nil {
+		return err
+	}
+	isOpenShift := openShift(s)
+
+	step("Adding Helm repositories")
+	for _, r := range helmRepos {
+		if err := s.run.Run("helm", []string{"repo", "add", r[0], r[1], "--force-update"}, nil); err != nil {
+			return err
+		}
+	}
+	if err := s.run.Run("helm", []string{"repo", "update", helmRepos[0][0], helmRepos[1][0]}, nil); err != nil {
+		return err
+	}
+
+	step("Creating the %s namespace and license key secret", k8sNamespace)
+	if _, exists := s.run.Probe("kubectl", []string{"get", "namespace", k8sNamespace}, nil); !exists {
+		if err := s.run.Run("kubectl", []string{"create", "namespace", k8sNamespace}, nil); err != nil {
+			return err
+		}
+	}
+	secret, err := s.run.Output("kubectl", []string{"create", "secret", "generic", licenseSecretName,
+		"--from-literal=license-key=" + licenseKey, "-n", k8sNamespace, "--dry-run=client", "-o", "yaml"}, nil, "")
+	if err != nil {
+		return err
+	}
+	if err := s.run.RunInput("kubectl", []string{"apply", "-f", "-"}, nil, []byte(secret)); err != nil {
+		return err
+	}
+
+	step("Installing the New Relic Kubernetes OpenTelemetry collector")
+	nrArgs := []string{"upgrade", "--install", nrK8sRelease, "newrelic/nr-k8s-otel-collector",
+		"--version", versions.NrK8s, "-n", k8sNamespace,
+		"-f", s.repo.Path("k8s", "helm", "nr-k8s-otel-collector.yaml"),
+		"--set", "global.region=" + strings.ToLower(region)}
+	if isOpenShift {
+		nrArgs = append(nrArgs, "--set", "provider=OPEN_SHIFT")
+	}
+	if err := s.run.Run("helm", nrArgs, nil); err != nil {
+		return err
+	}
+
+	step("Installing the OpenTelemetry Demo")
+	demoArgs := []string{"upgrade", "--install", otelDemoRelease, "open-telemetry/opentelemetry-demo",
+		"--version", versions.OtelDemo, "-n", k8sNamespace,
+		"-f", s.repo.Path("k8s", "helm", "opentelemetry-demo.yaml")}
+	if isOpenShift {
+		demoArgs = append(demoArgs, "--set", "serviceAccount.create=false", "--set", "serviceAccount.name="+k8sNamespace)
+	}
+	if err := s.run.Run("helm", demoArgs, nil); err != nil {
+		return err
+	}
+	step("Done. It can take 2-5 minutes for workloads to start running with data arriving in New Relic.")
+	fmt.Printf("Open the store with: kubectl -n %s port-forward svc/frontend-proxy 8080:8080\n", k8sNamespace)
+	return nil
+}
+
+func uninstallK8s(s *session) error {
+	c := &cleanup{}
+	if c.check("remove the demo from Kubernetes", checkCluster(s)) {
+		for _, release := range []string{otelDemoRelease, nrK8sRelease} {
+			if _, exists := s.run.Probe("helm", []string{"status", release, "-n", k8sNamespace}, nil); !exists {
+				fmt.Printf("Helm release %s not found, skipping.\n", release)
+				continue
+			}
+			c.check("uninstall the Helm release "+release, s.run.Run("helm", []string{"uninstall", release, "-n", k8sNamespace}, nil))
+		}
+		if _, exists := s.run.Probe("kubectl", []string{"get", "namespace", k8sNamespace}, nil); exists {
+			c.check("delete the "+k8sNamespace+" namespace", s.run.Run("kubectl", []string{"delete", "namespace", k8sNamespace}, nil))
+		}
+	}
+	return c.err()
 }
