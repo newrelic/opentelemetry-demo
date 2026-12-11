@@ -97,10 +97,10 @@ span_alert_overrides = {
 }
 ```
 
-When `TF_VAR_FILE` is set, `install-nr-resources.sh` passes that file to Terraform as `-var-file`:
+When `NR_TF_VAR_FILE` is set, `install-nr-resources.sh` passes that file to Terraform as `-var-file`:
 
 ```bash
-TF_VAR_FILE=/path/to/overrides.tfvars ./newrelic/scripts/install-nr-resources.sh
+NR_TF_VAR_FILE=/path/to/overrides.tfvars ./newrelic/scripts/install-nr-resources.sh
 ```
 
 ## What Gets Created
