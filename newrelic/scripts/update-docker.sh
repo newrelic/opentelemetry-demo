@@ -52,7 +52,12 @@ yq eval -i 'del(.services.otel-collector.depends_on)' "$NR_DOCKER_COMPOSE_PATH"
 # shellcheck disable=SC2016
 yq eval -i '.services.otel-collector.environment += [ "NEW_RELIC_LICENSE_KEY=${NEW_RELIC_LICENSE_KEY}" ]' "$NR_DOCKER_COMPOSE_PATH"
 
-yq eval -i '.services.otel-collector.image = "ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.164.0"' "$NR_DOCKER_COMPOSE_PATH"
+CONTRIB_VERSION=$(yq '.images.collector.tag' "$NR_K8S_VALUES_PATH")
+if [[ "$CONTRIB_VERSION" == "null" ]] || [[ -z "$CONTRIB_VERSION" ]]; then
+  echo "Error: could not read collector tag from $NR_K8S_VALUES_PATH"
+  exit 1
+fi
+CONTRIB_VERSION="$CONTRIB_VERSION" yq eval -i '.services.otel-collector.image = "ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:" + strenv(CONTRIB_VERSION)' "$NR_DOCKER_COMPOSE_PATH"
 
 yq eval -i '.services.otel-collector.environment += [ "KAFKA_ADDR" ]' "$NR_DOCKER_COMPOSE_PATH"
 # shellcheck disable=SC2016
@@ -70,7 +75,7 @@ yq eval -i '.services.otel-collector.volumes = [ "${HOST_FILESYSTEM:-/}:/hostfs:
 yq eval -i '.services.flagd.volumes = [ "${SRC_DIR:-../../src}/flagd:/etc/flagd" ]' "$NR_DOCKER_COMPOSE_PATH"
 # shellcheck disable=SC2016
 yq eval -i '.services.flagd-ui.volumes = [ "${SRC_DIR:-../../src}/flagd:/app/data" ]' "$NR_DOCKER_COMPOSE_PATH"
-yq eval -i '.services.product-catalog.volumes = [ "../../otel-config.yml:/otel-config.yml" ]' "$NR_DOCKER_COMPOSE_PATH"
+yq eval -i '.services.ad.volumes = [ "../../otel-config.yml:/otel-config.yml" ]' "$NR_DOCKER_COMPOSE_PATH"
 yq eval -i '.services.astronomy-db.volumes = [ "../../src/postgresql/init.sql:/docker-entrypoint-initdb.d/init.sql" ]' "$NR_DOCKER_COMPOSE_PATH"
 yq eval -i '.services.agent.volumes = [ "../../src/agent/fixtures:/app/fixtures" ]' "$NR_DOCKER_COMPOSE_PATH"
 
