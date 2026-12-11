@@ -86,23 +86,37 @@ func prepareExtras(s *session) (*extras, error) {
 		return e, nil
 	}
 
-	if !s.interactive && (s.get(apiKeySetting) == "" || s.get(accountIDSetting) == "") {
-		labels := make([]string, len(on))
-		for i, a := range on {
-			labels[i] = a.label
+	// A Browser application the user provides doesn't need Terraform, so
+	// doesn't need the API key or account ID either.
+	var own browserApp
+	var needKey []addon
+	for _, a := range on {
+		if a.module == moduleBrowser {
+			if own = envBrowserApp(); own != nil {
+				continue
+			}
 		}
-		return nil, fmt.Errorf("a User API key and account ID are needed for %s (on by default): pass --api-key and --account-id, or set NEW_RELIC_API_KEY and NEW_RELIC_ACCOUNT_ID.\n%s",
-			strings.Join(labels, " and "), disableHint(on))
+		needKey = append(needKey, a)
 	}
-	if _, err := accountScopedVars(s, ""); err != nil {
-		return nil, err
+	if len(needKey) > 0 {
+		if !s.interactive && (s.get(apiKeySetting) == "" || s.get(accountIDSetting) == "") {
+			labels := make([]string, len(needKey))
+			for i, a := range needKey {
+				labels[i] = a.label
+			}
+			return nil, fmt.Errorf("a User API key and account ID are needed for %s (on by default): pass --api-key and --account-id, or set NEW_RELIC_API_KEY and NEW_RELIC_ACCOUNT_ID.\n%s",
+				strings.Join(labels, " and "), disableHint(needKey))
+		}
+		if _, err := accountScopedVars(s, ""); err != nil {
+			return nil, err
+		}
 	}
 
 	for _, a := range on {
 		var err error
 		switch a.module {
 		case moduleBrowser:
-			e.browser, err = ensureBrowserApp(s)
+			e.browser, err = ensureBrowserApp(s, own)
 		case moduleResources:
 			e.resources = true
 			if err = checkTools("terraform"); err == nil {

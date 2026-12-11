@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 )
 
 // browserApp holds the Browser application details, keyed by the
@@ -83,12 +84,42 @@ func browserOutputs(tf *terraform) (browserApp, error) {
 	return app, nil
 }
 
-// ensureBrowserApp returns the Browser application details for a deployment,
-// preferring the nr_browser Terraform state, then values from the
-// environment, and creating the application otherwise. They are never saved,
-// so they can't go stale.
-func ensureBrowserApp(s *session) (browserApp, error) {
-	if tf := s.terraform(moduleBrowser, nil); tf.hasState() {
+// envBrowserApp returns the details of a Browser application the user
+// provides with the NEW_RELIC_BROWSER_* environment variables, or nil unless
+// all of them are set.
+func envBrowserApp() browserApp {
+	app := browserApp{}
+	var missing []string
+	for _, k := range browserKeys {
+		if app[k] = os.Getenv(k); app[k] == "" {
+			missing = append(missing, k)
+		}
+	}
+	if len(missing) == 0 {
+		return app
+	}
+	if len(missing) < len(browserKeys) {
+		fmt.Printf("Not using the Browser application in your environment: %s not set.\n", strings.Join(missing, ", "))
+	}
+	return nil
+}
+
+// ensureBrowserApp returns the Browser application details for a deployment:
+// the user's own application from envBrowserApp, if any, or else the one in
+// the nr_browser Terraform state, creating it if needed. They are never
+// saved, so they can't go stale.
+func ensureBrowserApp(s *session, own browserApp) (browserApp, error) {
+	tf := s.terraform(moduleBrowser, nil)
+	if app := own; app != nil {
+		step("Using the Browser application from the NEW_RELIC_BROWSER_* environment variables")
+		if tf.hasState() {
+			fmt.Println("The Browser application created earlier with Terraform isn't used, and stays in New Relic.")
+		}
+		s.run.AddSecret(app["NEW_RELIC_BROWSER_LICENSE_KEY"])
+		return app, nil
+	}
+
+	if tf.hasState() {
 		if err := checkAddonAccount(s, browserAddon); err != nil {
 			return nil, err
 		}
@@ -101,16 +132,6 @@ func ensureBrowserApp(s *session) (browserApp, error) {
 			step("The nr_browser Terraform state is incomplete, applying it again to repair it")
 			return createBrowserApp(s)
 		}
-		return app, nil
-	}
-
-	app := browserApp{}
-	for _, k := range browserKeys {
-		app[k] = os.Getenv(k)
-	}
-	if app.complete() {
-		step("Using the Browser application details from the environment")
-		s.run.AddSecret(app["NEW_RELIC_BROWSER_LICENSE_KEY"])
 		return app, nil
 	}
 

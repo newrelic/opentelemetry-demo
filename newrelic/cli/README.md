@@ -171,17 +171,22 @@ if they have Terraform state, since those live in the sub-account.
 ### Browser monitoring, alerts and SLOs
 
 `install` adds Browser monitoring, alerts and SLOs by default. Both need
-`--api-key` and `--account-id`; without them, the CLI fails before deploying. The demo itself only needs a license key,
+`--api-key` and `--account-id`, unless you bring your own Browser application
+(see below); without them, the CLI fails before deploying. The demo itself only needs a license key,
 so add `--enable-browser=false --with-resources=false` to deploy without them.
 In a terminal, the CLI always asks, with the flag, environment variable or your
 last answer as the default. Without a terminal, it uses that value, or turns
 them on if none is set.
 
-For Browser monitoring, the CLI creates the Browser application with the
-`nr_browser` Terraform module the first time, then reads its details from the
-Terraform state on every run and passes them to the frontend as
-`NEW_RELIC_BROWSER_*` environment variables. To use an existing Browser
-application instead, set all five of those variables before running the CLI.
+For Browser monitoring, the frontend gets the Browser application's details
+as `NEW_RELIC_BROWSER_*` environment variables. To use your own Browser
+application, set all five of them before running the CLI:
+`NEW_RELIC_BROWSER_LICENSE_KEY`, `NEW_RELIC_BROWSER_APPLICATION_ID`,
+`NEW_RELIC_BROWSER_ACCOUNT_ID`, `NEW_RELIC_BROWSER_TRUST_KEY` and
+`NEW_RELIC_BROWSER_AGENT_ID`. The CLI then uses them as they are, without
+Terraform or an API key, and never deletes that application. Otherwise, it
+creates a Browser application with the `nr_browser` Terraform module the first
+time, and reads its details from the Terraform state on every run.
 
 For alerts and SLOs, the CLI applies the `nr_resources` Terraform module after
 deploying. The SLOs look up the demo's services in New Relic, so the CLI first
