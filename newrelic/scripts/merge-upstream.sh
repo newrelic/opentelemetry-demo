@@ -86,8 +86,20 @@ echo "main last synced with upstream tag '$LAST_SYNCED_TAG', merging up to $DISP
 git checkout -b chore/sync-upstream_$TS
 
 echo "merging changes from $DISPLAY_MERGE_BASE into local main branch"
-git merge $MERGE_BASE -m "chore: sync with $DISPLAY_MERGE_BASE on $TS_FULL"
-if [ $? -ne 0 ]; then
+MERGE_MSG="chore: sync with $DISPLAY_MERGE_BASE on $TS_FULL"
+# Squash merges also hide the last synced tag from the merge base search, so
+# git picks an older common commit and reports false conflicts. Use the
+# marker tag as the merge base when it exists locally.
+if [ -n "$LAST_SYNCED_TAG" ] && git rev-parse -q --verify "refs/tags/$LAST_SYNCED_TAG^{commit}" > /dev/null; then
+  echo "using last synced tag $LAST_SYNCED_TAG as the merge base"
+  if ! MERGE_TREE=$(git merge-tree --write-tree --merge-base "refs/tags/$LAST_SYNCED_TAG" HEAD "$MERGE_BASE"); then
+    echo "$MERGE_TREE"
+    echo "merge failed, possibly due to conflicts"
+    exit 1
+  fi
+  MERGE_COMMIT=$(git commit-tree "$(head -n 1 <<< "$MERGE_TREE")" -p HEAD -p "$MERGE_BASE" -m "$MERGE_MSG")
+  git merge --ff-only "$MERGE_COMMIT"
+elif ! git merge "$MERGE_BASE" -m "$MERGE_MSG"; then
   echo "merge failed, possibly due to conflicts"
   exit 1
 fi
