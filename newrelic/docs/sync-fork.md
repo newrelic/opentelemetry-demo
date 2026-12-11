@@ -81,6 +81,8 @@ Where `${version}` is the version/tag of the official OpenTelemetry Demo you wan
 If there are conflicts, Git will notify you.
 You will need to resolve these conflicts manually, stage the resolved files (`git add .`), and complete the merge with a commit (`git commit`).
 
+The fork does not keep upstream's `.github/workflows/changelog.yml`, because it checks for upstream changelog entries that fork PRs don't have. Delete it after the merge with `git rm .github/workflows/changelog.yml`, which also resolves a modify/delete conflict on that file. `newrelic/scripts/merge-upstream.sh` does this automatically.
+
 ### Step 5: Adapt changes to work with New Relic's fork
 
 There may be underlying changes to the official OpenTelemetry Demo that conflict with the code under `/newrelic`.

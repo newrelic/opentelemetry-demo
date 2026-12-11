@@ -41,6 +41,17 @@ MERGE_BASE="${MERGE_BASE:-}"
 DISPLAY_MERGE_BASE=""
 REPO_OWNER=$(parse_repo_owner)
 TAG_REGEX='^([0-9a-fA-F]+),refs/tags/([0-9]+\.[0-9]+\.[0-9]+)$'
+# Upstream files the fork deletes after every sync. A conflict on one of these
+# (upstream edited it, the fork deleted it) does not stop the merge.
+UPSTREAM_REMOVED_FILES=(.github/workflows/changelog.yml)
+
+# Succeeds only when every conflicted path read from stdin is in
+# UPSTREAM_REMOVED_FILES.
+only_removed_files_conflict() {
+  local conflicts
+  conflicts=$(sed '/^$/d')
+  [ -n "$conflicts" ] && ! grep -qvxF -f <(printf '%s\n' "${UPSTREAM_REMOVED_FILES[@]}") <<< "$conflicts"
+}
 
 git fetch $UPSTREAM_REMOTE
 
@@ -92,16 +103,29 @@ MERGE_MSG="chore: sync with $DISPLAY_MERGE_BASE on $TS_FULL"
 # marker tag as the merge base when it exists locally.
 if [ -n "$LAST_SYNCED_TAG" ] && git rev-parse -q --verify "refs/tags/$LAST_SYNCED_TAG^{commit}" > /dev/null; then
   echo "using last synced tag $LAST_SYNCED_TAG as the merge base"
-  if ! MERGE_TREE=$(git merge-tree --write-tree --merge-base "refs/tags/$LAST_SYNCED_TAG" HEAD "$MERGE_BASE"); then
-    echo "$MERGE_TREE"
-    echo "merge failed, possibly due to conflicts"
-    exit 1
+  if ! MERGE_TREE=$(git -C "$(git rev-parse --show-toplevel)" merge-tree --write-tree --name-only --merge-base "refs/tags/$LAST_SYNCED_TAG" HEAD "$MERGE_BASE"); then
+    # Prints the conflicted paths: line 2 up to the first blank line.
+    if ! sed -n '2,/^$/p' <<< "$MERGE_TREE" | only_removed_files_conflict; then
+      echo "$MERGE_TREE"
+      echo "merge failed, possibly due to conflicts"
+      exit 1
+    fi
   fi
   MERGE_COMMIT=$(git commit-tree "$(head -n 1 <<< "$MERGE_TREE")" -p HEAD -p "$MERGE_BASE" -m "$MERGE_MSG")
   git merge --ff-only "$MERGE_COMMIT"
 elif ! git merge "$MERGE_BASE" -m "$MERGE_MSG"; then
-  echo "merge failed, possibly due to conflicts"
-  exit 1
+  if ! git diff --name-only --diff-filter=U | only_removed_files_conflict; then
+    echo "merge failed, possibly due to conflicts"
+    exit 1
+  fi
+  git -C "$(git rev-parse --show-toplevel)" rm -q --ignore-unmatch -- "${UPSTREAM_REMOVED_FILES[@]}"
+  git commit --no-edit
+fi
+
+echo "removing upstream files the fork does not use"
+git -C "$(git rev-parse --show-toplevel)" rm -q --ignore-unmatch -- "${UPSTREAM_REMOVED_FILES[@]}"
+if ! git diff --cached --quiet; then
+  git commit -m "chore: remove upstream files the fork does not use"
 fi
 
 echo "regenerating newrelic/docker/docker-compose.yml from merged upstream compose files"
