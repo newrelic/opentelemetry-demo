@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 
@@ -34,10 +35,54 @@ func readLine() (string, error) {
 	return strings.TrimSpace(line), nil
 }
 
-func promptString(label string, validate func(string) error) string {
+// readSecret reads a line without echoing it to the terminal. It doesn't use
+// term.ReadPassword, which loops forever on Ctrl-D on Unix.
+func readSecret() (string, error) {
+	fd := int(os.Stdin.Fd())
+	state, err := term.MakeRaw(fd)
+	if err != nil {
+		return "", err
+	}
+	defer fmt.Println()
+	defer term.Restore(fd, state)
+	var line []byte
+	for {
+		c, err := stdin.ReadByte()
+		if err != nil {
+			return "", err
+		}
+		switch c {
+		case '\r', '\n':
+			return strings.TrimSpace(string(line)), nil
+		case 3: // Ctrl-C
+			term.Restore(fd, state)
+			fmt.Println()
+			os.Exit(130)
+		case 4: // Ctrl-D
+			if len(line) == 0 {
+				return "", io.EOF
+			}
+		case 8, 127: // Backspace
+			if len(line) > 0 {
+				line = line[:len(line)-1]
+			}
+		default:
+			line = append(line, c)
+		}
+	}
+}
+
+// promptString asks for a value until it is valid. A secret value isn't
+// shown as it's typed.
+func promptString(label string, validate func(string) error, secret bool) string {
+	read := readLine
+	if secret {
+		label += " (input hidden)"
+		read = readSecret
+	}
 	for {
 		fmt.Printf("%s: ", label)
-		val, err := readLine()
+		val, err := read()
 		if err != nil {
 			fmt.Println()
 			os.Exit(1)

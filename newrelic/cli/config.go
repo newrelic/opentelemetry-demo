@@ -65,6 +65,11 @@ func newSession(cmd *cobra.Command) (*session, error) {
 	}
 	s.run.AddSecret(s.saved[licenseKeySetting.Env])
 	s.run.AddSecret(os.Getenv(licenseKeySetting.Env))
+	if r := s.get(regionSetting); r != "" {
+		if err := validateRegion(r); err != nil {
+			return nil, fmt.Errorf("invalid --%s: %w", regionSetting.Flag, err)
+		}
+	}
 	return s, nil
 }
 
@@ -97,7 +102,7 @@ func (s *session) require(st setting) (string, error) {
 		if !s.interactive {
 			return "", fmt.Errorf("missing --%s (or the %s environment variable)", st.Flag, st.Env)
 		}
-		val = promptString(st.Prompt, st.Validate)
+		val = promptString(st.Prompt, st.Validate, st.Secret)
 	}
 	if st.Validate != nil {
 		if err := st.Validate(val); err != nil {
