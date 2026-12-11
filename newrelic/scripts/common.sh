@@ -16,6 +16,10 @@ read_chart_version() {
 }
 OTEL_DEMO_CHART_VERSION=$(read_chart_version otelDemoChartVersion)
 NR_K8S_CHART_VERSION=$(read_chart_version nrK8sChartVersion)
+if [[ -z "$OTEL_DEMO_CHART_VERSION" || -z "$NR_K8S_CHART_VERSION" ]]; then
+  echo "Error: $CHART_VERSIONS_PATH must set otelDemoChartVersion and nrK8sChartVersion."
+  exit 1
+fi
 OTEL_DEMO_RELEASE_NAME=otel-demo
 NR_K8S_RELEASE_NAME=nr-k8s-otel-collector
 OTEL_DEMO_NAMESPACE=opentelemetry-demo
