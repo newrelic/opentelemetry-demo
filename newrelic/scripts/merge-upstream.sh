@@ -90,11 +90,15 @@ MERGE_MSG="chore: sync with $DISPLAY_MERGE_BASE on $TS_FULL"
 # Squash merges also hide the last synced tag from the merge base search, so
 # git picks an older common commit and reports false conflicts. Use the
 # marker tag as the merge base when it exists locally.
+if [ -n "$LAST_SYNCED_TAG" ]; then
+  git fetch $UPSTREAM_REMOTE tag "$LAST_SYNCED_TAG" --no-tags -q || echo "could not fetch tag $LAST_SYNCED_TAG from $UPSTREAM_REMOTE"
+fi
 if [ -n "$LAST_SYNCED_TAG" ] && git rev-parse -q --verify "refs/tags/$LAST_SYNCED_TAG^{commit}" > /dev/null; then
   echo "using last synced tag $LAST_SYNCED_TAG as the merge base"
-  if ! MERGE_TREE=$(git -C "$(git rev-parse --show-toplevel)" merge-tree --write-tree --name-only --merge-base "refs/tags/$LAST_SYNCED_TAG" HEAD "$MERGE_BASE"); then
-    echo "$MERGE_TREE"
-    echo "merge failed, possibly due to conflicts"
+  if ! MERGE_TREE=$(git merge-tree --write-tree --name-only --merge-base "refs/tags/$LAST_SYNCED_TAG" HEAD "$MERGE_BASE"); then
+    echo "conflicted files:"
+    sed -n '2,/^$/p' <<< "$MERGE_TREE"
+    echo "merge failed due to conflicts, run 'git merge $MERGE_BASE' on a branch from main to resolve them by hand"
     exit 1
   fi
   MERGE_COMMIT=$(git commit-tree "$(head -n 1 <<< "$MERGE_TREE")" -p HEAD -p "$MERGE_BASE" -m "$MERGE_MSG")
