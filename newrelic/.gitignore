@@ -1,8 +1,11 @@
-# Ignore local CLI environment configuration
+# Ignore the CLI's saved configuration (contains credentials)
+.nr-otel-demo.env
 cli/.env
 cli/.env.override
 
 # Ignore CLI binary executables
+nr-otel-cli
+nr-otel-cli.exe
 cli/nr-otel-cli
 cli/nr-otel-cli.exe
 

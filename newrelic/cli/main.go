@@ -1,316 +1,147 @@
 package main
 
 import (
-	"bufio"
 	"fmt"
 	"os"
-	"strings"
+
+	"github.com/spf13/cobra"
 )
 
-// ANSI Color Codes
-const (
-	ColorReset  = "\033[0m"
-	ColorCyan   = "\033[36m"
-	ColorGreen  = "\033[32m"
-	ColorYellow = "\033[33m"
-	ColorRed    = "\033[31m"
-	ColorBold   = "\033[1m"
-	ColorDim    = "\033[2m"
-)
+type target struct {
+	name  string
+	short string
+	run   func(*session) error
+	flags []setting
+	// extra adds flags that aren't settings.
+	extra func(*cobra.Command)
+}
 
-func main() {
-	CaptureInitialEnv() // Capture inherited environment at startup
-	config, positionals := parseArgs()
+type action struct {
+	name    string
+	short   string
+	targets []target
+}
 
-	if len(os.Args) > 1 && (os.Args[1] == "-h" || os.Args[1] == "--help") {
-		printUsage()
-		return
+var deployFlags = []setting{licenseKeySetting}
+
+func openShiftFlag(cmd *cobra.Command) {
+	cmd.Flags().Bool("openshift", false, "install for OpenShift; auto-detected when not set [$IS_OPENSHIFT_CLUSTER]")
+}
+
+var actions = []action{
+	{name: "install", short: "Install or update the demo", targets: []target{
+		{name: "k8s", short: "Deploy the demo to Kubernetes with Helm, or update an existing deployment", run: installK8s, flags: deployFlags, extra: openShiftFlag},
+		{name: "docker", short: "Deploy the demo with Docker Compose, or update an existing deployment", run: installDocker, flags: deployFlags},
+	}},
+	{name: "uninstall", short: "Remove the demo", targets: []target{
+		{name: "k8s", short: "Remove the demo from Kubernetes", run: uninstallK8s},
+		{name: "docker", short: "Stop and remove the Docker Compose deployment and its volumes", run: uninstallDocker},
+	}},
+}
+
+func execute(cmd *cobra.Command, run func(*session) error) error {
+	s, err := newSession(cmd)
+	if err != nil {
+		return err
 	}
+	// Save even after a failure, so values entered at a prompt aren't lost.
+	err = run(s)
+	if saveErr := s.save(); err == nil {
+		err = saveErr
+	}
+	return err
+}
 
-	if len(positionals) >= 2 {
-		config.Action, config.Target = positionals[0], positionals[1]
-		if !isValidAction(config.Action) || !isValidTarget(config.Target) {
-			fmt.Printf("%sError: Invalid action '%s' or target '%s'%s\n", ColorRed, config.Action, config.Target, ColorReset)
-			os.Exit(1)
+func newRootCmd() *cobra.Command {
+	root := &cobra.Command{
+		Use:           "nr-otel-cli",
+		Short:         "Deploy the OpenTelemetry Demo with New Relic",
+		Long:          "Deploy the OpenTelemetry Demo to Kubernetes or Docker with New Relic.\nRun without arguments in a terminal for an interactive menu.",
+		SilenceUsage:  true,
+		SilenceErrors: true,
+		Args:          cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if !isInteractive() {
+				return cmd.Help()
+			}
+			return wizard(cmd)
+		},
+	}
+	pf := root.PersistentFlags()
+	pf.String("working-dir", "", "the newrelic/ directory of a clone of the repository (default: the current directory)")
+	pf.Bool("dry-run", false, "print the commands that would run without running them")
+	pf.Bool("verbose", false, "show the full output of helm, kubectl and docker")
+	pf.String(regionSetting.Flag, "", fmt.Sprintf("%s [$%s]", regionSetting.Usage, regionSetting.Env))
+
+	for _, a := range actions {
+		ac := &cobra.Command{Use: a.name, Short: a.short, Args: cobra.NoArgs,
+			RunE: func(cmd *cobra.Command, _ []string) error { return cmd.Help() }}
+		for _, t := range a.targets {
+			run := t.run
+			tc := &cobra.Command{
+				Use:   t.name,
+				Short: t.short,
+				Args:  cobra.NoArgs,
+				RunE:  func(cmd *cobra.Command, _ []string) error { return execute(cmd, run) },
+			}
+			addFlags(tc, t.flags...)
+			if t.extra != nil {
+				t.extra(tc)
+			}
+			ac.AddCommand(tc)
 		}
-		loadConfig(&config)
-		runHandler(config.Action, config.Target, &config)
-		return
+		root.AddCommand(ac)
 	}
-
-	interactiveLoop(&config)
+	return root
 }
 
-func runHandler(action, target string, cfg *Config) {
-	loadConfig(cfg)
-	switch target {
-	case "account", "resources", "browser":
-		handleTerraform(action, cfg)
-	case "docker":
-		handleDocker(action, cfg)
-	case "k8s":
-		handleK8s(action, cfg)
+// wizard is the interactive menu shown when the CLI runs without arguments.
+func wizard(root *cobra.Command) error {
+	fmt.Println(colorCyan + "=======================================================" + colorReset)
+	fmt.Println(colorBold + "New Relic OpenTelemetry Demo - CLI" + colorReset)
+	names := make([]string, len(actions))
+	for i, a := range actions {
+		names[i] = a.short
 	}
-}
-
-func interactiveLoop(cfg *Config) {
-	printHeader()
-
-	loadConfig(cfg)
-	scanner := bufio.NewScanner(os.Stdin)
-
-	// Track lines to clear for inline updates
-	lastLines := 0
-
 	for {
-		// Clear previous Step 1 menu if it exists
-		clearLines(lastLines)
-
-		// Print Step 1 Menu
-		printCurrentState(cfg)
-		fmt.Printf("\n%sChoose an ACTION:%s\n", ColorCyan+ColorBold, ColorReset)
-		fmt.Println("  1. Install")
-		fmt.Println("  2. Upgrade")
-		fmt.Println("  3. Uninstall")
-		fmt.Println("  4. Exit")
-		fmt.Printf("\n%sSelection: %s", ColorCyan, ColorReset)
-
-		lastLines = 16
-
-		if !scanner.Scan() {
-			return
+		s, err := newSession(root)
+		if err != nil {
+			return err
 		}
-		switch strings.TrimSpace(scanner.Text()) {
-		case "1":
-			cfg.Action = "install"
-		case "2":
-			cfg.Action = "upgrade"
-		case "3":
-			cfg.Action = "uninstall"
-		case "4", "exit", "q":
-			return
-		default:
+		region := s.get(regionSetting)
+		if region == "" {
+			region = "US"
+		}
+		fmt.Printf("\nWorking directory: %s\nRegion: %s  License key: %s\n",
+			s.repo.Root, region, maskValue(s.get(licenseKeySetting)))
+
+		ai, ok := promptChoice("Choose an action:", names)
+		if !ok {
+			return nil
+		}
+		a := actions[ai]
+		targets := make([]string, len(a.targets))
+		for i, t := range a.targets {
+			targets[i] = fmt.Sprintf("%-10s %s", t.name, t.short)
+		}
+		ti, ok := promptChoice(fmt.Sprintf("%s: choose a target:", a.name), targets)
+		if !ok {
 			continue
 		}
-
-		// Step 2 Loop
-		step2Lines := lastLines
-
-		for {
-			clearLines(step2Lines)
-
-			printCurrentState(cfg)
-			fmt.Printf("\n%sAction: %s | Choose a TARGET:%s\n", ColorCyan+ColorBold, strings.ToUpper(cfg.Action), ColorReset)
-			fmt.Println("  1. K8s          (Helm)")
-			fmt.Println("  2. Docker       (Compose)")
-			fmt.Println("  3. Account      (Terraform)")
-			fmt.Println("  4. Resources    (Terraform)")
-			fmt.Println("  5. <-- Back to Action Menu")
-			fmt.Printf("\n%sSelection: %s", ColorCyan, ColorReset)
-
-			step2Lines = 17
-
-			if !scanner.Scan() {
-				return
-			}
-			choice := strings.TrimSpace(scanner.Text())
-			back := false
-
-			switch choice {
-			case "1":
-				cfg.Target = "k8s"
-			case "2":
-				cfg.Target = "docker"
-			case "3":
-				cfg.Target = "account"
-			case "4":
-				cfg.Target = "resources"
-			case "5", "b", "back":
-				back = true
-			default:
-				continue
-			}
-
-			if back {
-				lastLines = step2Lines
-				break
-			}
-
-			// Clear menu before execution
-			clearLines(step2Lines)
-
-			// Persist state display during execution
-			printCurrentState(cfg)
-
-			fmt.Printf("\n%s>>> Executing: %s %s%s\n", ColorGreen+ColorBold, strings.ToUpper(cfg.Action), strings.ToUpper(cfg.Target), ColorReset)
-
-			runHandler(cfg.Action, cfg.Target, cfg)
-
-			loadConfig(cfg)
-
-			lastLines = 0
-			fmt.Printf("\n%sExecution Complete. Returning to Action menu...%s\n", ColorGreen, ColorReset)
-			break
+		t := a.targets[ti]
+		step("Running: %s %s", a.name, t.name)
+		if err := t.run(s); err != nil {
+			fmt.Printf("%sError: %v%s\n", colorRed, err, colorReset)
+		}
+		if err := s.save(); err != nil {
+			return err
 		}
 	}
 }
 
-func clearLines(n int) {
-	if n <= 0 {
-		return
+func main() {
+	if err := newRootCmd().Execute(); err != nil {
+		fmt.Fprintf(os.Stderr, "%sError: %v%s\n", colorRed, err, colorReset)
+		os.Exit(1)
 	}
-	for i := 0; i < n; i++ {
-		fmt.Print("\033[1A\033[2K")
-	}
-}
-
-func printHeader() {
-	fmt.Println(ColorCyan + "=======================================================" + ColorReset)
-	fmt.Println(ColorBold + "New Relic OpenTelemetry Demo - CLI" + ColorReset)
-}
-
-func parseArgs() (Config, []string) {
-	cfg := Config{}
-	var positionals []string
-	args := os.Args[1:]
-
-	for i := 0; i < len(args); i++ {
-		arg := args[i]
-		if strings.HasPrefix(arg, "-") {
-			cleanArg := strings.TrimLeft(arg, "-")
-			parts := strings.SplitN(cleanArg, "=", 2)
-
-			// Normalize to UPPERCASE for internal mapping
-			key := strings.ToUpper(parts[0])
-
-			val := ""
-			if len(parts) == 2 {
-				val = parts[1]
-			} else if i+1 < len(args) && !strings.HasPrefix(args[i+1], "-") {
-				val = args[i+1]
-				i++
-			}
-
-			switch key {
-			case "NEW_RELIC_LICENSE_KEY":
-				cfg.LicenseKey = val
-			case "NEW_RELIC_API_KEY":
-				cfg.ApiKey = val
-			case "NEW_RELIC_ACCOUNT_ID":
-				cfg.AccountId = val
-			case "NEW_RELIC_REGION":
-				cfg.Region = strings.ToUpper(val)
-			case "NEW_RELIC_ENABLE_BROWSER":
-				enable := strings.ToLower(val) == "true" || val == ""
-				cfg.EnableBrowser = &enable
-			case "TF_VAR_SUBACCOUNT_NAME":
-				cfg.SubaccountName = val
-			case "TF_VAR_ADMIN_GROUP_NAME":
-				cfg.AdminGroupName = val
-			case "TF_VAR_READONLY_USER_EMAIL":
-				cfg.ReadonlyUserEmail = val
-			case "TF_VAR_READONLY_USER_NAME":
-				cfg.ReadonlyUserName = val
-			case "BROWSER_LICENSE_KEY":
-				cfg.BrowserLicenseKey = val
-			case "BROWSER_APPLICATION_ID":
-				cfg.BrowserAppID = val
-			case "BROWSER_ACCOUNT_ID":
-				cfg.BrowserAccountID = val
-			case "BROWSER_TRUST_KEY":
-				cfg.BrowserTrustKey = val
-			case "BROWSER_AGENT_ID":
-				cfg.BrowserAgentID = val
-			}
-		} else {
-			positionals = append(positionals, arg)
-		}
-	}
-	return cfg, positionals
-}
-
-func printUsage() {
-	fmt.Printf(`
-%sNew Relic OpenTelemetry Demo CLI%s
-
-USAGE:
-  # Interactive Mode
-  go run newrelic-opentelemetry-demo.go
-
-  # Batch Mode
-  go run newrelic-opentelemetry-demo.go <action> <target> [flags]
-
-ACTIONS:
-  install     - Initialize and deploy the specified target
-  upgrade     - Update an existing deployment
-  uninstall   - Remove resources associated with the target
-
-TARGETS:
-  account     - Provision a New Relic sub-account via Terraform
-  resources   - Create SLOs and other New Relic entities via Terraform
-  k8s         - Deploy the demo to Kubernetes using Helm
-  docker      - Deploy the demo using Docker Compose
-
-GLOBAL FLAGS:
-  --NEW_RELIC_REGION          - New Relic Region: "US" or "EU" (Default: US)
-  --NEW_RELIC_ENABLE_BROWSER  - Set to "true" to enable Browser Monitoring (K8s/Docker only)
-
-INSTALL FLAGS:
-  --NEW_RELIC_LICENSE_KEY     - New Relic License Key (ends in NRAL; K8s/Docker only)
-
-TERRAFORM RESOURCES FLAGS (Required for 'resources' target):
-  --NEW_RELIC_API_KEY           - New Relic User API Key (starts with NRAK-)
-
-TERRAFORM ACCOUNT FLAGS (Required for 'account' target):
-  --NEW_RELIC_API_KEY          - New Relic User API Key (starts with NRAK-)
-  --NEW_RELIC_ACCOUNT_ID       - New Relic Parent Account
-  --TF_VAR_SUBACCOUNT_NAME     - Display name for the new sub-account
-  --TF_VAR_ADMIN_GROUP_NAME    - Name of an existing group to grant Admin access
-  --TF_VAR_READONLY_USER_NAME  - Display name for the new read-only user
-  --TF_VAR_READONLY_USER_EMAIL - Email address for the new read-only user
-
-All flags above can also be set as environment variables.
-If required values are missing, the CLI will prompt for them interactively.
-`, ColorBold, ColorReset)
-}
-
-func isValidAction(a string) bool { return a == "install" || a == "upgrade" || a == "uninstall" }
-func isValidTarget(t string) bool {
-	return t == "k8s" || t == "docker" || t == "account" || t == "resources"
-}
-
-func printCurrentState(cfg *Config) {
-	browserStatus := ColorDim + "Disabled" + ColorReset
-	if cfg.EnableBrowser != nil {
-		if *cfg.EnableBrowser {
-			browserStatus = ColorGreen + "Enabled" + ColorReset
-		} else {
-			browserStatus = ColorYellow + "Disabled" + ColorReset
-		}
-	}
-
-	fmt.Println(ColorCyan + "=======================================================" + ColorReset)
-	fmt.Printf("%sCurrent Configuration:%s\n", ColorBold, ColorReset)
-	fmt.Printf("  %sRegion:%s     %s\n", ColorCyan, ColorReset, cfg.Region)
-	fmt.Printf("  %sAccount ID:%s %s\n", ColorCyan, ColorReset, isEmpty(cfg.AccountId))
-	fmt.Printf("  %sLicense:%s    %s\n", ColorCyan, ColorReset, maskString(cfg.LicenseKey))
-	fmt.Printf("  %sAPI Key:%s    %s\n", ColorCyan, ColorReset, maskString(cfg.ApiKey))
-	fmt.Printf("  %sBrowser:%s    %s\n", ColorCyan, ColorReset, browserStatus)
-	fmt.Println(ColorCyan + "=======================================================" + ColorReset)
-}
-
-func isEmpty(s string) string {
-	if len(s) == 0 {
-		return ColorDim + "N/A" + ColorReset
-	}
-	return s
-}
-func maskString(s string) string {
-	if len(s) == 0 {
-		return ColorDim + "N/A" + ColorReset
-	}
-	if len(s) <= 10 {
-		return s
-	}
-	return s[:10] + "..."
 }
