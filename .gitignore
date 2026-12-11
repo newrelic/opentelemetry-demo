@@ -34,7 +34,6 @@ out/
 build
 next-env.d.ts
 vendor/
-composer.lock
 .venv
 .dockerhub.env
 .ghcr.env
@@ -42,7 +41,6 @@ composer.lock
 /.lycheecache
 
 # Ignore copied/generated protobuf files
-/src/accounting/src/protos/
 /src/cart/src/protos/
 /src/fraud-detection/src/main/proto
 /src/payment/demo.proto

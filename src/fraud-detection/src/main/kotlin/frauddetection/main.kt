@@ -5,10 +5,13 @@
 
 package frauddetection
 
+import io.opentelemetry.api.GlobalOpenTelemetry
 import org.apache.kafka.clients.consumer.ConsumerConfig.*
 import org.apache.kafka.clients.consumer.KafkaConsumer
+import org.apache.kafka.common.KafkaException
 import org.apache.kafka.common.serialization.ByteArrayDeserializer
 import org.apache.kafka.common.serialization.StringDeserializer
+import org.apache.logging.log4j.CloseableThreadContext
 import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.Logger
 import oteldemo.Demo.*
@@ -45,32 +48,77 @@ fun main() {
     // "latest" silently drops those orders, so fraud-detection may emit no
     // telemetry on a quiet/cold start.
     props[AUTO_OFFSET_RESET_CONFIG] = "earliest"
+    // Keeps a poll cycle under max.poll.interval.ms when kafkaQueueProblems throttles
+    props[MAX_POLL_RECORDS_CONFIG] = "30"
     val bootstrapServers = System.getenv("KAFKA_ADDR")
     if (bootstrapServers == null) {
         println("KAFKA_ADDR is not supplied")
         exitProcess(1)
     }
     props[BOOTSTRAP_SERVERS_CONFIG] = bootstrapServers
+
+    // Optional TLS/SASL settings for Kafka clusters that require them. Without them the connection stays plaintext.
+    configureKafkaSecurity(
+        props,
+        System.getenv("KAFKA_SECURITY_PROTOCOL"),
+        System.getenv("KAFKA_SASL_MECHANISM"),
+        System.getenv("KAFKA_SASL_USERNAME"),
+        System.getenv("KAFKA_SASL_PASSWORD")
+    )
+
     val consumer = KafkaConsumer<String, ByteArray>(props).apply {
         subscribe(listOf(topic))
     }
+    // False while kafkaConsumerDead has the consumer out of the group
+    var subscribed = true
 
+    val orderMetrics = OrderMetrics(GlobalOpenTelemetry.get())
     var totalCount = 0L
 
     consumer.use {
-        while (true) {
-            totalCount = consumer
-                .poll(ofMillis(100))
-                .fold(totalCount) { accumulator, record ->
+        CloseableThreadContext.put("messaging.destination.name", topic)
+            .put("messaging.consumer.group.name", groupID).use {
+            while (true) {
+                // kafkaConsumerDead: leave the group and stop polling; re-subscribe when off
+                if (getBooleanFeatureFlagValue("kafkaConsumerDead")) {
+                    if (subscribed) {
+                        consumer.unsubscribe()
+                        subscribed = false
+                        logger.info("Consumer unsubscribed from topic $topic in group $groupID")
+                    }
+                    // Do not poll while dead; sleep to avoid a busy loop.
+                    Thread.sleep(1000)
+                    continue
+                } else if (!subscribed) {
+                    consumer.subscribe(listOf(topic))
+                    subscribed = true
+                    logger.info("Consumer resubscribed to topic $topic in group $groupID")
+                }
+
+                val records = try {
+                    consumer.poll(ofMillis(100))
+                } catch (e: KafkaException) {
+                    logger.error("Kafka poll failed for group $groupID on topic $topic: ${e.message ?: e.javaClass.name}", e)
+                    throw e
+                }
+                totalCount = records.fold(totalCount) { accumulator, record ->
                     val newCount = accumulator + 1
-                    if (getFeatureFlagValue("kafkaQueueProblems") > 0) {
-                        logger.info("FeatureFlag 'kafkaQueueProblems' is enabled, sleeping 1 second")
-                        Thread.sleep(1000)
+                    // Flag value = per-record sleep in ms
+                    val sleepMs = getFeatureFlagValue("kafkaQueueProblems")
+                    if (sleepMs > 0) {
+                        logger.warn("Consumer processing delayed: sleeping ${sleepMs}ms before handling record at partition ${record.partition()} offset ${record.offset()} (group $groupID, topic $topic)")
+                        Thread.sleep(sleepMs.toLong())
                     }
                     val orders = OrderResult.parseFrom(record.value())
-                    logger.info("Consumed record with orderId: ${orders.orderId}, and updated total count to: $newCount")
+                    try {
+                        orderMetrics.record(orders)
+                    } catch (e: IllegalArgumentException) {
+                        logger.warn("Skipping business metrics for invalid order: ${e.message ?: e.javaClass.name}", e)
+                    }
+                    logger.info("Consumed record with orderId: ${orders.orderId}, topic=$topic, partition=${record.partition()}, offset=${record.offset()}, and updated total count to: $newCount")
                     newCount
                 }
+            }
         }
     }
 }
@@ -91,4 +139,21 @@ fun getFeatureFlagValue(ff: String): Int {
     client.evaluationContext = ImmutableContext(clientAttrs)
     val intValue = client.getIntegerValue(ff, 0)
     return intValue
+}
+
+/**
+* Retrieves the boolean value of a feature flag from the Feature Flag service.
+*
+* @param ff The name of the feature flag to retrieve.
+* @return the flag's boolean value, or `false` on error / when unset.
+*/
+fun getBooleanFeatureFlagValue(ff: String): Boolean {
+    val client = OpenFeatureAPI.getInstance().client
+    // TODO: Plumb the actual session ID from the frontend via baggage?
+    val uuid = UUID.randomUUID()
+
+    val clientAttrs = mutableMapOf<String, Value>()
+    clientAttrs["session"] = Value(uuid.toString())
+    client.evaluationContext = ImmutableContext(clientAttrs)
+    return client.getBooleanValue(ff, false)
 }
