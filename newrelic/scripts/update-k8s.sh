@@ -61,30 +61,7 @@ template_chart() {
 }
 
 write_chart_versions_yaml() {
-  local otel_demo nr_k8s
-  otel_demo=$(sed -n 's/^OTEL_DEMO_CHART_VERSION="\(.*\)"$/\1/p' "$COMMON_SCRIPT_PATH")
-  nr_k8s=$(sed -n 's/^NR_K8S_CHART_VERSION="\(.*\)"$/\1/p' "$COMMON_SCRIPT_PATH")
-  printf 'otelDemoChartVersion: "%s"\nnrK8sChartVersion: "%s"\n' "$otel_demo" "$nr_k8s" > "$CHART_VERSIONS_PATH"
-}
-
-update_version_in_script() {
-    local var_name="$1"
-    local version="$2"
-    local script="$3"
-    if [ -f "$script" ]; then
-        sed_i "s/^$var_name=.*/$var_name=\"$version\"/" "$script"
-        echo "Updated $var_name in $script to $version"
-    fi
-}
-
-update_go_const() {
-    local const_name="$1"
-    local version="$2"
-    local file="$3"
-    if [ -f "$file" ]; then
-        sed_i "s/^\([[:space:]]*${const_name}[[:space:]]*=[[:space:]]*\)\"[^\"]*\"/\1\"$version\"/" "$file"
-        echo "Updated $const_name in $file to $version"
-    fi
+  printf 'otelDemoChartVersion: "%s"\nnrK8sChartVersion: "%s"\n' "$1" "$2" > "$CHART_VERSIONS_PATH"
 }
 
 contrib_image_tag_exists() {
@@ -125,7 +102,7 @@ if [[ -z "$LATEST_OTEL_DEMO_CHART_VERSION" ]]; then
     echo "Failed to fetch latest opentelemetry-demo chart version from helm search."
     exit 1
 fi
-CURR_OTEL_DEMO_CHART_VERSION=$(cat $COMMON_SCRIPT_PATH | sed -n 's/^OTEL_DEMO_CHART_VERSION="\([0-9]\{1,\}\.[0-9]\{1,\}\.[0-9]\{1,\}\)"$/\1/p')
+CURR_OTEL_DEMO_CHART_VERSION="$OTEL_DEMO_CHART_VERSION"
 
 echo "Latest OpenTelemetry Demo chart version: $LATEST_OTEL_DEMO_CHART_VERSION"
 echo "Current OpenTelemetry Demo chart version: $CURR_OTEL_DEMO_CHART_VERSION"
@@ -135,8 +112,7 @@ OTEL_DEMO_UPDATED=false
 if [ "$LATEST_OTEL_DEMO_CHART_VERSION" != "$CURR_OTEL_DEMO_CHART_VERSION" ]; then
   echo "Updating opentelemetry-demo chart to version $LATEST_OTEL_DEMO_CHART_VERSION"
   template_chart "otel-demo" "open-telemetry/opentelemetry-demo" "$LATEST_OTEL_DEMO_CHART_VERSION" "opentelemetry-demo" "$OTEL_DEMO_VALUES_PATH" "$OTEL_DEMO_RENDER_PATH"
-  update_version_in_script "OTEL_DEMO_CHART_VERSION" "$LATEST_OTEL_DEMO_CHART_VERSION" "$COMMON_SCRIPT_PATH"
-  update_go_const "OtelDemoChartVersion" "$LATEST_OTEL_DEMO_CHART_VERSION" "$CONFIG_GO_PATH"
+  OTEL_DEMO_CHART_VERSION="$LATEST_OTEL_DEMO_CHART_VERSION"
   echo "Completed updating the OpenTelemetry Demo app!"
   OTEL_DEMO_UPDATED=true
 else
@@ -174,7 +150,7 @@ else
 fi
 
 LATEST_NR_K8S_CHART_VERSION=$(helm search repo newrelic/nr-k8s-otel-collector --versions | awk 'NR==2 {print $2}')
-CURR_NR_K8S_CHART_VERSION=$(cat $COMMON_SCRIPT_PATH | sed -n 's/^NR_K8S_CHART_VERSION="\([0-9]\{1,\}\.[0-9]\{1,\}\.[0-9]\{1,\}\)"$/\1/p')
+CURR_NR_K8S_CHART_VERSION="$NR_K8S_CHART_VERSION"
 
 echo "Latest New Relic K8s chart version: $LATEST_NR_K8S_CHART_VERSION"
 echo "Current New Relic K8s chart version: $CURR_NR_K8S_CHART_VERSION"
@@ -183,14 +159,13 @@ NR_K8S_UPDATED=false
 
 if [ "$LATEST_NR_K8S_CHART_VERSION" != "" ] && [ "$LATEST_NR_K8S_CHART_VERSION" != "$CURR_NR_K8S_CHART_VERSION" ]; then
   echo "Updating nr-k8s-otel-collector chart to version $LATEST_NR_K8S_CHART_VERSION"
-  update_version_in_script "NR_K8S_CHART_VERSION" "$LATEST_NR_K8S_CHART_VERSION" "$COMMON_SCRIPT_PATH"
-  update_go_const "NrK8sChartVersion" "$LATEST_NR_K8S_CHART_VERSION" "$CONFIG_GO_PATH"
+  NR_K8S_CHART_VERSION="$LATEST_NR_K8S_CHART_VERSION"
   NR_K8S_UPDATED=true
 else
   echo "NR K8s chart is up to date."
 fi
 
-write_chart_versions_yaml
+write_chart_versions_yaml "$OTEL_DEMO_CHART_VERSION" "$NR_K8S_CHART_VERSION"
 
 # Re-render the NR K8s manifest when the chart version changed OR the contrib tag changed.
 # The render is gated on a values change too (not just a chart bump) so that an updated
