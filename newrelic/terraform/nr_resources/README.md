@@ -40,6 +40,8 @@ terraform apply
 
 ## Variables
 
+The module requires Terraform 1.9 or later.
+
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
 | newrelic_api_key | New Relic User API Key | `string` | n/a | yes |
@@ -51,6 +53,9 @@ terraform apply
 | kafka_consumer_lag_threshold | Consumer lag (messages) above which the Kafka consumer-lag alert fires | `number` | `100` | no |
 | kafka_producer_rate_threshold | Orders-topic production rate (messages/min) above which the Kafka producer-spike alert fires | `number` | `60` | no |
 | kafka_dead_consumer_members_threshold | Member count below which the Kafka dead-consumer alert fires | `number` | `1` | no |
+| alert_defaults | Shared alert timing, see [Alert timing and thresholds](#alert-timing-and-thresholds) | `object` | `{}` | no |
+| metric_alert_thresholds | Overrides for metric alert services, keyed by service name | `map(object)` | `{}` | no |
+| span_alert_thresholds | Overrides for span alert services, keyed by service name | `map(object)` | `{}` | no |
 
 Set variables using environment variables (recommended):
 
@@ -68,6 +73,41 @@ newrelic_region       = "US"
 newrelic_account_id   = "1234567"
 checkout_service_name = "checkout"
 ```
+
+### Alert timing and thresholds
+
+`alert_defaults` sets the timing that alerts share: `threshold_duration` (60), `threshold_occurrences` (`"at_least_once"`), `aggregation_window` (30), `aggregation_delay` (30), `fill_option` (`"last_value"`), `expiration_duration` (300, Kubernetes and PostgreSQL alerts only) and `violation_time_limit_seconds` (259200). To change one, pass an object of the same shape in a `.tfvars` file.
+
+A service in `metric_alert_thresholds` or `span_alert_thresholds` can set its own timing with these optional fields:
+
+| Field | When unset | Used by |
+|-------|------------|---------|
+| `threshold_duration` | `alert_defaults` value | Metric latency and high throughput, span latency |
+| `threshold_occurrences` | `alert_defaults` value | Metric latency and high throughput, span latency |
+| `aggregation_window` | `alert_defaults` value | Metric latency and high throughput |
+| `fill_option` | The alert's own fill setting | Metric error rate, latency and high throughput, span latency |
+| `expiration_duration` | No expiration | Metric error rate, latency and high throughput, span latency |
+
+Longer durations and windows make alerts slower to fire. Keep that in mind before a game day.
+
+`metric_alert_thresholds` and `span_alert_thresholds` change selected fields of one service. Keys are service names, such as `currency`. Set only the fields you want to change. A key that is not a service in the catalogue is ignored, and `terraform plan` prints a warning that lists the unknown keys.
+
+```hcl
+span_alert_thresholds = {
+  currency = {
+    latency_threshold = 700
+  }
+}
+```
+
+Set the same value from the shell with `TF_VAR_span_alert_thresholds`:
+
+```bash
+export TF_VAR_span_alert_thresholds='{ currency = { latency_threshold = 700 } }'
+./newrelic/scripts/install-nr-resources.sh
+```
+
+To keep the values in a file, put them in a `*.auto.tfvars` file in `newrelic/terraform/nr_resources`. Terraform loads it automatically, including when the install script runs. To use another file, run Terraform directly with `-var-file`.
 
 ## What Gets Created
 
