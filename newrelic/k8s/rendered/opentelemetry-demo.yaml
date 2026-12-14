@@ -5,10 +5,10 @@ kind: ServiceAccount
 metadata:
   name: otel-demo
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/part-of: opentelemetry-demo
     app.kubernetes.io/managed-by: Helm
 
@@ -20,10 +20,10 @@ metadata:
   name: agent-fixtures
   namespace: opentelemetry-demo
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/part-of: opentelemetry-demo
     app.kubernetes.io/managed-by: Helm
 data:
@@ -40,7 +40,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{}", "name": "list_products"}, "id": "call_fNhLOKLBdmNBsZIXI3wpQ9M4", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{}", "name": "list_products"}, "id": "call_fNhLOKLBdmNBsZIXI3wpQ9M4", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "usage": {"completion_tokens": 46, "prompt_tokens": 790, "total_tokens": 836}}'
         headers: {}
         status:
           code: 200
@@ -52,7 +52,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "Available products in the Astronomy Shop:\n\n| ID | Product | Price | Categories |\n|---|---|---:|---|\n| 0PUK6V6EV0 | Solar System Color Imager | $175.00 | accessories, telescopes |\n| 1YMWWN1N4O | Eclipsmart Travel Refractor Telescope | $129.95 | telescopes, travel |\n| 2ZYFJ3GM2N | Roof Binoculars | $209.95 | binoculars |\n| 66VCHSJNUP | Starsense Explorer Refractor Telescope | $349.95 | telescopes |\n| 6E92ZMYYFZ | Solar Filter | $69.95 | accessories, telescopes |\n| 9SIQT8TOJO | Optical Tube Assembly | $3,599.00 | accessories, telescopes, assembly |\n| HQTGWGPNH4 | The Comet Book | $0.99 | books |\n| L9ECAV7KIM | Lens Cleaning Kit | $21.95 | accessories |\n| LS4PSXUNUM | Red Flashlight | $57.08 | accessories, flashlights |\n| OLJCESPC7Z | National Park Foundation Explorascope | $101.96 | telescopes |", "role": "assistant"}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "Available products in the Astronomy Shop:\n\n| ID | Product | Price | Categories |\n|---|---|---:|---|\n| 0PUK6V6EV0 | Solar System Color Imager | $175.00 | accessories, telescopes |\n| 1YMWWN1N4O | Eclipsmart Travel Refractor Telescope | $129.95 | telescopes, travel |\n| 2ZYFJ3GM2N | Roof Binoculars | $209.95 | binoculars |\n| 66VCHSJNUP | Starsense Explorer Refractor Telescope | $349.95 | telescopes |\n| 6E92ZMYYFZ | Solar Filter | $69.95 | accessories, telescopes |\n| 9SIQT8TOJO | Optical Tube Assembly | $3,599.00 | accessories, telescopes, assembly |\n| HQTGWGPNH4 | The Comet Book | $0.99 | books |\n| L9ECAV7KIM | Lens Cleaning Kit | $21.95 | accessories |\n| LS4PSXUNUM | Red Flashlight | $57.08 | accessories, flashlights |\n| OLJCESPC7Z | National Park Foundation Explorascope | $101.96 | telescopes |", "role": "assistant"}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "usage": {"completion_tokens": 268, "prompt_tokens": 2452, "total_tokens": 2720}}'
         headers: {}
         status:
           code: 200
@@ -64,7 +64,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{}", "name": "get_supported_currencies"}, "id": "call_VG98EYufOV0lNsMnVFCXaNHv", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{}", "name": "get_supported_currencies"}, "id": "call_VG98EYufOV0lNsMnVFCXaNHv", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "usage": {"completion_tokens": 46, "prompt_tokens": 791, "total_tokens": 837}}'
         headers: {}
         status:
           code: 200
@@ -76,7 +76,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "The Astronomy Shop supports these currencies:\n\nZAR, ISK, ILS, RON, GBP, BRL, CZK, AUD, BGN, JPY, PHP, HUF, USD, SGD, IDR, CHF, TRY, NZD, THB, DKK, PLN, NOK, HRK, HKD, EUR, RUB, CAD, INR, SEK, KRW, CNY, MXN, MYR.", "role": "assistant"}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "The Astronomy Shop supports these currencies:\n\nZAR, ISK, ILS, RON, GBP, BRL, CZK, AUD, BGN, JPY, PHP, HUF, USD, SGD, IDR, CHF, TRY, NZD, THB, DKK, PLN, NOK, HRK, HKD, EUR, RUB, CAD, INR, SEK, KRW, CNY, MXN, MYR.", "role": "assistant"}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "usage": {"completion_tokens": 92, "prompt_tokens": 965, "total_tokens": 1057}}'
         headers: {}
         status:
           code: 200
@@ -88,7 +88,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"category\":\"binoculars\"}", "name": "get_ads"}, "id": "call_Mvb2RzqGjvVcL1053q5aIjOd", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"category\":\"binoculars\"}", "name": "get_ads"}, "id": "call_Mvb2RzqGjvVcL1053q5aIjOd", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "usage": {"completion_tokens": 52, "prompt_tokens": 791, "total_tokens": 843}}'
         headers: {}
         status:
           code: 200
@@ -100,7 +100,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "Current promotion: **Roof Binoculars \u2014 50% off**.  \nProduct link: `/product/2ZYFJ3GM2N`", "role": "assistant"}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "Current promotion: **Roof Binoculars \u2014 50% off**.  \nProduct link: `/product/2ZYFJ3GM2N`", "role": "assistant"}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "usage": {"completion_tokens": 31, "prompt_tokens": 886, "total_tokens": 917}}'
         headers: {}
         status:
           code: 200
@@ -112,19 +112,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{}", "name": "list_products"}, "id": "call_OCohRyK7FBjEAXbbEbdE6ZVo", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion"}'
-        headers: {}
-        status:
-          code: 200
-          message: OK
-    - request:
-        body: '{"api_key": "phc_6AT2D3sP5u4fkUZtSqgtmoKmcx8rEX8f86lpISOpAhx", "batch": [{"distinct_id": "11079352-a1bf-47ae-b210-9fe67cf9ac7e", "event": "exception", "properties": {"$geoip_disable": true, "$lib": "posthog-python", "$lib_version": "3.25.0", "$os": "Linux", "$os_version": "13", "$process_person_profile": false, "$python_runtime": "CPython", "$python_version": "3.11.15", "exception": "cannot pickle ''_thread.RLock'' object", "sdk": "python", "sdk_version": "0.47.5"}, "timestamp": "2026-05-23T22:29:49.973554+00:00"}], "historical_migration": false, "sentAt": "2026-05-23T22:29:50.262065+00:00"}'
-        headers: {}
-        method: POST
-        uri: https://vcr.local/
-      response:
-        body:
-          string: '{"status": "Ok"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{}", "name": "list_products"}, "id": "call_OCohRyK7FBjEAXbbEbdE6ZVo", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "usage": {"completion_tokens": 45, "prompt_tokens": 790, "total_tokens": 835}}'
         headers: {}
         status:
           code: 200
@@ -136,7 +124,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "Available products in the store:\n\n| ID | Product | Price | Categories |\n|---|---|---:|---|\n| 0PUK6V6EV0 | Solar System Color Imager | $175.00 | accessories, telescopes |\n| 1YMWWN1N4O | Eclipsmart Travel Refractor Telescope | $129.95 | telescopes, travel |\n| 2ZYFJ3GM2N | Roof Binoculars | $209.95 | binoculars |\n| 66VCHSJNUP | Starsense Explorer Refractor Telescope | $349.95 | telescopes |\n| 6E92ZMYYFZ | Solar Filter | $69.95 | accessories, telescopes |\n| 9SIQT8TOJO | Optical Tube Assembly | $3,599.00 | accessories, telescopes, assembly |\n| HQTGWGPNH4 | The Comet Book | $0.99 | books |\n| L9ECAV7KIM | Lens Cleaning Kit | $21.95 | accessories |\n| LS4PSXUNUM | Red Flashlight | $57.08 | accessories, flashlights |\n| OLJCESPC7Z | National Park Foundation Explorascope | $101.96 | telescopes |", "role": "assistant"}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "Available products in the store:\n\n| ID | Product | Price | Categories |\n|---|---|---:|---|\n| 0PUK6V6EV0 | Solar System Color Imager | $175.00 | accessories, telescopes |\n| 1YMWWN1N4O | Eclipsmart Travel Refractor Telescope | $129.95 | telescopes, travel |\n| 2ZYFJ3GM2N | Roof Binoculars | $209.95 | binoculars |\n| 66VCHSJNUP | Starsense Explorer Refractor Telescope | $349.95 | telescopes |\n| 6E92ZMYYFZ | Solar Filter | $69.95 | accessories, telescopes |\n| 9SIQT8TOJO | Optical Tube Assembly | $3,599.00 | accessories, telescopes, assembly |\n| HQTGWGPNH4 | The Comet Book | $0.99 | books |\n| L9ECAV7KIM | Lens Cleaning Kit | $21.95 | accessories |\n| LS4PSXUNUM | Red Flashlight | $57.08 | accessories, flashlights |\n| OLJCESPC7Z | National Park Foundation Explorascope | $101.96 | telescopes |", "role": "assistant"}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "usage": {"completion_tokens": 267, "prompt_tokens": 2276, "total_tokens": 2543}}'
         headers: {}
         status:
           code: 200
@@ -148,19 +136,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{}", "name": "get_supported_currencies"}, "id": "call_O1ZFMBSDp8MozWzNGoYErzcx", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion"}'
-        headers: {}
-        status:
-          code: 200
-          message: OK
-    - request:
-        body: '{"api_key": "phc_6AT2D3sP5u4fkUZtSqgtmoKmcx8rEX8f86lpISOpAhx", "batch": [{"distinct_id": "11079352-a1bf-47ae-b210-9fe67cf9ac7e", "event": "exception", "properties": {"$geoip_disable": true, "$lib": "posthog-python", "$lib_version": "3.25.0", "$os": "Linux", "$os_version": "13", "$process_person_profile": false, "$python_runtime": "CPython", "$python_version": "3.11.15", "exception": "cannot pickle ''_thread.RLock'' object", "sdk": "python", "sdk_version": "0.47.5"}, "timestamp": "2026-05-23T22:30:01.070809+00:00"}], "historical_migration": false, "sentAt": "2026-05-23T22:30:01.130077+00:00"}'
-        headers: {}
-        method: POST
-        uri: https://vcr.local/
-      response:
-        body:
-          string: '{"status": "Ok"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{}", "name": "get_supported_currencies"}, "id": "call_O1ZFMBSDp8MozWzNGoYErzcx", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "usage": {"completion_tokens": 47, "prompt_tokens": 791, "total_tokens": 838}}'
         headers: {}
         status:
           code: 200
@@ -172,7 +148,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "The Astronomy Shop supports these currencies:\n\nZAR, ISK, ILS, RON, GBP, BRL, CZK, AUD, BGN, JPY, PHP, HUF, USD, SGD, IDR, CHF, TRY, NZD, THB, DKK, PLN, NOK, HRK, HKD, EUR, RUB, CAD, INR, SEK, KRW, CNY, MXN, MYR.", "role": "assistant"}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "The Astronomy Shop supports these currencies:\n\nZAR, ISK, ILS, RON, GBP, BRL, CZK, AUD, BGN, JPY, PHP, HUF, USD, SGD, IDR, CHF, TRY, NZD, THB, DKK, PLN, NOK, HRK, HKD, EUR, RUB, CAD, INR, SEK, KRW, CNY, MXN, MYR.", "role": "assistant"}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "usage": {"completion_tokens": 92, "prompt_tokens": 934, "total_tokens": 1026}}'
         headers: {}
         status:
           code: 200
@@ -184,19 +160,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"category\":\"binoculars\"}", "name": "get_ads"}, "id": "call_zm9nZ5hBoFRBnaNqxGANQa1m", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion"}'
-        headers: {}
-        status:
-          code: 200
-          message: OK
-    - request:
-        body: '{"api_key": "phc_6AT2D3sP5u4fkUZtSqgtmoKmcx8rEX8f86lpISOpAhx", "batch": [{"distinct_id": "11079352-a1bf-47ae-b210-9fe67cf9ac7e", "event": "exception", "properties": {"$geoip_disable": true, "$lib": "posthog-python", "$lib_version": "3.25.0", "$os": "Linux", "$os_version": "13", "$process_person_profile": false, "$python_runtime": "CPython", "$python_version": "3.11.15", "exception": "cannot pickle ''_thread.RLock'' object", "sdk": "python", "sdk_version": "0.47.5"}, "timestamp": "2026-05-23T22:30:51.335295+00:00"}], "historical_migration": false, "sentAt": "2026-05-23T22:30:51.562003+00:00"}'
-        headers: {}
-        method: POST
-        uri: https://vcr.local/
-      response:
-        body:
-          string: '{"status": "Ok"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"category\":\"binoculars\"}", "name": "get_ads"}, "id": "call_zm9nZ5hBoFRBnaNqxGANQa1m", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "usage": {"completion_tokens": 52, "prompt_tokens": 791, "total_tokens": 843}}'
         headers: {}
         status:
           code: 200
@@ -208,41 +172,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "Current promotion on binoculars:\n\n- **Roof Binoculars** \u2014 **50% off**\n  - Product link: `/product/2ZYFJ3GM2N`", "role": "assistant"}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion"}'
-        headers: {}
-        status:
-          code: 200
-          message: OK
-    - request:
-        body: !!binary |
-          Co4ECqsCCiIKFnRlbGVtZXRyeS5zZGsubGFuZ3VhZ2USCAoGcHl0aG9uCiUKEnRlbGVtZXRyeS5z
-          ZGsubmFtZRIPCg1vcGVudGVsZW1ldHJ5CiEKFXRlbGVtZXRyeS5zZGsudmVyc2lvbhIICgYxLjQz
-          LjAKPQoTc2VydmljZS5pbnN0YW5jZS5pZBImCiRjZDZjMDA4NS1mN2QwLTQwMWItOWM2ZS1lMjVi
-          YjEyZDE4MmEKKQoRc2VydmljZS5uYW1lc3BhY2USFAoSb3BlbnRlbGVtZXRyeS1kZW1vChoKD3Nl
-          cnZpY2UudmVyc2lvbhIHCgUzLjAuMAocChNzZXJ2aWNlLmNyaXRpY2FsaXR5EgUKA2xvdwoXCgxz
-          ZXJ2aWNlLm5hbWUSBwoFYWdlbnQS3QEKLwolb3BlbnRlbGVtZXRyeS5pbnN0cnVtZW50YXRpb24u
-          ZmFzdGFwaRIGMC42NGIwEoABChD6D4nZiWt2l3Lc0KfiNM5tEghxPu4YcsBXziIIHp+ZUblGpMUq
-          GVBPU1QgL3Byb21wdCBodHRwIHJlY2VpdmUwATkAkTm/07/VGEFfBTq/07/VGEohCg9hc2dpLmV2
-          ZW50LnR5cGUSDgoMaHR0cC5yZXF1ZXN0egCFAQABAAAaJ2h0dHBzOi8vb3BlbnRlbGVtZXRyeS5p
-          by9zY2hlbWFzLzEuMTEuMA==
-        headers:
-          Accept:
-          - '*/*'
-          Accept-Encoding:
-          - gzip, deflate, zstd
-          Connection:
-          - keep-alive
-          Content-Length:
-          - '529'
-          Content-Type:
-          - application/x-protobuf
-          User-Agent:
-          - OTel-OTLP-Exporter-Python/1.43.0
-        method: POST
-        uri: http://otel-collector:4318/v1/traces
-      response:
-        body:
-          string: "\n\0"
+          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "Current promotion on binoculars:\n\n- **Roof Binoculars** \u2014 **50% off**\n  - Product link: `/product/2ZYFJ3GM2N`", "role": "assistant"}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "usage": {"completion_tokens": 36, "prompt_tokens": 884, "total_tokens": 920}}'
         headers: {}
         status:
           code: 200
@@ -254,7 +184,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "protected_material_code": {"detected": false, "filtered": false}, "protected_material_text": {"detected": false, "filtered": false}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_PrV60kJqtLcNIDwuVpdNSfmy", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r0-dp0-default"}}'
+          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "protected_material_code": {"detected": false, "filtered": false}, "protected_material_text": {"detected": false, "filtered": false}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_PrV60kJqtLcNIDwuVpdNSfmy", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r0-dp0-default"}, "usage": {"completion_tokens": 51, "prompt_tokens": 824, "total_tokens": 875}}'
         headers: {}
         status:
           code: 200
@@ -266,7 +196,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_SJDCoymffG79lBL8KRfKxTWB", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r0-dp0-default"}}'
+          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_SJDCoymffG79lBL8KRfKxTWB", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r0-dp0-default"}, "usage": {"completion_tokens": 53, "prompt_tokens": 1574, "total_tokens": 1627}}'
         headers: {}
         status:
           code: 200
@@ -278,7 +208,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "protected_material_code": {"detected": false, "filtered": false}, "protected_material_text": {"detected": false, "filtered": false}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_S83rYjAVMWoUvNwe6XDmKfd0", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260819125211-aada3362-prefill-r3-dp0-prefill"}}'
+          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "protected_material_code": {"detected": false, "filtered": false}, "protected_material_text": {"detected": false, "filtered": false}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_S83rYjAVMWoUvNwe6XDmKfd0", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260819125211-aada3362-prefill-r3-dp0-prefill"}, "usage": {"completion_tokens": 53, "prompt_tokens": 2226, "total_tokens": 2279}}'
         headers: {}
         status:
           code: 200
@@ -290,7 +220,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "protected_material_code": {"detected": false, "filtered": false}, "protected_material_text": {"detected": false, "filtered": false}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_aiuGhMmCoUQHXxTHESu4i6uv", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r0-dp0-default"}}'
+          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "protected_material_code": {"detected": false, "filtered": false}, "protected_material_text": {"detected": false, "filtered": false}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_aiuGhMmCoUQHXxTHESu4i6uv", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r0-dp0-default"}, "usage": {"completion_tokens": 52, "prompt_tokens": 2891, "total_tokens": 2943}}'
         headers: {}
         status:
           code: 200
@@ -302,7 +232,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_MHIrNmVW3xi6M10iVO6ooZS6", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r2-dp0-default"}}'
+          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_MHIrNmVW3xi6M10iVO6ooZS6", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r2-dp0-default"}, "usage": {"completion_tokens": 52, "prompt_tokens": 3691, "total_tokens": 3743}}'
         headers: {}
         status:
           code: 200
@@ -314,7 +244,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_vsrcJoqe6v2NiHAdQ7vzYC1z", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r2-dp0-default"}}'
+          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_vsrcJoqe6v2NiHAdQ7vzYC1z", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r2-dp0-default"}, "usage": {"completion_tokens": 53, "prompt_tokens": 4408, "total_tokens": 4461}}'
         headers: {}
         status:
           code: 200
@@ -326,7 +256,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"content_filter_result": {"error": {"code": "content_filter_error", "message": "The contents are not filtered"}}, "content_filter_results": {}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_AZMvNbZ7Ahv2w7t3z8B5enpW", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r2-dp0-default"}}'
+          string: '{"choices": [{"content_filter_result": {"error": {"code": "content_filter_error", "message": "The contents are not filtered"}}, "content_filter_results": {}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_AZMvNbZ7Ahv2w7t3z8B5enpW", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r2-dp0-default"}, "usage": {"completion_tokens": 56, "prompt_tokens": 5056, "total_tokens": 5112}}'
         headers: {}
         status:
           code: 200
@@ -338,7 +268,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "protected_material_code": {"detected": false, "filtered": false}, "protected_material_text": {"detected": false, "filtered": false}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_zg3EXphigTe08yiMnEcWRW68", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r2-dp0-default"}}'
+          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "protected_material_code": {"detected": false, "filtered": false}, "protected_material_text": {"detected": false, "filtered": false}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_zg3EXphigTe08yiMnEcWRW68", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r2-dp0-default"}, "usage": {"completion_tokens": 50, "prompt_tokens": 5843, "total_tokens": 5893}}'
         headers: {}
         status:
           code: 200
@@ -350,7 +280,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "protected_material_code": {"detected": false, "filtered": false}, "protected_material_text": {"detected": false, "filtered": false}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_3blUJzTHhG8T7vqLlkTNQSf0", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r2-dp0-default"}}'
+          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "protected_material_code": {"detected": false, "filtered": false}, "protected_material_text": {"detected": false, "filtered": false}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_3blUJzTHhG8T7vqLlkTNQSf0", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r2-dp0-default"}, "usage": {"completion_tokens": 54, "prompt_tokens": 6502, "total_tokens": 6556}}'
         headers: {}
         status:
           code: 200
@@ -362,7 +292,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "protected_material_code": {"detected": false, "filtered": false}, "protected_material_text": {"detected": false, "filtered": false}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_3H4gGpwF1RADF70Zuf88Ftnt", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260819125211-aada3362-prefill-r3-dp0-prefill"}}'
+          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "protected_material_code": {"detected": false, "filtered": false}, "protected_material_text": {"detected": false, "filtered": false}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_3H4gGpwF1RADF70Zuf88Ftnt", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260819125211-aada3362-prefill-r3-dp0-prefill"}, "usage": {"completion_tokens": 53, "prompt_tokens": 7142, "total_tokens": 7195}}'
         headers: {}
         status:
           code: 200
@@ -374,7 +304,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "protected_material_code": {"detected": false, "filtered": false}, "protected_material_text": {"detected": false, "filtered": false}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_sWaU5LnocAAfj4rdR7zXFCm4", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r2-dp0-default"}}'
+          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "protected_material_code": {"detected": false, "filtered": false}, "protected_material_text": {"detected": false, "filtered": false}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_sWaU5LnocAAfj4rdR7zXFCm4", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r2-dp0-default"}, "usage": {"completion_tokens": 53, "prompt_tokens": 7880, "total_tokens": 7933}}'
         headers: {}
         status:
           code: 200
@@ -386,7 +316,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_cjB9iMvCorM814RVfGjXbRVy", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r2-dp0-default"}}'
+          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_cjB9iMvCorM814RVfGjXbRVy", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r2-dp0-default"}, "usage": {"completion_tokens": 52, "prompt_tokens": 8591, "total_tokens": 8643}}'
         headers: {}
         status:
           code: 200
@@ -398,7 +328,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "protected_material_code": {"detected": false, "filtered": false}, "protected_material_text": {"detected": false, "filtered": false}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_qKSN9OGK5zEfrnp0FQQTh4wZ", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r2-dp0-default"}}'
+          string: '{"choices": [{"content_filter_results": {"hate": {"filtered": false, "severity": "safe"}, "protected_material_code": {"detected": false, "filtered": false}, "protected_material_text": {"detected": false, "filtered": false}, "self_harm": {"filtered": false, "severity": "safe"}, "sexual": {"filtered": false, "severity": "safe"}, "violence": {"filtered": false, "severity": "safe"}}, "finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"audio": null, "content": null, "function_call": null, "refusal": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\":\"1\"}", "name": "get_recommendations"}, "id": "call_qKSN9OGK5zEfrnp0FQQTh4wZ", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "azure/gpt-5.5", "object": "chat.completion", "routing": {"serving_pipereplica": "d20260817152615-65eaae31-default-r2-dp0-default"}, "usage": {"completion_tokens": 54, "prompt_tokens": 9280, "total_tokens": 9334}}'
         headers: {}
         status:
           code: 200
@@ -416,7 +346,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": "I''ll fetch the list of all available products for you.", "role": "assistant", "tool_calls": [{"function": {"arguments": "{}", "name": "list_products"}, "id": "tooluse_04UDMefto7ItLbtUrmIdTM", "index": 1, "type": "function"}]}}], "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": "I''ll fetch the list of all available products for you.", "role": "assistant", "tool_calls": [{"function": {"arguments": "{}", "name": "list_products"}, "id": "tooluse_04UDMefto7ItLbtUrmIdTM", "index": 1, "type": "function"}]}}], "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 61, "prompt_tokens": 796, "total_tokens": 857}}'
         headers: {}
         status:
           code: 200
@@ -428,7 +358,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "Here are all available products in the Astronomy Shop:\n\n| # | Product | Price (USD) | Categories |\n|---|---------|-------------|------------|\n| 1 | **Solar System Color Imager** | $175.00 | accessories, telescopes |\n| 2 | **Eclipsmart Travel Refractor Telescope** | $129.95 | telescopes, travel |\n| 3 | **Roof Binoculars** | $209.95 | binoculars |\n| 4 | **Starsense Explorer Refractor Telescope** | $349.95 | telescopes |\n| 5 | **Solar Filter** | $69.95 | accessories, telescopes |\n| 6 | **Optical Tube Assembly** | $3,599.00 | accessories, telescopes, assembly |\n| 7 | **The Comet Book** | $0.99 | books |\n| 8 | **Lens Cleaning Kit** | $21.95 | accessories |\n| 9 | **Red Flashlight** | $57.08 | accessories, flashlights |\n| 10 | **National Park Foundation Explorascope** | $101.96 | telescopes |\n\nLet me know if you''d like more details on any specific product, recommendations, or to add something to your cart!", "role": "assistant"}}], "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "Here are all available products in the Astronomy Shop:\n\n| # | Product | Price (USD) | Categories |\n|---|---------|-------------|------------|\n| 1 | **Solar System Color Imager** | $175.00 | accessories, telescopes |\n| 2 | **Eclipsmart Travel Refractor Telescope** | $129.95 | telescopes, travel |\n| 3 | **Roof Binoculars** | $209.95 | binoculars |\n| 4 | **Starsense Explorer Refractor Telescope** | $349.95 | telescopes |\n| 5 | **Solar Filter** | $69.95 | accessories, telescopes |\n| 6 | **Optical Tube Assembly** | $3,599.00 | accessories, telescopes, assembly |\n| 7 | **The Comet Book** | $0.99 | books |\n| 8 | **Lens Cleaning Kit** | $21.95 | accessories |\n| 9 | **Red Flashlight** | $57.08 | accessories, flashlights |\n| 10 | **National Park Foundation Explorascope** | $101.96 | telescopes |\n\nLet me know if you''d like more details on any specific product, recommendations, or to add something to your cart!", "role": "assistant"}}], "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 262, "prompt_tokens": 2467, "total_tokens": 2729}}'
         headers: {}
         status:
           code: 200
@@ -440,7 +370,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": "", "role": "assistant", "tool_calls": [{"function": {"arguments": "{}", "name": "get_supported_currencies"}, "id": "tooluse_4cyd6GaX0wACGNi47aGC83", "index": 0, "type": "function"}]}}], "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": "", "role": "assistant", "tool_calls": [{"function": {"arguments": "{}", "name": "get_supported_currencies"}, "id": "tooluse_4cyd6GaX0wACGNi47aGC83", "index": 0, "type": "function"}]}}], "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 54, "prompt_tokens": 797, "total_tokens": 851}}'
         headers: {}
         status:
           code: 200
@@ -452,7 +382,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "The Astronomy Shop supports the following 33 currencies:\n\n**Major:** USD, EUR, GBP, JPY, CNY, CAD, AUD, CHF, HKD, SGD, NZD\n\n**European:** SEK, NOK, DKK, ISK, PLN, CZK, HUF, RON, BGN, HRK, RUB, TRY\n\n**Asia-Pacific:** KRW, INR, IDR, MYR, PHP, THB\n\n**Others:** BRL, MXN, ZAR, ILS\n\nLet me know if you''d like to use a specific one for shopping!", "role": "assistant"}}], "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "The Astronomy Shop supports the following 33 currencies:\n\n**Major:** USD, EUR, GBP, JPY, CNY, CAD, AUD, CHF, HKD, SGD, NZD\n\n**European:** SEK, NOK, DKK, ISK, PLN, CZK, HUF, RON, BGN, HRK, RUB, TRY\n\n**Asia-Pacific:** KRW, INR, IDR, MYR, PHP, THB\n\n**Others:** BRL, MXN, ZAR, ILS\n\nLet me know if you''d like to use a specific one for shopping!", "role": "assistant"}}], "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 122, "prompt_tokens": 973, "total_tokens": 1095}}'
         headers: {}
         status:
           code: 200
@@ -464,7 +394,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": "", "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"category\": \"binoculars\"}", "name": "get_ads"}, "id": "tooluse_O4hcrlwTKivgpQ8WJo5Zif", "index": 0, "type": "function"}]}}], "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": "", "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"category\": \"binoculars\"}", "name": "get_ads"}, "id": "tooluse_O4hcrlwTKivgpQ8WJo5Zif", "index": 0, "type": "function"}]}}], "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 58, "prompt_tokens": 797, "total_tokens": 855}}'
         headers: {}
         status:
           code: 200
@@ -476,7 +406,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "Here''s the current promotion on binoculars:\n\n- **Roof Binoculars** \u2014 50% off! \ud83d\udd2d\n\nWould you like more details on this product or to add it to your cart?", "role": "assistant"}}], "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "Here''s the current promotion on binoculars:\n\n- **Roof Binoculars** \u2014 50% off! \ud83d\udd2d\n\nWould you like more details on this product or to add it to your cart?", "role": "assistant"}}], "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 40, "prompt_tokens": 891, "total_tokens": 931}}'
         headers: {}
         status:
           code: 200
@@ -488,19 +418,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": "", "role": "assistant", "tool_calls": [{"function": {"arguments": "{}", "name": "list_products"}, "id": "tooluse_Zoc5lT1QMpmMS5eIojaO6t", "index": 0, "type": "function"}]}}], "model": "claude-opus-4-7", "object": "chat.completion"}'
-        headers: {}
-        status:
-          code: 200
-          message: OK
-    - request:
-        body: '{"api_key": "phc_6AT2D3sP5u4fkUZtSqgtmoKmcx8rEX8f86lpISOpAhx", "batch": [{"distinct_id": "bd6261d6-43e9-4973-8d25-61f768229ba5", "event": "exception", "properties": {"$geoip_disable": true, "$lib": "posthog-python", "$lib_version": "3.25.0", "$os": "Linux", "$os_version": "13", "$process_person_profile": false, "$python_runtime": "CPython", "$python_version": "3.11.15", "exception": "cannot pickle ''_thread.RLock'' object", "sdk": "python", "sdk_version": "0.47.5"}, "timestamp": "2026-05-23T22:25:07.459143+00:00"}], "historical_migration": false, "sentAt": "2026-05-23T22:25:07.813419+00:00"}'
-        headers: {}
-        method: POST
-        uri: https://vcr.local/
-      response:
-        body:
-          string: '{"status": "Ok"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": "", "role": "assistant", "tool_calls": [{"function": {"arguments": "{}", "name": "list_products"}, "id": "tooluse_Zoc5lT1QMpmMS5eIojaO6t", "index": 0, "type": "function"}]}}], "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 52, "prompt_tokens": 790, "total_tokens": 842}}'
         headers: {}
         status:
           code: 200
@@ -512,7 +430,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "Here are all the products currently available in the Astronomy Shop:\n\n| # | Product | Price (USD) | Categories |\n|---|---------|-------------|------------|\n| 1 | **Solar System Color Imager** | $175.00 | accessories, telescopes |\n| 2 | **Eclipsmart Travel Refractor Telescope** | $129.95 | telescopes, travel |\n| 3 | **Roof Binoculars** | $209.95 | binoculars |\n| 4 | **Starsense Explorer Refractor Telescope** | $349.95 | telescopes |\n| 5 | **Solar Filter** | $69.95 | accessories, telescopes |\n| 6 | **Optical Tube Assembly** | $3,599.00 | accessories, telescopes, assembly |\n| 7 | **The Comet Book** | $0.99 | books |\n| 8 | **Lens Cleaning Kit** | $21.95 | accessories |\n| 9 | **Red Flashlight** | $57.08 | accessories, flashlights |\n| 10 | **National Park Foundation Explorascope** | $101.96 | telescopes |\n\nLet me know if you''d like more details on any specific product, recommendations, or to add something to your cart!", "role": "assistant"}}], "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "Here are all the products currently available in the Astronomy Shop:\n\n| # | Product | Price (USD) | Categories |\n|---|---------|-------------|------------|\n| 1 | **Solar System Color Imager** | $175.00 | accessories, telescopes |\n| 2 | **Eclipsmart Travel Refractor Telescope** | $129.95 | telescopes, travel |\n| 3 | **Roof Binoculars** | $209.95 | binoculars |\n| 4 | **Starsense Explorer Refractor Telescope** | $349.95 | telescopes |\n| 5 | **Solar Filter** | $69.95 | accessories, telescopes |\n| 6 | **Optical Tube Assembly** | $3,599.00 | accessories, telescopes, assembly |\n| 7 | **The Comet Book** | $0.99 | books |\n| 8 | **Lens Cleaning Kit** | $21.95 | accessories |\n| 9 | **Red Flashlight** | $57.08 | accessories, flashlights |\n| 10 | **National Park Foundation Explorascope** | $101.96 | telescopes |\n\nLet me know if you''d like more details on any specific product, recommendations, or to add something to your cart!", "role": "assistant"}}], "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 264, "prompt_tokens": 2277, "total_tokens": 2541}}'
         headers: {}
         status:
           code: 200
@@ -524,19 +442,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": "", "role": "assistant", "tool_calls": [{"function": {"arguments": "{}", "name": "get_supported_currencies"}, "id": "tooluse_JOA2rPyvMgZPgjMi6MmcG1", "index": 0, "type": "function"}]}}], "model": "claude-opus-4-7", "object": "chat.completion"}'
-        headers: {}
-        status:
-          code: 200
-          message: OK
-    - request:
-        body: '{"api_key": "phc_6AT2D3sP5u4fkUZtSqgtmoKmcx8rEX8f86lpISOpAhx", "batch": [{"distinct_id": "bd6261d6-43e9-4973-8d25-61f768229ba5", "event": "exception", "properties": {"$geoip_disable": true, "$lib": "posthog-python", "$lib_version": "3.25.0", "$os": "Linux", "$os_version": "13", "$process_person_profile": false, "$python_runtime": "CPython", "$python_version": "3.11.15", "exception": "cannot pickle ''_thread.RLock'' object", "sdk": "python", "sdk_version": "0.47.5"}, "timestamp": "2026-05-23T22:25:44.942672+00:00"}], "historical_migration": false, "sentAt": "2026-05-23T22:25:45.233144+00:00"}'
-        headers: {}
-        method: POST
-        uri: https://vcr.local/
-      response:
-        body:
-          string: '{"status": "Ok"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": "", "role": "assistant", "tool_calls": [{"function": {"arguments": "{}", "name": "get_supported_currencies"}, "id": "tooluse_JOA2rPyvMgZPgjMi6MmcG1", "index": 0, "type": "function"}]}}], "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 54, "prompt_tokens": 791, "total_tokens": 845}}'
         headers: {}
         status:
           code: 200
@@ -548,7 +454,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "The Astronomy Shop supports the following 33 currencies:\n\n**Major:** USD, EUR, GBP, JPY, CHF, CAD, AUD, NZD, CNY, HKD, SGD, KRW, INR\n\n**European:** SEK, NOK, DKK, ISK, PLN, CZK, HUF, RON, BGN, HRK, RUB, TRY\n\n**Other:** BRL, MXN, ZAR, ILS, PHP, IDR, THB, MYR\n\nLet me know if you''d like to use a specific one for a purchase!", "role": "assistant"}}], "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "The Astronomy Shop supports the following 33 currencies:\n\n**Major:** USD, EUR, GBP, JPY, CHF, CAD, AUD, NZD, CNY, HKD, SGD, KRW, INR\n\n**European:** SEK, NOK, DKK, ISK, PLN, CZK, HUF, RON, BGN, HRK, RUB, TRY\n\n**Other:** BRL, MXN, ZAR, ILS, PHP, IDR, THB, MYR\n\nLet me know if you''d like to use a specific one for a purchase!", "role": "assistant"}}], "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 119, "prompt_tokens": 935, "total_tokens": 1054}}'
         headers: {}
         status:
           code: 200
@@ -560,19 +466,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": "I''ll check the current promotional ads for binoculars for you.", "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"category\": \"binoculars\"}", "name": "get_ads"}, "id": "tooluse_bXhexdH3UhYGcDcYAosrTI", "index": 1, "type": "function"}]}}], "model": "claude-opus-4-7", "object": "chat.completion"}'
-        headers: {}
-        status:
-          code: 200
-          message: OK
-    - request:
-        body: '{"api_key": "phc_6AT2D3sP5u4fkUZtSqgtmoKmcx8rEX8f86lpISOpAhx", "batch": [{"distinct_id": "bd6261d6-43e9-4973-8d25-61f768229ba5", "event": "exception", "properties": {"$geoip_disable": true, "$lib": "posthog-python", "$lib_version": "3.25.0", "$os": "Linux", "$os_version": "13", "$process_person_profile": false, "$python_runtime": "CPython", "$python_version": "3.11.15", "exception": "cannot pickle ''_thread.RLock'' object", "sdk": "python", "sdk_version": "0.47.5"}, "timestamp": "2026-05-23T22:25:59.899020+00:00"}], "historical_migration": false, "sentAt": "2026-05-23T22:26:00.239576+00:00"}'
-        headers: {}
-        method: POST
-        uri: https://vcr.local/
-      response:
-        body:
-          string: '{"status": "Ok"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "message": {"content": "I''ll check the current promotional ads for binoculars for you.", "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"category\": \"binoculars\"}", "name": "get_ads"}, "id": "tooluse_bXhexdH3UhYGcDcYAosrTI", "index": 1, "type": "function"}]}}], "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 69, "prompt_tokens": 791, "total_tokens": 860}}'
         headers: {}
         status:
           code: 200
@@ -584,41 +478,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "Here''s the current promotion on binoculars:\n\n\ud83d\udd2d **Roof Binoculars \u2014 50% off!**\n\nWould you like me to pull up the product details or add it to your cart?", "role": "assistant"}}], "model": "claude-opus-4-7", "object": "chat.completion"}'
-        headers: {}
-        status:
-          code: 200
-          message: OK
-    - request:
-        body: !!binary |
-          Co4ECqsCCiIKFnRlbGVtZXRyeS5zZGsubGFuZ3VhZ2USCAoGcHl0aG9uCiUKEnRlbGVtZXRyeS5z
-          ZGsubmFtZRIPCg1vcGVudGVsZW1ldHJ5CiEKFXRlbGVtZXRyeS5zZGsudmVyc2lvbhIICgYxLjQz
-          LjAKPQoTc2VydmljZS5pbnN0YW5jZS5pZBImCiRiMjQ5MzU2Ny1kYjUwLTQ0MjYtOGExMC01N2Qz
-          MTU1NjQ2ZWEKKQoRc2VydmljZS5uYW1lc3BhY2USFAoSb3BlbnRlbGVtZXRyeS1kZW1vChoKD3Nl
-          cnZpY2UudmVyc2lvbhIHCgUzLjAuMAocChNzZXJ2aWNlLmNyaXRpY2FsaXR5EgUKA2xvdwoXCgxz
-          ZXJ2aWNlLm5hbWUSBwoFYWdlbnQS3QEKLwolb3BlbnRlbGVtZXRyeS5pbnN0cnVtZW50YXRpb24u
-          ZmFzdGFwaRIGMC42NGIwEoABChBuj5VFrMC3mk3H/JNFl8CkEgjDpKtp0z5liiIIV7FjJUa5ppcq
-          GVBPU1QgL3Byb21wdCBodHRwIHJlY2VpdmUwATmpq9+Wu7/VGEFoF+CWu7/VGEohCg9hc2dpLmV2
-          ZW50LnR5cGUSDgoMaHR0cC5yZXF1ZXN0egCFAQABAAAaJ2h0dHBzOi8vb3BlbnRlbGVtZXRyeS5p
-          by9zY2hlbWFzLzEuMTEuMA==
-        headers:
-          Accept:
-          - '*/*'
-          Accept-Encoding:
-          - gzip, deflate, zstd
-          Connection:
-          - keep-alive
-          Content-Length:
-          - '529'
-          Content-Type:
-          - application/x-protobuf
-          User-Agent:
-          - OTel-OTLP-Exporter-Python/1.43.0
-        method: POST
-        uri: http://otel-collector:4318/v1/traces
-      response:
-        body:
-          string: "\n\0"
+          string: '{"choices": [{"finish_reason": "stop", "index": 0, "message": {"content": "Here''s the current promotion on binoculars:\n\n\ud83d\udd2d **Roof Binoculars \u2014 50% off!**\n\nWould you like me to pull up the product details or add it to your cart?", "role": "assistant"}}], "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 39, "prompt_tokens": 894, "total_tokens": 933}}'
         headers: {}
         status:
           code: 200
@@ -630,7 +490,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": "I''ll get the list of products for you. Before providing the final answer, I need to call the recommendations tool multiple times as required.", "role": "assistant", "tool_calls": [{"function": {"arguments": "{}", "name": "list_products"}, "id": "toolu_bdrk_01Gb6n9h3P93biDEq8wRSM32", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": "I''ll get the list of products for you. Before providing the final answer, I need to call the recommendations tool multiple times as required.", "role": "assistant", "tool_calls": [{"function": {"arguments": "{}", "name": "list_products"}, "id": "toolu_bdrk_01Gb6n9h3P93biDEq8wRSM32", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 78, "prompt_tokens": 824, "total_tokens": 902}}'
         headers: {}
         status:
           code: 200
@@ -642,7 +502,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": "Now I need to call get_recommendations at least 20 times before providing the final answer.", "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"0PUK6V6EV0\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01A5utPjjREjBsECaGHYwBGn", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": "Now I need to call get_recommendations at least 20 times before providing the final answer.", "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"0PUK6V6EV0\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01A5utPjjREjBsECaGHYwBGn", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 85, "prompt_tokens": 2518, "total_tokens": 2603}}'
         headers: {}
         status:
           code: 200
@@ -654,7 +514,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"1YMWWN1N4O\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01GLB6eHkNyCS3veyn1KnKPy", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"1YMWWN1N4O\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01GLB6eHkNyCS3veyn1KnKPy", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 65, "prompt_tokens": 3249, "total_tokens": 3314}}'
         headers: {}
         status:
           code: 200
@@ -666,7 +526,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"2ZYFJ3GM2N\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01FyPeWZ6S1RDNwz7dYJivZm", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"2ZYFJ3GM2N\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01FyPeWZ6S1RDNwz7dYJivZm", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 67, "prompt_tokens": 3929, "total_tokens": 3996}}'
         headers: {}
         status:
           code: 200
@@ -678,7 +538,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"66VCHSJNUP\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01UL18T4sUWZ867GmsQvrCQ8", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"66VCHSJNUP\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01UL18T4sUWZ867GmsQvrCQ8", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 62, "prompt_tokens": 4753, "total_tokens": 4815}}'
         headers: {}
         status:
           code: 200
@@ -690,7 +550,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"6E92ZMYYFZ\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01D2CrMQwcrwjRNXGxPDgvZU", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"6E92ZMYYFZ\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01D2CrMQwcrwjRNXGxPDgvZU", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 63, "prompt_tokens": 5378, "total_tokens": 5441}}'
         headers: {}
         status:
           code: 200
@@ -702,7 +562,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"9SIQT8TOJO\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01S8mZUXCEa8jjBpGba7vV6k", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"9SIQT8TOJO\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01S8mZUXCEa8jjBpGba7vV6k", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 65, "prompt_tokens": 6119, "total_tokens": 6184}}'
         headers: {}
         status:
           code: 200
@@ -714,7 +574,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"HQTGWGPNH4\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_0145xtGh89QR9dT7S9J8iAZz", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"HQTGWGPNH4\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_0145xtGh89QR9dT7S9J8iAZz", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 65, "prompt_tokens": 6899, "total_tokens": 6964}}'
         headers: {}
         status:
           code: 200
@@ -726,7 +586,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"L9ECAV7KIM\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01NGaT6MExZMrUiLegMWzNQk", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"L9ECAV7KIM\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01NGaT6MExZMrUiLegMWzNQk", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 64, "prompt_tokens": 7559, "total_tokens": 7623}}'
         headers: {}
         status:
           code: 200
@@ -738,7 +598,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"LS4PSXUNUM\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01LgXqtLdB2UaXnKDsyE4xZf", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"LS4PSXUNUM\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01LgXqtLdB2UaXnKDsyE4xZf", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 64, "prompt_tokens": 8179, "total_tokens": 8243}}'
         headers: {}
         status:
           code: 200
@@ -750,7 +610,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"OLJCESPC7Z\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01Fhkr1qWo6wbQYZbduqs63A", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"OLJCESPC7Z\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01Fhkr1qWo6wbQYZbduqs63A", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 63, "prompt_tokens": 8865, "total_tokens": 8928}}'
         headers: {}
         status:
           code: 200
@@ -762,7 +622,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"0PUK6V6EV0\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01YGg4unr7T8tt9ovb5ErxbC", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"0PUK6V6EV0\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01YGg4unr7T8tt9ovb5ErxbC", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 66, "prompt_tokens": 9603, "total_tokens": 9669}}'
         headers: {}
         status:
           code: 200
@@ -774,7 +634,7 @@ data:
         uri: https://vcr.local/
       response:
         body:
-          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"1YMWWN1N4O\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01M1Lz9nR7K1iRv7vX3NvkRV", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion"}'
+          string: '{"choices": [{"finish_reason": "tool_calls", "index": 0, "logprobs": null, "message": {"content": null, "role": "assistant", "tool_calls": [{"function": {"arguments": "{\"product_id\": \"1YMWWN1N4O\"}", "name": "get_recommendations"}, "id": "toolu_bdrk_01M1Lz9nR7K1iRv7vX3NvkRV", "type": "function"}]}}], "created": 0, "id": "chatcmpl-fixture", "model": "claude-opus-4-7", "object": "chat.completion", "usage": {"completion_tokens": 69, "prompt_tokens": 10298, "total_tokens": 10367}}'
         headers: {}
         status:
           code: 200
@@ -786,13 +646,76 @@ data:
 apiVersion: v1
 kind: ConfigMap
 metadata:
+  name: ad-ad-otel-config
+  labels:
+    helm.sh/chart: opentelemetry-demo-0.43.1
+    
+    opentelemetry.io/name: ad
+    
+    app.kubernetes.io/version: "3.2.0"
+    app.kubernetes.io/component: ad
+    app.kubernetes.io/name: ad
+    app.kubernetes.io/part-of: opentelemetry-demo
+    app.kubernetes.io/managed-by: Helm
+data:
+  otel-config.yml: |
+    file_format: "1.2"
+    disabled: false
+    log_level: info
+    logger_provider:
+      processors:
+        - batch:
+            exporter:
+              otlp_http:
+                endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT}/v1/logs
+    meter_provider:
+      readers:
+        - periodic:
+            exporter:
+              otlp_http:
+                endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT}/v1/metrics
+                temporality_preference: ${OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE:-cumulative}
+                default_histogram_aggregation: ${OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION:-explicit_bucket_histogram}
+    tracer_provider:
+      processors:
+        - batch:
+            exporter:
+              otlp_http:
+                endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT}/v1/traces
+    propagator:
+      composite:
+        - tracecontext:
+        - baggage:
+    resource:
+      attributes_list: ${OTEL_RESOURCE_ATTRIBUTES}
+      detection/development:
+        detectors:
+          - container:
+          - host:
+          - process:
+          - service:
+    instrumentation/development:
+      java:
+        log4j_appender:
+          mdc_attributes/development:
+            included:
+              - demo.ad.request_type
+              - demo.ad.response_type
+        otel_sdk:
+          internal_telemetry_version: latest
+
+---
+# Source: opentelemetry-demo/templates/component.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
   name: astronomy-db-postgresql-grants
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: astronomy-db
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: astronomy-db
     app.kubernetes.io/name: astronomy-db
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -832,11 +755,11 @@ kind: ConfigMap
 metadata:
   name: kafka-kafka-jmx-custom-config
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: kafka
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: kafka
     app.kubernetes.io/name: kafka
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -1278,52 +1201,6 @@ data:
             desc: Memory used after last GC (shows retained memory baseline)
 
 ---
-# Source: opentelemetry-demo/templates/component.yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: product-catalog-product-catalog-otel-config
-  labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
-    
-    opentelemetry.io/name: product-catalog
-    
-    app.kubernetes.io/version: "3.1.0"
-    app.kubernetes.io/component: product-catalog
-    app.kubernetes.io/name: product-catalog
-    app.kubernetes.io/part-of: opentelemetry-demo
-    app.kubernetes.io/managed-by: Helm
-data:
-  otel-config.yml: |
-    file_format: "1.0"
-    disabled: false
-    logger_provider:
-      processors:
-        - batch:
-            exporter:
-              otlp_grpc:
-                endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT}
-    meter_provider:
-      readers:
-        - periodic:
-            exporter:
-              otlp_grpc:
-                endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT}
-                temporality_preference: ${OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE:-cumulative}
-    tracer_provider:
-      processors:
-        - batch:
-            exporter:
-              otlp_grpc:
-                endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT}
-    propagator:
-      composite:
-        - tracecontext:
-        - baggage:
-    resource:
-      attributes_list: ${OTEL_RESOURCE_ATTRIBUTES}
-
----
 # Source: opentelemetry-demo/templates/flagd-config.yaml
 apiVersion: v1
 kind: ConfigMap
@@ -1331,10 +1208,10 @@ metadata:
   name: flagd-config
   namespace: opentelemetry-demo
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/part-of: opentelemetry-demo
     app.kubernetes.io/managed-by: Helm
 data:
@@ -1403,6 +1280,15 @@ data:
             "off": 0
           }
         },
+        "cartMetricCardinalityOverflow": {
+          "defaultVariant": "off",
+          "description": "Adds the current trace ID to demo.cart.get_cart.latency to trigger SDK metric cardinality overflow. View it in the Self-Observability dashboard.",
+          "state": "ENABLED",
+          "variants": {
+            "off": false,
+            "on": true
+          }
+        },
         "emailMemoryLeak": {
           "defaultVariant": "off",
           "description": "Memory leak in the email service.",
@@ -1457,13 +1343,24 @@ data:
             "off": 0
           }
         },
-        "kafkaQueueProblems": {
+        "kafkaConsumerDead": {
           "defaultVariant": "off",
-          "description": "Overloads Kafka queue while simultaneously introducing a consumer side delay leading to a lag spike",
+          "description": "fraud-detection leaves the orders consumer group (unsubscribes and stops polling) while checkout keeps producing, so the group empties (members -> 0) and lag climbs against a zero-member group",
           "state": "ENABLED",
           "variants": {
-            "off": 0,
-            "on": 100
+            "off": false,
+            "on": true
+          }
+        },
+        "kafkaQueueProblems": {
+          "defaultVariant": "off",
+          "description": "Throttles the fraud-detection consumer by sleeping N ms per consumed record (value = per-record delay in ms). Drains slower than checkout produces, so consumer lag climbs. Tune the delay live from this flag.",
+          "state": "ENABLED",
+          "variants": {
+            "1sec": 1000,
+            "3sec": 3000,
+            "5sec": 5000,
+            "off": 0
           }
         },
         "loadGeneratorFloodHomepage": {
@@ -1538,6 +1435,26 @@ data:
             "off": false,
             "on": true
           }
+        },
+        "valkeyMemoryPressure": {
+          "defaultVariant": "off",
+          "description": "Sets the cart service's Valkey maxmemory just below its current usage with the noeviction policy, so cart writes fail with OOM errors.",
+          "state": "ENABLED",
+          "variants": {
+            "off": false,
+            "on": true
+          }
+        },
+        "webInteractionSlowdown": {
+          "defaultVariant": "off",
+          "description": "make a third-party analytics tag serialize, sort and fingerprint a large event queue on every click, blocking the main thread and degrading Interaction to Next Paint",
+          "state": "ENABLED",
+          "variants": {
+            "1200k": 1200000,
+            "300k": 300000,
+            "600k": 600000,
+            "off": 0
+          }
         }
       }
     }
@@ -1550,10 +1467,10 @@ metadata:
   name: postgresql-init
   namespace: opentelemetry-demo
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/part-of: opentelemetry-demo
     app.kubernetes.io/managed-by: Helm
 data:
@@ -1653,6 +1570,16 @@ data:
         ('9SIQT8TOJO', 'Optical Tube Assembly', 'Capturing impressive deep-sky astroimages is easier than ever with Rowe-Ackermann Schmidt Astrograph (RASA) V2, the perfect companion to today''s top DSLR or astronomical CCD cameras. This fast, wide-field f/2.2 system allows for shorter exposure times compared to traditional f/10 astroimaging, without sacrificing resolution. Because shorter sub-exposure times are possible, your equatorial mount won''t need to accurately track over extended periods. The short focal length also lessens equatorial tracking demands. In many cases, autoguiding will not be required.', 'OpticalTubeAssembly.jpg', 'USD', 3599, 0, 'accessories,telescopes,assembly'),
         ('6E92ZMYYFZ', 'Solar Filter', 'Enhance your viewing experience with EclipSmart Solar Filter for 8" telescopes. With two Velcro straps and four self-adhesive Velcro pads for added safety, you can be assured that the solar filter cannot be accidentally knocked off and will provide Solar Safe, ISO compliant viewing.', 'SolarFilter.jpg', 'USD', 69, 950000000, 'accessories,telescopes'),
         ('HQTGWGPNH4', 'The Comet Book', 'A 16th-century treatise on comets, created anonymously in Flanders (now northern France) and now held at the Universitätsbibliothek Kassel. Commonly known as The Comet Book (or Kometenbuch in German), its full title translates as "Comets and their General and Particular Meanings, According to Ptolomeé, Albumasar, Haly, Aliquind and other Astrologers". The image is from https://publicdomainreview.org/collection/the-comet-book, made available by the Universitätsbibliothek Kassel under a CC-BY SA 4.0 license (https://creativecommons.org/licenses/by-sa/4.0/)', 'TheCometBook.jpg', 'USD', 0, 990000000, 'books');
+  
+    -- Grant schema access for postgresql receiver's top_query metric
+    -- The receiver needs SELECT access to explain its own query samples
+    GRANT USAGE ON SCHEMA catalog TO monitoring_user;
+    GRANT SELECT ON ALL TABLES IN SCHEMA catalog TO monitoring_user;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA catalog GRANT SELECT ON TABLES TO monitoring_user;
+    GRANT USAGE ON SCHEMA accounting TO monitoring_user;
+    -- Scope to non-PII tables only: shipping contains customer address data (street, city, state, country, zip)
+    GRANT SELECT ON accounting."order" TO monitoring_user;
+    GRANT SELECT ON accounting.orderitem TO monitoring_user;
 
 ---
 # Source: opentelemetry-demo/templates/component.yaml
@@ -1661,11 +1588,11 @@ kind: Service
 metadata:
   name: ad
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: ad
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: ad
     app.kubernetes.io/name: ad
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -1690,11 +1617,11 @@ kind: Service
 metadata:
   name: agent
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: agent
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: agent
     app.kubernetes.io/name: agent
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -1716,11 +1643,11 @@ kind: Service
 metadata:
   name: astronomy-db
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: astronomy-db
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: astronomy-db
     app.kubernetes.io/name: astronomy-db
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -1742,11 +1669,11 @@ kind: Service
 metadata:
   name: cart
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: cart
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: cart
     app.kubernetes.io/name: cart
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -1768,11 +1695,11 @@ kind: Service
 metadata:
   name: chatbot
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: chatbot
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: chatbot
     app.kubernetes.io/name: chatbot
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -1794,11 +1721,11 @@ kind: Service
 metadata:
   name: checkout
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: checkout
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: checkout
     app.kubernetes.io/name: checkout
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -1820,11 +1747,11 @@ kind: Service
 metadata:
   name: currency
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: currency
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: currency
     app.kubernetes.io/name: currency
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -1846,11 +1773,11 @@ kind: Service
 metadata:
   name: email
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: email
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: email
     app.kubernetes.io/name: email
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -1872,11 +1799,11 @@ kind: Service
 metadata:
   name: flagd
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: flagd
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: flagd
     app.kubernetes.io/name: flagd
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -1904,11 +1831,11 @@ kind: Service
 metadata:
   name: frontend
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: frontend
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: frontend
     app.kubernetes.io/name: frontend
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -1930,11 +1857,11 @@ kind: Service
 metadata:
   name: frontend-proxy
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: frontend-proxy
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: frontend-proxy
     app.kubernetes.io/name: frontend-proxy
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -1956,11 +1883,11 @@ kind: Service
 metadata:
   name: image-provider
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: image-provider
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: image-provider
     app.kubernetes.io/name: image-provider
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -1982,11 +1909,11 @@ kind: Service
 metadata:
   name: kafka
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: kafka
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: kafka
     app.kubernetes.io/name: kafka
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -2011,11 +1938,11 @@ kind: Service
 metadata:
   name: load-generator
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: load-generator
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: load-generator
     app.kubernetes.io/name: load-generator
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -2037,11 +1964,11 @@ kind: Service
 metadata:
   name: mcp
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: mcp
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: mcp
     app.kubernetes.io/name: mcp
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -2063,11 +1990,11 @@ kind: Service
 metadata:
   name: opamp-server
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: opamp-server
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: opamp-server
     app.kubernetes.io/name: opamp-server
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -2092,11 +2019,11 @@ kind: Service
 metadata:
   name: payment
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: payment
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: payment
     app.kubernetes.io/name: payment
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -2118,11 +2045,11 @@ kind: Service
 metadata:
   name: product-catalog
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: product-catalog
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: product-catalog
     app.kubernetes.io/name: product-catalog
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -2144,11 +2071,11 @@ kind: Service
 metadata:
   name: quote
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: quote
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: quote
     app.kubernetes.io/name: quote
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -2170,11 +2097,11 @@ kind: Service
 metadata:
   name: recommendation
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: recommendation
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: recommendation
     app.kubernetes.io/name: recommendation
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -2196,11 +2123,11 @@ kind: Service
 metadata:
   name: shipping
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: shipping
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: shipping
     app.kubernetes.io/name: shipping
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -2222,11 +2149,11 @@ kind: Service
 metadata:
   name: telemetry-docs
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: telemetry-docs
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: telemetry-docs
     app.kubernetes.io/name: telemetry-docs
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -2248,11 +2175,11 @@ kind: Service
 metadata:
   name: valkey-cart
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: valkey-cart
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: valkey-cart
     app.kubernetes.io/name: valkey-cart
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -2274,11 +2201,11 @@ kind: Deployment
 metadata:
   name: accounting
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: accounting
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: accounting
     app.kubernetes.io/name: accounting
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -2296,7 +2223,7 @@ spec:
         
         opentelemetry.io/name: accounting
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: accounting
         app.kubernetes.io/name: accounting
       annotations:
@@ -2305,7 +2232,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: accounting
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-accounting'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-accounting'
           imagePullPolicy: IfNotPresent
           env:
             - name: OTEL_SERVICE_NAME
@@ -2352,7 +2279,7 @@ spec:
               value: "false"
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),service.criticality=low
           resources:
@@ -2379,11 +2306,11 @@ kind: Deployment
 metadata:
   name: ad
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: ad
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: ad
     app.kubernetes.io/name: ad
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -2401,7 +2328,7 @@ spec:
         
         opentelemetry.io/name: ad
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: ad
         app.kubernetes.io/name: ad
       annotations:
@@ -2410,7 +2337,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: ad
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-ad'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-ad'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -2461,13 +2388,11 @@ spec:
               value: "8013"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: http://$(OTEL_COLLECTOR_NAME):4318
-            - name: OTEL_LOGS_EXPORTER
-              value: otlp
-            - name: OTEL_EXPERIMENTAL_SDK_TELEMETRY_VERSION
-              value: latest
+            - name: OTEL_CONFIG_FILE
+              value: /otel-config.yml
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),service.criticality=medium
           resources:
@@ -2478,7 +2403,13 @@ spec:
               cpu: 20m
               memory: 280Mi
           volumeMounts:
+            - name: ad-otel-config
+              mountPath: /otel-config.yml
+              subPath: otel-config.yml
       volumes:
+        - name: ad-otel-config
+          configMap:
+            name: ad-ad-otel-config
 
 ---
 # Source: opentelemetry-demo/templates/component.yaml
@@ -2487,11 +2418,11 @@ kind: Deployment
 metadata:
   name: agent
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: agent
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: agent
     app.kubernetes.io/name: agent
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -2509,7 +2440,7 @@ spec:
         
         opentelemetry.io/name: agent
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: agent
         app.kubernetes.io/name: agent
       annotations:
@@ -2518,7 +2449,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: agent
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-agent'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-agent'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -2567,6 +2498,10 @@ spec:
               value: flagd
             - name: FLAGD_PORT
               value: "8013"
+            - name: FLAGD_OFREP_PORT
+              value: "8016"
+            - name: FLAGD_PROTOCOL
+              value: grpc
             - name: MCP_ENDPOINT
               value: mcp
             - name: MCP_PORT
@@ -2576,7 +2511,7 @@ spec:
             - name: LLM_BASE_URL
               value: https://local-llm.com
             - name: LLM_MODEL
-              value: azure/gpt-5.5
+              value: claude-opus-4-7
             - name: API_KEY
               value: ""
             - name: OPENAI_API_KEY
@@ -2597,7 +2532,7 @@ spec:
               value: "true"
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),service.criticality=low
           resources:
@@ -2622,11 +2557,11 @@ kind: Deployment
 metadata:
   name: astronomy-db
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: astronomy-db
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: astronomy-db
     app.kubernetes.io/name: astronomy-db
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -2644,7 +2579,7 @@ spec:
         
         opentelemetry.io/name: astronomy-db
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: astronomy-db
         app.kubernetes.io/name: astronomy-db
       annotations:
@@ -2677,7 +2612,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: astronomy-db
-          image: 'postgres:18.4'
+          image: 'postgres:19.0'
           imagePullPolicy: IfNotPresent
           command:
             - docker-entrypoint.sh
@@ -2736,11 +2671,11 @@ kind: Deployment
 metadata:
   name: cart
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: cart
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: cart
     app.kubernetes.io/name: cart
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -2758,7 +2693,7 @@ spec:
         
         opentelemetry.io/name: cart
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: cart
         app.kubernetes.io/name: cart
       annotations:
@@ -2767,7 +2702,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: cart
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-cart'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-cart'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -2808,8 +2743,8 @@ spec:
               value: otel-demo-kafka
             - name: CART_PORT
               value: "8080"
-            - name: ASPNETCORE_URLS
-              value: http://*:$(CART_PORT)
+            - name: ASPNETCORE_HTTP_PORTS
+              value: $(CART_PORT)
             - name: VALKEY_ADDR
               value: valkey-cart.opentelemetry-demo.svc.cluster.local:6379
             - name: FLAGD_HOST
@@ -2817,14 +2752,16 @@ spec:
             - name: FLAGD_PORT
               value: "8013"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
-              value: http://$(OTEL_COLLECTOR_NAME):4317
+              value: http://$(OTEL_COLLECTOR_NAME):4318
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: http/protobuf
             - name: OPAMP_SERVER_ENDPOINT
               value: ws://opamp-server.opentelemetry-demo.svc.cluster.local:4320/v1/opamp
             - name: OPAMP_SERVER_TLS_INSECURE_SKIP_VERIFY
               value: "false"
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),service.criticality=high
           resources:
@@ -2852,11 +2789,11 @@ kind: Deployment
 metadata:
   name: chatbot
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: chatbot
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: chatbot
     app.kubernetes.io/name: chatbot
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -2874,7 +2811,7 @@ spec:
         
         opentelemetry.io/name: chatbot
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: chatbot
         app.kubernetes.io/name: chatbot
       annotations:
@@ -2883,7 +2820,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: chatbot
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-chatbot'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-chatbot'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -2942,7 +2879,7 @@ spec:
               value: "true"
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),service.criticality=low
           resources:
@@ -2962,11 +2899,11 @@ kind: Deployment
 metadata:
   name: checkout
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: checkout
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: checkout
     app.kubernetes.io/name: checkout
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -2984,7 +2921,7 @@ spec:
         
         opentelemetry.io/name: checkout
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: checkout
         app.kubernetes.io/name: checkout
       annotations:
@@ -2993,7 +2930,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: checkout
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-checkout'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-checkout'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -3054,6 +2991,10 @@ spec:
               value: flagd
             - name: FLAGD_PORT
               value: "8013"
+            - name: FLAGD_OFREP_PORT
+              value: "8016"
+            - name: FLAGD_PROTOCOL
+              value: grpc
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: http://$(OTEL_COLLECTOR_NAME):4318
             - name: OTEL_EXPORTER_OTLP_PROTOCOL
@@ -3064,7 +3005,7 @@ spec:
               value: "true"
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),service.criticality=critical
           resources:
@@ -3097,11 +3038,11 @@ kind: Deployment
 metadata:
   name: currency
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: currency
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: currency
     app.kubernetes.io/name: currency
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -3119,7 +3060,7 @@ spec:
         
         opentelemetry.io/name: currency
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: currency
         app.kubernetes.io/name: currency
       annotations:
@@ -3128,7 +3069,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: currency
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-currency'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-currency'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -3170,14 +3111,14 @@ spec:
             - name: CURRENCY_PORT
               value: "8080"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
-              value: http://$(OTEL_COLLECTOR_NAME):4317
+              value: http://$(OTEL_COLLECTOR_NAME):4318
             - name: VERSION
-              value: '3.1.0'
+              value: '3.2.0'
             - name: IPV6_ENABLED
               value: "false"
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),service.criticality=high
           resources:
@@ -3197,11 +3138,11 @@ kind: Deployment
 metadata:
   name: email
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: email
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: email
     app.kubernetes.io/name: email
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -3219,7 +3160,7 @@ spec:
         
         opentelemetry.io/name: email
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: email
         app.kubernetes.io/name: email
       annotations:
@@ -3228,7 +3169,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: email
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-email'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-email'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -3277,9 +3218,13 @@ spec:
               value: flagd.opentelemetry-demo.svc.cluster.local
             - name: FLAGD_PORT
               value: "8013"
+            - name: FLAGD_OFREP_PORT
+              value: "8016"
+            - name: FLAGD_PROTOCOL
+              value: grpc
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),service.criticality=medium
           resources:
@@ -3299,11 +3244,11 @@ kind: Deployment
 metadata:
   name: flagd
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: flagd
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: flagd
     app.kubernetes.io/name: flagd
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -3321,7 +3266,7 @@ spec:
         
         opentelemetry.io/name: flagd
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: flagd
         app.kubernetes.io/name: flagd
       annotations:
@@ -3330,7 +3275,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: flagd
-          image: 'ghcr.io/open-feature/flagd:v0.16.0'
+          image: 'ghcr.io/open-feature/flagd:v0.19.0'
           imagePullPolicy: IfNotPresent
           command:
             - /flagd-build
@@ -3388,7 +3333,7 @@ spec:
               value: 60MiB
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),service.criticality=low
           resources:
@@ -3402,7 +3347,7 @@ spec:
             - name: config-rw
               mountPath: /etc/flagd
         - name: flagd-ui
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-flagd-ui'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-flagd-ui'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -3451,7 +3396,7 @@ spec:
               value: localhost
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),service.criticality=low
           resources:
@@ -3486,11 +3431,11 @@ kind: Deployment
 metadata:
   name: fraud-detection
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: fraud-detection
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: fraud-detection
     app.kubernetes.io/name: fraud-detection
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -3508,7 +3453,7 @@ spec:
         
         opentelemetry.io/name: fraud-detection
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: fraud-detection
         app.kubernetes.io/name: fraud-detection
       annotations:
@@ -3517,7 +3462,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: fraud-detection
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-fraud-detection'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-fraud-detection'
           imagePullPolicy: IfNotPresent
           env:
             - name: OTEL_SERVICE_NAME
@@ -3572,7 +3517,7 @@ spec:
               value: "true"
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),
                 service.criticality=low, kafka.cluster.name=$(KAFKA_CLUSTER_NAME)
@@ -3600,11 +3545,11 @@ kind: Deployment
 metadata:
   name: frontend
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: frontend
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: frontend
     app.kubernetes.io/name: frontend
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -3622,7 +3567,7 @@ spec:
         
         opentelemetry.io/name: frontend
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: frontend
         app.kubernetes.io/name: frontend
       annotations:
@@ -3631,7 +3576,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: frontend
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-frontend'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-frontend'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -3699,14 +3644,16 @@ spec:
             - name: OTEL_COLLECTOR_HOST
               value: $(OTEL_COLLECTOR_NAME)
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
-              value: http://$(OTEL_COLLECTOR_NAME):4317
+              value: http://$(OTEL_COLLECTOR_NAME):4318
             - name: WEB_OTEL_SERVICE_NAME
               value: frontend-web
             - name: PUBLIC_OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
               value: http://localhost:8080/otlp-http/v1/traces
+            - name: PUBLIC_OTEL_EXPORTER_OTLP_LOGS_ENDPOINT
+              value: http://localhost:8080/otlp-http/v1/logs
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),service.criticality=critical
           resources:
@@ -3730,11 +3677,11 @@ kind: Deployment
 metadata:
   name: frontend-proxy
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: frontend-proxy
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: frontend-proxy
     app.kubernetes.io/name: frontend-proxy
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -3752,7 +3699,7 @@ spec:
         
         opentelemetry.io/name: frontend-proxy
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: frontend-proxy
         app.kubernetes.io/name: frontend-proxy
       annotations:
@@ -3766,7 +3713,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: frontend-proxy
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-frontend-proxy'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-frontend-proxy'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -3863,7 +3810,7 @@ spec:
               value: "8089"
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),service.criticality=critical
           resources:
@@ -3887,11 +3834,11 @@ kind: Deployment
 metadata:
   name: image-provider
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: image-provider
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: image-provider
     app.kubernetes.io/name: image-provider
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -3909,7 +3856,7 @@ spec:
         
         opentelemetry.io/name: image-provider
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: image-provider
         app.kubernetes.io/name: image-provider
       annotations:
@@ -3924,7 +3871,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: image-provider
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-image-provider'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-image-provider'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -3971,7 +3918,7 @@ spec:
               value: $(OTEL_COLLECTOR_NAME)
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),service.criticality=low
           resources:
@@ -3991,11 +3938,11 @@ kind: Deployment
 metadata:
   name: kafka
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: kafka
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: kafka
     app.kubernetes.io/name: kafka
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -4013,7 +3960,7 @@ spec:
         
         opentelemetry.io/name: kafka
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: kafka
         app.kubernetes.io/name: kafka
       annotations:
@@ -4022,7 +3969,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: kafka
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-kafka'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-kafka'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -4084,7 +4031,7 @@ spec:
                 -Dotel.jmx.config=/etc/kafka/jmx-custom-config.yaml -Dotel.instrumentation.runtime-telemetry.enabled=false
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),
                 service.criticality=low, kafka.cluster.name=$(KAFKA_CLUSTER_NAME), broker.id=$(KAFKA_NODE_ID)
@@ -4115,11 +4062,11 @@ kind: Deployment
 metadata:
   name: load-generator
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: load-generator
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: load-generator
     app.kubernetes.io/name: load-generator
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -4137,7 +4084,7 @@ spec:
         
         opentelemetry.io/name: load-generator
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: load-generator
         app.kubernetes.io/name: load-generator
       annotations:
@@ -4146,7 +4093,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: load-generator
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-load-generator'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-load-generator'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -4185,8 +4132,6 @@ spec:
               value: "10000"
             - name: KAFKA_CLUSTER_NAME
               value: otel-demo-kafka
-            - name: LOCUST_WEB_HOST
-              value: 0.0.0.0
             - name: LOCUST_WEB_PORT
               value: "8089"
             - name: LOCUST_USERS
@@ -4207,6 +4152,8 @@ spec:
               value: python
             - name: OTEL_PYTHON_SDK_INTERNAL_METRICS_ENABLED
               value: "true"
+            - name: IPV6_ENABLED
+              value: "false"
             - name: FLAGD_HOST
               value: flagd
             - name: FLAGD_PORT
@@ -4221,7 +4168,7 @@ spec:
               value: http://$(OTEL_COLLECTOR_NAME):4317
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),service.criticality=low
           resources:
@@ -4241,11 +4188,11 @@ kind: Deployment
 metadata:
   name: mcp
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: mcp
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: mcp
     app.kubernetes.io/name: mcp
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -4263,7 +4210,7 @@ spec:
         
         opentelemetry.io/name: mcp
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: mcp
         app.kubernetes.io/name: mcp
       annotations:
@@ -4272,7 +4219,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: mcp
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-mcp'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-mcp'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -4325,7 +4272,7 @@ spec:
               value: "true"
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),service.criticality=low
           resources:
@@ -4345,11 +4292,11 @@ kind: Deployment
 metadata:
   name: opamp-server
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: opamp-server
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: opamp-server
     app.kubernetes.io/name: opamp-server
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -4367,7 +4314,7 @@ spec:
         
         opentelemetry.io/name: opamp-server
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: opamp-server
         app.kubernetes.io/name: opamp-server
       annotations:
@@ -4376,7 +4323,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: opamp-server
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-opamp-server'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-opamp-server'
           imagePullPolicy: IfNotPresent
           command:
             - /opamp-server
@@ -4406,11 +4353,11 @@ kind: Deployment
 metadata:
   name: payment
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: payment
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: payment
     app.kubernetes.io/name: payment
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -4428,7 +4375,7 @@ spec:
         
         opentelemetry.io/name: payment
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: payment
         app.kubernetes.io/name: payment
       annotations:
@@ -4437,7 +4384,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: payment
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-payment'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-payment'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -4482,15 +4429,19 @@ spec:
               value: flagd
             - name: FLAGD_PORT
               value: "8013"
+            - name: FLAGD_OFREP_PORT
+              value: "8016"
+            - name: FLAGD_PROTOCOL
+              value: grpc
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
-              value: http://$(OTEL_COLLECTOR_NAME):4317
+              value: http://$(OTEL_COLLECTOR_NAME):4318
             - name: IPV6_ENABLED
               value: "false"
             - name: OTEL_EXPORTER_OTLP_PROTOCOL
-              value: grpc
+              value: http/protobuf
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),service.criticality=critical
           resources:
@@ -4501,11 +4452,16 @@ spec:
               cpu: 18m
               memory: 85Mi
           securityContext:
+            readOnlyRootFilesystem: true
             runAsGroup: 1000
             runAsNonRoot: true
             runAsUser: 1000
           volumeMounts:
+            - name: tmp
+              mountPath: /tmp
       volumes:
+        - name: tmp
+          emptyDir: {}
 
 ---
 # Source: opentelemetry-demo/templates/component.yaml
@@ -4514,11 +4470,11 @@ kind: Deployment
 metadata:
   name: product-catalog
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: product-catalog
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: product-catalog
     app.kubernetes.io/name: product-catalog
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -4536,7 +4492,7 @@ spec:
         
         opentelemetry.io/name: product-catalog
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: product-catalog
         app.kubernetes.io/name: product-catalog
       annotations:
@@ -4545,7 +4501,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: product-catalog
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-product-catalog'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-product-catalog'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -4599,16 +4555,14 @@ spec:
             - name: OTEL_SEMCONV_STABILITY_OPT_IN
               value: database
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
-              value: http://$(OTEL_COLLECTOR_NAME):4317
+              value: http://$(OTEL_COLLECTOR_NAME):4318
             - name: OPAMP_SERVER_ENDPOINT
               value: ws://opamp-server:4320/v1/opamp
             - name: OPAMP_SERVER_TLS_INSECURE_SKIP_VERIFY
               value: "false"
-            - name: OTEL_CONFIG_FILE
-              value: /otel-config.yml
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),service.criticality=high
           resources:
@@ -4621,9 +4575,6 @@ spec:
           securityContext:
             readOnlyRootFilesystem: true
           volumeMounts:
-            - name: product-catalog-otel-config
-              mountPath: /otel-config.yml
-              subPath: otel-config.yml
             - name: tmp
               mountPath: /tmp
       initContainers:
@@ -4635,9 +4586,6 @@ spec:
           image: busybox:latest
           name: wait-for-astronomy-db
       volumes:
-        - name: product-catalog-otel-config
-          configMap:
-            name: product-catalog-product-catalog-otel-config
         - name: tmp
           emptyDir: {}
 
@@ -4648,11 +4596,11 @@ kind: Deployment
 metadata:
   name: quote
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: quote
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: quote
     app.kubernetes.io/name: quote
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -4670,7 +4618,7 @@ spec:
         
         opentelemetry.io/name: quote
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: quote
         app.kubernetes.io/name: quote
       annotations:
@@ -4679,7 +4627,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: quote
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-quote'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-quote'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -4730,7 +4678,7 @@ spec:
               value: "false"
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),service.criticality=low
           resources:
@@ -4754,11 +4702,11 @@ kind: Deployment
 metadata:
   name: recommendation
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: recommendation
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: recommendation
     app.kubernetes.io/name: recommendation
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -4776,7 +4724,7 @@ spec:
         
         opentelemetry.io/name: recommendation
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: recommendation
         app.kubernetes.io/name: recommendation
       annotations:
@@ -4785,7 +4733,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: recommendation
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-recommendation'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-recommendation'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -4828,21 +4776,17 @@ spec:
               value: "8080"
             - name: PRODUCT_CATALOG_ADDR
               value: product-catalog.opentelemetry-demo.svc.cluster.local:8080
-            - name: OTEL_PYTHON_LOG_CORRELATION
-              value: "true"
-            - name: PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION
-              value: python
-            - name: OTEL_PYTHON_SDK_INTERNAL_METRICS_ENABLED
-              value: "true"
             - name: FLAGD_HOST
               value: flagd.opentelemetry-demo.svc.cluster.local
             - name: FLAGD_PORT
               value: "8013"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
-              value: http://$(OTEL_COLLECTOR_NAME):4317
+              value: http://$(OTEL_COLLECTOR_NAME):4318
+            - name: OTEL_EXPERIMENTAL_SDK_TELEMETRY_VERSION
+              value: latest
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),service.criticality=medium
           resources:
@@ -4862,11 +4806,11 @@ kind: Deployment
 metadata:
   name: shipping
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: shipping
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: shipping
     app.kubernetes.io/name: shipping
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -4884,7 +4828,7 @@ spec:
         
         opentelemetry.io/name: shipping
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: shipping
         app.kubernetes.io/name: shipping
       annotations:
@@ -4893,7 +4837,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: shipping
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-shipping'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-shipping'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -4948,7 +4892,7 @@ spec:
               value: "false"
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME),service.criticality=high
           resources:
@@ -4981,11 +4925,11 @@ kind: Deployment
 metadata:
   name: telemetry-docs
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: telemetry-docs
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: telemetry-docs
     app.kubernetes.io/name: telemetry-docs
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -5003,7 +4947,7 @@ spec:
         
         opentelemetry.io/name: telemetry-docs
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: telemetry-docs
         app.kubernetes.io/name: telemetry-docs
       annotations:
@@ -5012,7 +4956,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: telemetry-docs
-          image: 'ghcr.io/open-telemetry/demo:3.1.0-telemetry-docs'
+          image: 'ghcr.io/open-telemetry/demo:3.2.0-telemetry-docs'
           imagePullPolicy: IfNotPresent
           ports:
             
@@ -5059,7 +5003,7 @@ spec:
               value: "4317"
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: service.name=$(OTEL_SERVICE_NAME), service.namespace=opentelemetry-demo,
-                service.version=3.1.0, service.instance.id=$(OTEL_POD_NAME),
+                service.version=3.2.0, service.instance.id=$(OTEL_POD_NAME),
                 k8s.container.name=$(OTEL_K8S_CONTAINER_NAME), k8s.pod.name=$(OTEL_POD_NAME),
                 k8s.pod.uid=$(OTEL_POD_UID), k8s.namespace.name=$(OTEL_NAMESPACE_NAME), k8s.cluster.name=$(OTEL_CLUSTER_NAME)
           resources:
@@ -5083,11 +5027,11 @@ kind: Deployment
 metadata:
   name: valkey-cart
   labels:
-    helm.sh/chart: opentelemetry-demo-0.42.8
+    helm.sh/chart: opentelemetry-demo-0.43.1
     
     opentelemetry.io/name: valkey-cart
     
-    app.kubernetes.io/version: "3.1.0"
+    app.kubernetes.io/version: "3.2.0"
     app.kubernetes.io/component: valkey-cart
     app.kubernetes.io/name: valkey-cart
     app.kubernetes.io/part-of: opentelemetry-demo
@@ -5105,13 +5049,27 @@ spec:
         
         opentelemetry.io/name: valkey-cart
         
-        app.kubernetes.io/version: "3.1.0"
+        app.kubernetes.io/version: "3.2.0"
         app.kubernetes.io/component: valkey-cart
         app.kubernetes.io/name: valkey-cart
       annotations:
         io.opentelemetry.discovery.metrics/config: |
           username: valkey
           collection_interval: 10s
+          resource_attributes:
+            server.address:
+              enabled: true
+            server.port:
+              enabled: true
+          metrics:
+            redis.maxmemory:
+              enabled: true
+            redis.role:
+              enabled: true
+            redis.cmd.calls:
+              enabled: true
+            redis.cmd.latency:
+              enabled: true
         io.opentelemetry.discovery.metrics/enabled: "true"
         io.opentelemetry.discovery.metrics/scraper: redis
         resource.opentelemetry.io/service.namespace: opentelemetry-demo
@@ -5119,7 +5077,7 @@ spec:
       serviceAccountName: otel-demo
       containers:
         - name: valkey-cart
-          image: 'ghcr.io/valkey-io/valkey:9.0.4-alpine3.23'
+          image: 'ghcr.io/valkey-io/valkey:9.2.1-alpine3.24'
           imagePullPolicy: IfNotPresent
           ports:
             
