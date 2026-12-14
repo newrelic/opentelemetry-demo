@@ -87,8 +87,9 @@ git checkout -b chore/sync-upstream_$TS
 
 echo "merging changes from $DISPLAY_MERGE_BASE into local main branch"
 MERGE_MSG="chore: sync with $DISPLAY_MERGE_BASE on $TS_FULL"
-# Squash merges also hide the last synced tag from the merge base search, so
-# git picks an older common commit and reports false conflicts. Use the
+# Git can pick a later upstream commit as the merge base, such as a release
+# commit after the synced tag. If main restored src/ to the tag since then, main
+# looks like it reverted that commit and git reports false conflicts. Use the
 # marker tag as the merge base when it exists locally.
 if [ -n "$LAST_SYNCED_TAG" ]; then
   git fetch $UPSTREAM_REMOTE tag "$LAST_SYNCED_TAG" --no-tags -q || echo "could not fetch tag $LAST_SYNCED_TAG from $UPSTREAM_REMOTE"
