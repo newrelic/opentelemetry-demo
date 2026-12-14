@@ -1,34 +1,32 @@
 // Copyright The OpenTelemetry Authors
 // SPDX-License-Identifier: Apache-2.0
+import { trace, context, propagation } from '@opentelemetry/api';
 import {
   CompositePropagator,
   W3CBaggagePropagator,
   W3CTraceContextPropagator,
 } from "@opentelemetry/core";
-import { WebTracerProvider } from "@opentelemetry/sdk-trace-web";
 import {
   BatchSpanProcessor,
-} from "@opentelemetry/sdk-trace-base";
+  TracerProvider,
+  StackContextManager
+} from "@opentelemetry/sdk-trace";
 import { XMLHttpRequestInstrumentation } from "@opentelemetry/instrumentation-xml-http-request";
 import { FetchInstrumentation } from "@opentelemetry/instrumentation-fetch";
 import { registerInstrumentations } from "@opentelemetry/instrumentation";
-import { resourceFromAttributes } from "@opentelemetry/resources";
+import { detectResources, resourceFromAttributes } from "@opentelemetry/resources";
 import {
-  ATTR_DEVICE_ID,
-  ATTR_OS_NAME,
-  ATTR_OS_VERSION,
   ATTR_SERVICE_NAME,
   ATTR_SERVICE_VERSION,
 } from "@opentelemetry/semantic-conventions/incubating";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { useEffect, useState } from "react";
-import {
-  getSystemVersion,
-  getUniqueIdSync,
-  getVersion,
-} from "react-native-device-info";
-import { Platform } from "react-native";
+import { getVersion } from "react-native-device-info";
+import { reactNativeDetector } from "@/utils/ReactNativeResourceDetector";
 import { SessionIdProcessor } from "@/utils/SessionIdProcessor";
+import { EnduserIdProcessor } from "@/utils/EnduserIdProcessor";
+import { sessionManager } from "@/utils/TelemetrySession";
+import SessionGateway from "@/gateways/Session.gateway";
 import getFrontendProxyURL from "@/utils/Settings";
 
 // React Native 0.83's Performance API only supports the "mark" and "measure"
@@ -48,52 +46,47 @@ if (originalGetEntriesByType) {
   };
 }
 
-export const setupTracerProvider = (proxyURL: string) => {
-  // TODO Should add a resource detector for React Native that provides this automatically
-  const resource = resourceFromAttributes({
-    [ATTR_SERVICE_NAME]: "react-native-app",
-    [ATTR_OS_NAME]: Platform.OS,
-    [ATTR_OS_VERSION]: getSystemVersion(),
-    [ATTR_SERVICE_VERSION]: getVersion(),
-    [ATTR_DEVICE_ID]: getUniqueIdSync(),
-  });
+export const setupTracerProvider = (proxyURL: string, userId: string) => {
+  // TODO replace with a React Native resource detector package once OpenTelemetry provides one
+  const resource = detectResources({ detectors: [reactNativeDetector] }).merge(
+    resourceFromAttributes({
+      [ATTR_SERVICE_NAME]: "react-native-app",
+      [ATTR_SERVICE_VERSION]: getVersion(),
+    }),
+  );
 
-  // TODO Not obvious that the WebTracerProvider can be used for React Native, might be useful to have a thin
-  //  ReactNativeTracerProvider on top of it (or BasicTracerProvider) that makes this clear. Could also add some
-  //  protection against browser specific functionality being added to WebTracerProvider that breaks functionality
-  //  for React Native.
-  //  Alternatively could offer a TracerProvider that exposed a JS interface on top of the OTEL Android and Swift SDKS,
-  //  giving developers the option of collecting telemetry at the native mobile layer
-  return new WebTracerProvider({
+  return new TracerProvider({
     resource,
     spanProcessors: [
-      new BatchSpanProcessor(
-        new OTLPTraceExporter({
-          url: `${proxyURL}/otlp-http/v1/traces`,
-        }),
-        {
+      new BatchSpanProcessor({
+          exporter: new OTLPTraceExporter({
+            url: `${proxyURL}/otlp-http/v1/traces`,
+          }),
           scheduledDelayMillis: 500,
         },
       ),
-      // TODO introduce a React Native session processor package that could be used here, taking into account mobile
-      // specific considerations for the session such as putting the app into the background
+      // TODO replace with a React Native session processor package once OpenTelemetry provides one
       new SessionIdProcessor(),
+      new EnduserIdProcessor(userId),
     ],
   });
 }
 
 const Tracer = async () => {
-  const proxyURL = await getFrontendProxyURL();
-  const provider = setupTracerProvider(proxyURL);
+  const [proxyURL, { userId }] = await Promise.all([
+    getFrontendProxyURL(),
+    SessionGateway.getSession(),
+    sessionManager.start(),
+  ]);
 
-  provider.register({
-    propagator: new CompositePropagator({
-      propagators: [
-        new W3CBaggagePropagator(),
-        new W3CTraceContextPropagator(),
-      ],
-    }),
-  });
+  context.setGlobalContextManager(new StackContextManager().enable());
+  propagation.setGlobalPropagator(new CompositePropagator({
+    propagators: [
+      new W3CBaggagePropagator(),
+      new W3CTraceContextPropagator(),
+    ],
+  }));
+  trace.setGlobalTracerProvider(setupTracerProvider(proxyURL, userId));
 
   registerInstrumentations({
     instrumentations: [
