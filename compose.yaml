@@ -52,15 +52,12 @@ services:
       - AD_PROMETHEUS_PORT
       - FLAGD_HOST
       - FLAGD_PORT
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://${OTEL_COLLECTOR_HOST}:${OTEL_COLLECTOR_PORT_HTTP}
+      - OTEL_EXPORTER_OTLP_ENDPOINT
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
       - OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
       - OTEL_RESOURCE_ATTRIBUTES=${OTEL_RESOURCE_ATTRIBUTES},service.criticality=medium
-      - OTEL_LOGS_EXPORTER=otlp
       - OTEL_SERVICE_NAME=ad
-      # Opt in to experimental OTel SDK self-observability metrics (otel.sdk.*)
-      # feeding the "self-observability" Grafana dashboard.
-      - OTEL_EXPERIMENTAL_SDK_TELEMETRY_VERSION=latest
+      - OTEL_CONFIG_FILE=/otel-config.yml
       # Workaround on OSX for https://bugs.openjdk.org/browse/JDK-8345296
       - _JAVA_OPTIONS
     healthcheck:
@@ -74,6 +71,8 @@ services:
         condition: service_started
       flagd:
         condition: service_started
+    volumes:
+      - ./otel-config.yml:/otel-config.yml
     logging: *logging
 
   # Cart service
@@ -97,12 +96,15 @@ services:
       - FLAGD_HOST
       - FLAGD_PORT
       - VALKEY_ADDR
+      - VALKEY_PASSWORD
+      - VALKEY_TLS
       - OTEL_EXPORTER_OTLP_ENDPOINT
+      - OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
       - OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
       - OTEL_RESOURCE_ATTRIBUTES=${OTEL_RESOURCE_ATTRIBUTES},service.criticality=high
       - OTEL_SERVICE_NAME=cart
-      - ASPNETCORE_URLS=http://*:${CART_PORT}
+      - ASPNETCORE_HTTP_PORTS=${CART_PORT}
     depends_on:
       valkey-cart:
         condition: service_healthy
@@ -131,6 +133,8 @@ services:
     environment:
       - FLAGD_HOST
       - FLAGD_PORT
+      - FLAGD_PROTOCOL
+      - FLAGD_OFREP_PORT
       - CHECKOUT_PORT
       - CART_ADDR
       - CURRENCY_ADDR
@@ -139,7 +143,7 @@ services:
       - PRODUCT_CATALOG_ADDR
       - SHIPPING_ADDR
       - GOMEMLIMIT=16MiB
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://${OTEL_COLLECTOR_HOST}:${OTEL_COLLECTOR_PORT_HTTP}
+      - OTEL_EXPORTER_OTLP_ENDPOINT
       - OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
       - OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
@@ -233,7 +237,9 @@ services:
       - EMAIL_PORT
       - FLAGD_HOST
       - FLAGD_PORT
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://${OTEL_COLLECTOR_HOST}:${OTEL_COLLECTOR_PORT_HTTP}
+      - FLAGD_PROTOCOL
+      - FLAGD_OFREP_PORT
+      - OTEL_EXPORTER_OTLP_ENDPOINT
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
       - OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
       - OTEL_RESOURCE_ATTRIBUTES=${OTEL_RESOURCE_ATTRIBUTES},service.criticality=medium
@@ -280,6 +286,7 @@ services:
       - ENV_PLATFORM
       - OTEL_SERVICE_NAME=frontend
       - PUBLIC_OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+      - PUBLIC_OTEL_EXPORTER_OTLP_LOGS_ENDPOINT
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
       - OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
       - WEB_OTEL_SERVICE_NAME=frontend-web
@@ -448,7 +455,7 @@ services:
       - OTEL_SERVICE_NAME=load-generator
       - OTEL_PYTHON_SDK_INTERNAL_METRICS_ENABLED=true
       - PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
-      - LOCUST_WEB_HOST=0.0.0.0
+      - IPV6_ENABLED
       - FLAGD_HOST
       - FLAGD_PORT
       - FLAGD_OFREP_PORT
@@ -486,10 +493,12 @@ services:
       - PAYMENT_PORT
       - FLAGD_HOST
       - FLAGD_PORT
+      - FLAGD_PROTOCOL
+      - FLAGD_OFREP_PORT
       - OTEL_EXPORTER_OTLP_ENDPOINT
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
       - OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
-      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+      - OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
       - OTEL_RESOURCE_ATTRIBUTES=${OTEL_RESOURCE_ATTRIBUTES},service.criticality=critical
       - OTEL_SERVICE_NAME=payment
     healthcheck:
@@ -512,6 +521,9 @@ services:
         condition: service_started
       flagd:
         condition: service_started
+    read_only: true
+    tmpfs:
+      - /tmp
     logging: *logging
 
   # Product Catalog service
@@ -541,7 +553,6 @@ services:
       - OTEL_GO_X_OBSERVABILITY=true
       - OTEL_RESOURCE_ATTRIBUTES=${OTEL_RESOURCE_ATTRIBUTES},service.criticality=high
       - OTEL_SERVICE_NAME=product-catalog
-      - OTEL_CONFIG_FILE=/otel-config.yml
       - OTEL_SEMCONV_STABILITY_OPT_IN=database
       - DB_CONNECTION_STRING=postgres://astronomy_user:${POSTGRES_ASTRONOMY_PASSWORD}@${POSTGRES_HOST}/astronomy_db?sslmode=disable
     healthcheck:
@@ -557,8 +568,6 @@ services:
         condition: service_started
       astronomy-db:
         condition: service_healthy
-    volumes:
-      - ./otel-config.yml:/otel-config.yml
     read_only: true
     tmpfs:
       - /tmp
@@ -582,7 +591,7 @@ services:
       - "${QUOTE_PORT}"
     environment:
       - IPV6_ENABLED
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://${OTEL_COLLECTOR_HOST}:${OTEL_COLLECTOR_PORT_HTTP}
+      - OTEL_EXPORTER_OTLP_ENDPOINT
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
       - OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
       - OTEL_PHP_AUTOLOAD_ENABLED=true
@@ -622,17 +631,19 @@ services:
       - PRODUCT_CATALOG_ADDR
       - FLAGD_HOST
       - FLAGD_PORT
-      - OTEL_PYTHON_LOG_CORRELATION=true
       - OTEL_EXPORTER_OTLP_ENDPOINT
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
       - OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
       - OTEL_RESOURCE_ATTRIBUTES=${OTEL_RESOURCE_ATTRIBUTES},service.criticality=medium
       - OTEL_SERVICE_NAME=recommendation
-      - OTEL_PYTHON_SDK_INTERNAL_METRICS_ENABLED=true
-      - PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
+      # Opt in to experimental OTel SDK self-observability metrics (otel.sdk.*)
+      # feeding the "self-observability" Grafana dashboard.
+      - OTEL_EXPERIMENTAL_SDK_TELEMETRY_VERSION=latest
+      # Workaround on OSX for https://bugs.openjdk.org/browse/JDK-8345296
+      - _JAVA_OPTIONS
     healthcheck:
-      test: ["CMD-SHELL", "nc -z localhost ${RECOMMENDATION_PORT}"]
-      start_period: 10s
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/${RECOMMENDATION_PORT}'"]
+      start_period: 20s
       interval: 5s
       timeout: 5s
       retries: 20
@@ -667,7 +678,7 @@ services:
       - QUOTE_ADDR
       - FLAGD_HOST
       - FLAGD_PORT
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://${OTEL_COLLECTOR_HOST}:${OTEL_COLLECTOR_PORT_HTTP}
+      - OTEL_EXPORTER_OTLP_ENDPOINT
       - OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
       - OTEL_RESOURCE_ATTRIBUTES=${OTEL_RESOURCE_ATTRIBUTES},service.criticality=high
       - OTEL_SERVICE_NAME=shipping
@@ -703,7 +714,7 @@ services:
           memory: 75M
     restart: unless-stopped
     environment:
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://${OTEL_COLLECTOR_HOST}:${OTEL_COLLECTOR_PORT_HTTP}
+      - OTEL_EXPORTER_OTLP_ENDPOINT
       - OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
       - GOMEMLIMIT=60MiB
       - OTEL_RESOURCE_ATTRIBUTES=${OTEL_RESOURCE_ATTRIBUTES},service.criticality=low
@@ -736,7 +747,7 @@ services:
     restart: always
     environment:
       - FLAGD_UI_PORT
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://${OTEL_COLLECTOR_HOST}:${OTEL_COLLECTOR_PORT_HTTP}
+      - OTEL_EXPORTER_OTLP_ENDPOINT
       - OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
       - OTEL_EXPORTER_OTLP_METRICS_DEFAULT_HISTOGRAM_AGGREGATION
       - OTEL_RESOURCE_ATTRIBUTES=${OTEL_RESOURCE_ATTRIBUTES},service.criticality=low
@@ -817,6 +828,7 @@ services:
     image: ${VALKEY_IMAGE}
     container_name: valkey-cart
     user: valkey
+    command: ["sh", "-c", ": > /data/valkey.log && exec valkey-server --logfile /data/valkey.log"]
     deploy:
       resources:
         limits:
@@ -824,6 +836,8 @@ services:
     restart: unless-stopped
     ports:
       - "${VALKEY_PORT}"
+    volumes:
+      - valkey-data:/data
     healthcheck:
       test: ["CMD-SHELL", "valkey-cli ping"]
       start_period: 5s
@@ -852,11 +866,15 @@ services:
       - --config=/etc/otelcol-config-extras.yml
       - --feature-gates=service.profilesSupport
     user: 0:0
+    security_opt:
+      - "label=${OTEL_COLLECTOR_SELINUX_LABEL:-type:container_t}"
     volumes:
       - ${HOST_FILESYSTEM}:/hostfs:ro
       - ${DOCKER_SOCK}:/var/run/docker.sock:ro
       - ${OTEL_COLLECTOR_CONFIG}:/etc/otelcol-config.yml
       - ${OTEL_COLLECTOR_CONFIG_EXTRAS}:/etc/otelcol-config-extras.yml
+      - valkey-data:/var/log/valkey:ro
+      - otel-collector-data:/var/lib/otelcol
     ports:
       - "${OTEL_COLLECTOR_PORT_GRPC}"
       - "${OTEL_COLLECTOR_PORT_HTTP}"
@@ -874,3 +892,7 @@ services:
       - POSTGRES_PORT
       - POSTGRES_MONITORING_PASSWORD
       - GOMEMLIMIT=160MiB
+
+volumes:
+  valkey-data:
+  otel-collector-data:
