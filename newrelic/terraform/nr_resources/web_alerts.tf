@@ -15,7 +15,7 @@ resource "newrelic_nrql_alert_condition" "web_lcp_threshold" {
   type                         = "static"
   name                         = "LCP Threshold"
   enabled                      = true
-  violation_time_limit_seconds = 259200
+  violation_time_limit_seconds = var.alert_defaults.violation_time_limit_seconds
 
   nrql {
     query           = "SELECT percentile(largestContentfulPaint, 75) FROM PageViewTiming WHERE appName = '${var.web_app_name}' FACET appName"
@@ -25,13 +25,13 @@ resource "newrelic_nrql_alert_condition" "web_lcp_threshold" {
   critical {
     operator              = "above"
     threshold             = 4.0
-    threshold_duration    = local.threshold_duration
+    threshold_duration    = var.alert_defaults.threshold_duration
     threshold_occurrences = "all"
   }
   fill_option        = "last_value"
-  aggregation_window = local.aggregation_window
+  aggregation_window = var.alert_defaults.aggregation_window
   aggregation_method = "event_flow"
-  aggregation_delay  = local.aggregation_delay
+  aggregation_delay  = var.alert_defaults.aggregation_delay
   title_template     = local.web_title_template
 }
 
@@ -42,7 +42,7 @@ resource "newrelic_nrql_alert_condition" "web_inp_threshold" {
   type                         = "static"
   name                         = "INP Threshold"
   enabled                      = true
-  violation_time_limit_seconds = 259200
+  violation_time_limit_seconds = var.alert_defaults.violation_time_limit_seconds
 
   nrql {
     query           = "SELECT percentile(interactionToNextPaint, 75) FROM PageViewTiming WHERE appName = '${var.web_app_name}' FACET appName"
@@ -52,13 +52,13 @@ resource "newrelic_nrql_alert_condition" "web_inp_threshold" {
   critical {
     operator              = "above"
     threshold             = 4.0
-    threshold_duration    = local.threshold_duration
+    threshold_duration    = var.alert_defaults.threshold_duration
     threshold_occurrences = "all"
   }
   fill_option        = "last_value"
-  aggregation_window = local.aggregation_window
+  aggregation_window = var.alert_defaults.aggregation_window
   aggregation_method = "event_flow"
-  aggregation_delay  = local.aggregation_delay
+  aggregation_delay  = var.alert_defaults.aggregation_delay
   title_template     = local.web_title_template
 }
 
@@ -69,7 +69,7 @@ resource "newrelic_nrql_alert_condition" "web_ajax_image_latency" {
   type                         = "static"
   name                         = "AJAX Image Latency Threshold"
   enabled                      = true
-  violation_time_limit_seconds = 259200
+  violation_time_limit_seconds = var.alert_defaults.violation_time_limit_seconds
 
   nrql {
     query           = "SELECT percentile(timeToLoadEventStart, 75) FROM AjaxRequest WHERE appName = '${var.web_app_name}' AND requestUrl LIKE '%images%' FACET appName"
@@ -79,13 +79,13 @@ resource "newrelic_nrql_alert_condition" "web_ajax_image_latency" {
   critical {
     operator              = "above"
     threshold             = 3.0
-    threshold_duration    = local.threshold_duration
+    threshold_duration    = var.alert_defaults.threshold_duration
     threshold_occurrences = "all"
   }
   fill_option        = "last_value"
-  aggregation_window = local.aggregation_window
+  aggregation_window = var.alert_defaults.aggregation_window
   aggregation_method = "event_flow"
-  aggregation_delay  = local.aggregation_delay
+  aggregation_delay  = var.alert_defaults.aggregation_delay
   title_template     = local.web_title_template
 }
 
@@ -96,7 +96,7 @@ resource "newrelic_nrql_alert_condition" "web_ajax_api_latency" {
   type                         = "static"
   name                         = "AJAX API Latency Threshold"
   enabled                      = true
-  violation_time_limit_seconds = 259200
+  violation_time_limit_seconds = var.alert_defaults.violation_time_limit_seconds
 
   nrql {
     query           = "SELECT percentile(timeToLoadEventStart, 75) FROM AjaxRequest WHERE appName = '${var.web_app_name}' AND requestUrl LIKE '%/api/%' FACET appName"
@@ -106,13 +106,13 @@ resource "newrelic_nrql_alert_condition" "web_ajax_api_latency" {
   critical {
     operator              = "above"
     threshold             = 3.0
-    threshold_duration    = local.threshold_duration
+    threshold_duration    = var.alert_defaults.threshold_duration
     threshold_occurrences = "all"
   }
   fill_option        = "last_value"
-  aggregation_window = local.aggregation_window
+  aggregation_window = var.alert_defaults.aggregation_window
   aggregation_method = "event_flow"
-  aggregation_delay  = local.aggregation_delay
+  aggregation_delay  = var.alert_defaults.aggregation_delay
   title_template     = local.web_title_template
 }
 resource "newrelic_entity_tags" "tag_web_lcp_threshold" {

@@ -100,7 +100,12 @@ func handleK8s(action string, cfg *Config) {
 // installChart executes the helm upgrade --install command for a given chart.
 func installChart(key string, values []string, extraSets ...string) {
 	c := Charts[key]
-	args := []string{"upgrade", "--install", c.Name, c.Repo, "--version", c.Version, "-n", c.NS}
+	version, err := chartVersion(c.VersionKey)
+	if err != nil {
+		fmt.Printf("%sError: reading the %s chart version: %v%s\n", ColorRed, c.Name, err, ColorReset)
+		os.Exit(1)
+	}
+	args := []string{"upgrade", "--install", c.Name, c.Repo, "--version", version, "-n", c.NS}
 	for _, v := range values {
 		args = append(args, "-f", v)
 	}

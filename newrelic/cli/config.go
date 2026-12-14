@@ -4,16 +4,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
-const (
-	// NOTE: keep these in sync with newrelic/scripts/common.sh
-	// (OTEL_DEMO_CHART_VERSION / NR_K8S_CHART_VERSION). Tracked for de-duplication.
-	OtelDemoChartVersion = "0.42.8"
-	NrK8sChartVersion    = "0.16.0"
-	OtelDemoNamespace    = "opentelemetry-demo"
-)
+const OtelDemoNamespace = "opentelemetry-demo"
 
 var (
 	isOpenShift = false
@@ -23,6 +18,7 @@ var (
 	InitialAccountId  string
 
 	Paths = map[string]string{
+		"chart-versions":      filepath.Join("..", "k8s", "chart-versions.yaml"),
 		"otel-values":         filepath.Join("..", "k8s", "helm", "opentelemetry-demo.yaml"),
 		"otel-browser-values": filepath.Join("..", "k8s", "helm", "nr-browser.yaml"),
 		"nr-k8s-values":       filepath.Join("..", "k8s", "helm", "nr-k8s-otel-collector.yaml"),
@@ -33,11 +29,31 @@ var (
 		"tf-browser":          filepath.Join("..", "terraform", "nr_browser"),
 	}
 
-	Charts = map[string]struct{ Name, Repo, Version, NS string }{
-		"nr-k8s":    {"nr-k8s-otel-collector", "newrelic/nr-k8s-otel-collector", NrK8sChartVersion, OtelDemoNamespace},
-		"otel-demo": {"otel-demo", "open-telemetry/opentelemetry-demo", OtelDemoChartVersion, OtelDemoNamespace},
+	// VersionKey is the chart's key in k8s/chart-versions.yaml.
+	Charts = map[string]struct{ Name, Repo, VersionKey, NS string }{
+		"nr-k8s":    {"nr-k8s-otel-collector", "newrelic/nr-k8s-otel-collector", "nrK8sChartVersion", OtelDemoNamespace},
+		"otel-demo": {"otel-demo", "open-telemetry/opentelemetry-demo", "otelDemoChartVersion", OtelDemoNamespace},
 	}
 )
+
+// Matches a top-level key with a quoted value, capturing both, for example
+// otelDemoChartVersion: "0.42.8".
+var chartVersionPattern = regexp.MustCompile(`(?m)^(\w+): "([^"]*)"$`)
+
+// chartVersion reads a chart version from k8s/chart-versions.yaml, which
+// update-k8s.sh keeps up to date and the scripts also read.
+func chartVersion(key string) (string, error) {
+	data, err := os.ReadFile(Paths["chart-versions"])
+	if err != nil {
+		return "", err
+	}
+	for _, m := range chartVersionPattern.FindAllStringSubmatch(string(data), -1) {
+		if m[1] == key && m[2] != "" {
+			return m[2], nil
+		}
+	}
+	return "", fmt.Errorf("%s has no %s", Paths["chart-versions"], key)
+}
 
 type Config struct {
 	LicenseKey, ApiKey, AccountId, Region, Target, Action                              string

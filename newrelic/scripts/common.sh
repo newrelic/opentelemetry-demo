@@ -4,13 +4,22 @@ set -euo pipefail
 # General variables
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
 SRC_DIR=${SRC_DIR:-"$SCRIPT_DIR/../../src"} #.env.override
-COMMON_SCRIPT_PATH="$SCRIPT_DIR/common.sh"
 TS=$(date +"%Y%m%d_%H%M%S")
 TS_FULL=$(date +"%Y-%m-%d %H:%M:%S")
 
 # Kubernetes variables
-OTEL_DEMO_CHART_VERSION="0.42.8"
-NR_K8S_CHART_VERSION="0.16.0"
+# Chart versions live in k8s/chart-versions.yaml, which the CLI also reads.
+CHART_VERSIONS_PATH=${CHART_VERSIONS_PATH:-"$SCRIPT_DIR/../k8s/chart-versions.yaml"}
+# Regex: prints the quoted value of the given top-level key.
+read_chart_version() {
+  sed -n "s/^$1: \"\(.*\)\"$/\1/p" "$CHART_VERSIONS_PATH"
+}
+OTEL_DEMO_CHART_VERSION=$(read_chart_version otelDemoChartVersion)
+NR_K8S_CHART_VERSION=$(read_chart_version nrK8sChartVersion)
+if [[ -z "$OTEL_DEMO_CHART_VERSION" || -z "$NR_K8S_CHART_VERSION" ]]; then
+  echo "Error: $CHART_VERSIONS_PATH must set otelDemoChartVersion and nrK8sChartVersion."
+  exit 1
+fi
 OTEL_DEMO_RELEASE_NAME=otel-demo
 NR_K8S_RELEASE_NAME=nr-k8s-otel-collector
 OTEL_DEMO_NAMESPACE=opentelemetry-demo
@@ -23,8 +32,6 @@ OTEL_DEMO_VALUES_PATH=${OTEL_DEMO_VALUES_PATH:-"$SCRIPT_DIR/../k8s/helm/opentele
 OTEL_DEMO_RENDER_PATH=${OTEL_DEMO_RENDER_PATH:-"$SCRIPT_DIR/../k8s/rendered/opentelemetry-demo.yaml"}
 NR_K8S_VALUES_PATH=${NR_K8S_VALUES_PATH:-"$SCRIPT_DIR/../k8s/helm/nr-k8s-otel-collector.yaml"}
 NR_K8S_RENDER_PATH=${NR_K8S_RENDER_PATH:-"$SCRIPT_DIR/../k8s/rendered/nr-k8s-otel-collector.yaml"}
-CONFIG_GO_PATH=${CONFIG_GO_PATH:-"$SCRIPT_DIR/../cli/config.go"}
-CHART_VERSIONS_PATH=${CHART_VERSIONS_PATH:-"$SCRIPT_DIR/../k8s/chart-versions.yaml"}
 
 # Docker variables
 # Upstream v3.0.0 split the old monolithic docker-compose.yml into these layered
