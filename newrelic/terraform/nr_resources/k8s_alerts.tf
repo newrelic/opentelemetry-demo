@@ -27,7 +27,7 @@ resource "newrelic_nrql_alert_condition" "k8s_pod_not_ready" {
   type                         = "static"
   name                         = "Pod Not Ready"
   enabled                      = true
-  violation_time_limit_seconds = 259200
+  violation_time_limit_seconds = var.alert_defaults.violation_time_limit_seconds
 
   nrql {
     query           = "SELECT if(latest(condition) = 'false', 1, 0) FROM Metric WHERE metricName = 'kube_pod_status_ready' AND kube_pod_status_ready['latest'] = 1.0 AND k8s.namespace.name = 'opentelemetry-demo' FACET k8s.pod.name, k8s.namespace.name, k8s.cluster.name"
@@ -37,17 +37,17 @@ resource "newrelic_nrql_alert_condition" "k8s_pod_not_ready" {
   critical {
     operator              = "above"
     threshold             = 0
-    threshold_duration    = local.threshold_duration
+    threshold_duration    = var.alert_defaults.threshold_duration
     threshold_occurrences = "all"
   }
   fill_option = "last_value"
 
-  expiration_duration            = 300
+  expiration_duration            = var.alert_defaults.expiration_duration
   close_violations_on_expiration = true
 
-  aggregation_window = local.aggregation_window
+  aggregation_window = var.alert_defaults.aggregation_window
   aggregation_method = "event_flow"
-  aggregation_delay  = local.aggregation_delay
+  aggregation_delay  = var.alert_defaults.aggregation_delay
   title_template     = "[{{conditionName}}] {{priority}}"
 }
 
@@ -58,7 +58,7 @@ resource "newrelic_nrql_alert_condition" "k8s_deployment_replicas_unavailable" {
   type                         = "static"
   name                         = "Deployment Replicas Unavailable"
   enabled                      = true
-  violation_time_limit_seconds = 259200
+  violation_time_limit_seconds = var.alert_defaults.violation_time_limit_seconds
 
   nrql {
     query           = "SELECT latest(kube_deployment_status_replicas_unavailable) FROM Metric WHERE metricName = 'kube_deployment_status_replicas_unavailable' AND k8s.namespace.name = 'opentelemetry-demo' FACET k8s.deployment.name, k8s.namespace.name, k8s.cluster.name"
@@ -68,17 +68,17 @@ resource "newrelic_nrql_alert_condition" "k8s_deployment_replicas_unavailable" {
   critical {
     operator              = "above"
     threshold             = 0
-    threshold_duration    = local.threshold_duration
+    threshold_duration    = var.alert_defaults.threshold_duration
     threshold_occurrences = "all"
   }
   fill_option = "last_value"
 
-  expiration_duration            = 300
+  expiration_duration            = var.alert_defaults.expiration_duration
   close_violations_on_expiration = true
 
-  aggregation_window = local.aggregation_window
+  aggregation_window = var.alert_defaults.aggregation_window
   aggregation_method = "event_flow"
-  aggregation_delay  = local.aggregation_delay
+  aggregation_delay  = var.alert_defaults.aggregation_delay
   title_template     = "[{{conditionName}}] {{priority}}"
 }
 
@@ -99,24 +99,24 @@ resource "newrelic_nrql_alert_condition" "k8s_container_oom_killed" {
   violation_time_limit_seconds = 3600
 
   nrql {
-    query           = "SELECT if((latest(timestamp)/1000 - latest(kube_pod_container_status_last_terminated_timestamp)) < ${local.threshold_duration * 2}, 1, 0) FROM Metric WHERE (metricName = 'kube_pod_container_status_last_terminated_timestamp' OR (metricName = 'kube_pod_container_status_last_terminated_reason' AND reason = 'OOMKilled' AND kube_pod_container_status_last_terminated_reason['latest'] = 1.0)) AND k8s.namespace.name = 'opentelemetry-demo' FACET k8s.pod.name, k8s.container.name, k8s.namespace.name, k8s.cluster.name"
+    query           = "SELECT if((latest(timestamp)/1000 - latest(kube_pod_container_status_last_terminated_timestamp)) < ${var.alert_defaults.threshold_duration * 2}, 1, 0) FROM Metric WHERE (metricName = 'kube_pod_container_status_last_terminated_timestamp' OR (metricName = 'kube_pod_container_status_last_terminated_reason' AND reason = 'OOMKilled' AND kube_pod_container_status_last_terminated_reason['latest'] = 1.0)) AND k8s.namespace.name = 'opentelemetry-demo' FACET k8s.pod.name, k8s.container.name, k8s.namespace.name, k8s.cluster.name"
     data_account_id = var.newrelic_account_id
   }
 
   critical {
     operator              = "above"
     threshold             = 0
-    threshold_duration    = local.threshold_duration
-    threshold_occurrences = "at_least_once"
+    threshold_duration    = var.alert_defaults.threshold_duration
+    threshold_occurrences = var.alert_defaults.threshold_occurrences
   }
   fill_option = "none"
 
-  expiration_duration            = 300
+  expiration_duration            = var.alert_defaults.expiration_duration
   close_violations_on_expiration = true
 
-  aggregation_window = local.aggregation_window
+  aggregation_window = var.alert_defaults.aggregation_window
   aggregation_method = "event_flow"
-  aggregation_delay  = local.aggregation_delay
+  aggregation_delay  = var.alert_defaults.aggregation_delay
   title_template     = "[{{conditionName}}] {{priority}}"
 }
 
@@ -129,7 +129,7 @@ resource "newrelic_nrql_alert_condition" "k8s_readiness_probe_failing" {
   type                         = "static"
   name                         = "Readiness Probe Failing"
   enabled                      = true
-  violation_time_limit_seconds = 259200
+  violation_time_limit_seconds = var.alert_defaults.violation_time_limit_seconds
 
   nrql {
     query           = "SELECT latest(kube_pod_container_status_ready) FROM Metric WHERE metricName = 'kube_pod_container_status_ready' AND k8s.namespace.name = 'opentelemetry-demo' FACET k8s.pod.name, k8s.container.name, k8s.namespace.name, k8s.cluster.name"
@@ -139,17 +139,17 @@ resource "newrelic_nrql_alert_condition" "k8s_readiness_probe_failing" {
   critical {
     operator              = "below"
     threshold             = 1
-    threshold_duration    = local.threshold_duration
+    threshold_duration    = var.alert_defaults.threshold_duration
     threshold_occurrences = "all"
   }
   fill_option = "last_value"
 
-  expiration_duration            = 300
+  expiration_duration            = var.alert_defaults.expiration_duration
   close_violations_on_expiration = true
 
-  aggregation_window = local.aggregation_window
+  aggregation_window = var.alert_defaults.aggregation_window
   aggregation_method = "event_flow"
-  aggregation_delay  = local.aggregation_delay
+  aggregation_delay  = var.alert_defaults.aggregation_delay
   title_template     = "[{{conditionName}}] {{priority}}"
 }
 
@@ -163,7 +163,7 @@ resource "newrelic_nrql_alert_condition" "k8s_node_cpu_high" {
   type                         = "static"
   name                         = "Node CPU High"
   enabled                      = true
-  violation_time_limit_seconds = 259200
+  violation_time_limit_seconds = var.alert_defaults.violation_time_limit_seconds
 
   nrql {
     query           = "SELECT 100 - 100 * filter(average(system.cpu.utilization), WHERE state = 'idle') FROM Metric WHERE metricName = 'system.cpu.utilization' AND k8s.cluster.name IS NOT NULL FACET entity.guid, host.name, k8s.cluster.name"
@@ -173,13 +173,13 @@ resource "newrelic_nrql_alert_condition" "k8s_node_cpu_high" {
   critical {
     operator              = "above"
     threshold             = var.node_cpu_threshold
-    threshold_duration    = local.threshold_duration
+    threshold_duration    = var.alert_defaults.threshold_duration
     threshold_occurrences = "all"
   }
   fill_option        = "last_value"
-  aggregation_window = local.aggregation_window
+  aggregation_window = var.alert_defaults.aggregation_window
   aggregation_method = "event_flow"
-  aggregation_delay  = local.aggregation_delay
+  aggregation_delay  = var.alert_defaults.aggregation_delay
   title_template     = "[{{conditionName}}] {{priority}}"
 }
 
