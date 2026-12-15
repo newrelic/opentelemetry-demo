@@ -68,10 +68,8 @@ fi
 echo "starting merge from $DISPLAY_MERGE_BASE"
 git checkout main
 
-# This repo only allows squash merges, so git ancestry can't tell us whether
-# $SYNC_TAG was already synced (squash drops the merge commit's second
-# parent). Compare against the tracked marker file instead - its content
-# survives squashing even though the commit graph doesn't.
+# Compare against the tracked marker file to tell whether $SYNC_TAG was
+# already synced.
 LAST_SYNCED_TAG=""
 if [ -f "$UPSTREAM_SYNC_TAG_PATH" ]; then
   LAST_SYNCED_TAG=$(cat "$UPSTREAM_SYNC_TAG_PATH")
@@ -87,24 +85,15 @@ git checkout -b chore/sync-upstream_$TS
 
 echo "merging changes from $DISPLAY_MERGE_BASE into local main branch"
 MERGE_MSG="chore: sync with $DISPLAY_MERGE_BASE on $TS_FULL"
-# Git can pick a later upstream commit as the merge base, such as a release
-# commit after the synced tag. If main restored src/ to the tag since then, main
-# looks like it reverted that commit and git reports false conflicts. Use the
-# marker tag as the merge base when it exists locally.
 if [ -n "$LAST_SYNCED_TAG" ]; then
   git fetch $UPSTREAM_REMOTE tag "$LAST_SYNCED_TAG" --no-tags -q || echo "could not fetch tag $LAST_SYNCED_TAG from $UPSTREAM_REMOTE"
-fi
-if [ -n "$LAST_SYNCED_TAG" ] && git rev-parse -q --verify "refs/tags/$LAST_SYNCED_TAG^{commit}" > /dev/null; then
-  echo "using last synced tag $LAST_SYNCED_TAG as the merge base"
-  if ! MERGE_TREE=$(git merge-tree --write-tree --name-only --merge-base "refs/tags/$LAST_SYNCED_TAG" HEAD "$MERGE_BASE"); then
-    echo "conflicted files:"
-    sed -n '2,/^$/p' <<< "$MERGE_TREE"
-    echo "merge failed due to conflicts, run 'git merge $MERGE_BASE' on a branch from main to resolve them by hand"
-    exit 1
+  TAG_COMMIT=$(git rev-parse -q --verify "refs/tags/$LAST_SYNCED_TAG^{commit}" || true)
+  ACTUAL_BASE=$(git merge-base HEAD "$MERGE_BASE" || true)
+  if [ -n "$TAG_COMMIT" ] && [ "$ACTUAL_BASE" != "$TAG_COMMIT" ]; then
+    echo "warning: git will merge from $ACTUAL_BASE, not $LAST_SYNCED_TAG; expect false conflicts"
   fi
-  MERGE_COMMIT=$(git commit-tree "$(head -n 1 <<< "$MERGE_TREE")" -p HEAD -p "$MERGE_BASE" -m "$MERGE_MSG")
-  git merge --ff-only "$MERGE_COMMIT"
-elif ! git merge "$MERGE_BASE" -m "$MERGE_MSG"; then
+fi
+if ! git merge "$MERGE_BASE" -m "$MERGE_MSG"; then
   echo "merge failed, possibly due to conflicts"
   exit 1
 fi
@@ -127,7 +116,7 @@ git push -u origin chore/sync-upstream_$TS
 
 gh pr create --head $REPO_OWNER:chore/sync-upstream_$TS \
   --title "chore: sync with $DISPLAY_MERGE_BASE on $TS_FULL" \
-  --body "This PR was generated on $TS_FULL by merge-upstream.sh to sync the $TARGET_REPO main branch with $DISPLAY_MERGE_BASE." \
+  --body "This PR was generated on $TS_FULL by merge-upstream.sh to sync the $TARGET_REPO main branch with $DISPLAY_MERGE_BASE. Merge this PR with \"Create a merge commit\", never squash, so git keeps the upstream tag as a parent of main." \
   --base main \
   --repo $TARGET_REPO
 

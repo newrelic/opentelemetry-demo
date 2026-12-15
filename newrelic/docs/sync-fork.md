@@ -80,7 +80,15 @@ Where `${version}` is the version/tag of the official OpenTelemetry Demo you wan
 
 If there are conflicts, Git will notify you.
 You will need to resolve these conflicts manually, stage the resolved files (`git add .`), and complete the merge with a commit (`git commit`).
-When `merge-upstream.sh` uses the last synced tag as the merge base and finds conflicts, it lists the conflicted files and stops before applying any merge, leaving you on the `chore/sync-upstream_<timestamp>` branch. Run the `git merge` it prints there to get the conflict markers.
+
+Merge sync PRs with "Create a merge commit", never squash. A squash drops the upstream tag from `main`'s history, so the next `git merge` picks an older merge base and reports false conflicts. `merge-upstream.sh` prints a warning when the merge base isn't the last synced tag.
+
+If a sync was squashed, `main` already has the right content and only lacks the link to the tag. Add the tag back as a parent without changing any files, and merge that PR with a merge commit (or fast-forward it):
+
+```bash
+git checkout -b fix/record-sync-${version} main
+git merge -s ours --no-edit refs/tags/${version}
+```
 
 Upstream's `Changelog` workflow needs upstream changelog entries that fork PRs don't have. Once a sync adds `.github/workflows/changelog.yml` to `main`, disable it with `gh workflow disable Changelog` and keep it disabled after later syncs.
 
