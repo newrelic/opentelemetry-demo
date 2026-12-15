@@ -13,17 +13,53 @@ import (
 const moduleAccount = "nr_account"
 
 type terraform struct {
-	s   *session
-	dir string
-	env []string
+	s        *session
+	dir      string
+	env      []string
+	varFiles []string
 }
 
-func (s *session) terraform(module string, vars map[string]string) *terraform {
+// terraform returns the module's runner. vars are set as TF_VAR_ environment
+// variables, which Terraform gives the lowest precedence, below terraform.tfvars,
+// *.auto.tfvars and the var files. Terraform reads every other TF_VAR_
+// variable of the environment as it is.
+func (s *session) terraform(module string, vars map[string]string) (*terraform, error) {
 	env := map[string]string{}
 	for k, v := range vars {
 		env["TF_VAR_"+k] = v
 	}
-	return &terraform{s: s, dir: s.repo.Path("terraform", module), env: overrideEnv(env)}
+	files, err := s.varFiles()
+	if err != nil {
+		return nil, err
+	}
+	return &terraform{s: s, dir: s.repo.Path("terraform", module), env: overrideEnv(env), varFiles: files}, nil
+}
+
+// varFiles returns the --var-file paths as absolute paths, as Terraform
+// resolves relative ones in the module's directory.
+func (s *session) varFiles() ([]string, error) {
+	paths, _ := s.cmd.Flags().GetStringArray("var-file")
+	files := make([]string, 0, len(paths))
+	for _, p := range paths {
+		abs, err := filepath.Abs(p)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := os.Stat(abs); err != nil {
+			return nil, fmt.Errorf("--var-file: %w", err)
+		}
+		files = append(files, abs)
+	}
+	return files, nil
+}
+
+// varArgs are the arguments that give a Terraform command the var files.
+func (t *terraform) varArgs() []string {
+	args := make([]string, len(t.varFiles))
+	for i, f := range t.varFiles {
+		args[i] = "-var-file=" + f
+	}
+	return args
 }
 
 func (t *terraform) args(args ...string) []string {
@@ -67,7 +103,7 @@ func (t *terraform) change(destroy bool, extra ...string) error {
 		command = "destroy"
 	}
 	if t.s.verbose {
-		args := append(t.args(command), extra...)
+		args := append(append(t.args(command), t.varArgs()...), extra...)
 		if t.s.autoApprove {
 			args = append(args, "-auto-approve", "-input=false")
 		}
@@ -80,7 +116,7 @@ func (t *terraform) change(destroy bool, extra ...string) error {
 	}
 	defer os.RemoveAll(tmp)
 	planFile := filepath.Join(tmp, "tfplan")
-	planArgs := t.args("plan", "-input=false", "-out="+planFile)
+	planArgs := append(t.args("plan", "-input=false", "-out="+planFile), t.varArgs()...)
 	if destroy {
 		planArgs = append(planArgs, "-destroy")
 	}
@@ -228,48 +264,25 @@ func summarizePlan(data []byte) (planSummary, error) {
 	return p, nil
 }
 
-// addOptional adds a Terraform variable only when its setting has a value,
-// leaving the module's default in place otherwise.
-func addOptional(s *session, vars map[string]string, name string, st setting) {
-	if v := s.get(st); v != "" {
-		s.remember(st.Env, v)
-		vars[name] = v
-	}
-}
-
+// accountVars returns the variables the CLI sets for the module, which are
+// only those it also uses elsewhere: the region and User API key, when they
+// are set. Every other variable is left to Terraform.
 func accountVars(s *session) (map[string]string, error) {
-	region, err := s.region()
-	if err != nil {
-		return nil, err
-	}
-	vars := map[string]string{"newrelic_region": region}
-	for _, v := range []struct {
-		name string
-		st   setting
-	}{
-		{"newrelic_api_key", apiKeySetting},
-		{"newrelic_parent_account_id", parentAccountIDSetting},
-		{"subaccount_name", subaccountNameSetting},
-		{"admin_group_name", adminGroupNameSetting},
-	} {
-		if vars[v.name], err = s.require(v.st); err != nil {
+	vars := map[string]string{}
+	if v, _ := s.lookup(regionSetting); v != "" {
+		region, err := s.region()
+		if err != nil {
 			return nil, err
 		}
+		vars["newrelic_region"] = region
 	}
-	email, err := s.optional(readonlyEmailSetting)
-	if err != nil {
-		return nil, err
-	}
-	if email != "" {
-		vars["readonly_user_email"] = email
-		if vars["readonly_user_name"], err = s.require(readonlyNameSetting); err != nil {
-			return nil, err
+	if key, source := s.lookup(apiKeySetting); key != "" {
+		if err := validateUserAPIKey(key); err != nil {
+			return nil, fmt.Errorf("invalid %s: %w", source, err)
 		}
+		s.remember(apiKeySetting.Env, key)
+		vars["newrelic_api_key"] = key
 	}
-	addOptional(s, vars, "admin_role_name", adminRoleNameSetting)
-	addOptional(s, vars, "admin_authentication_domain_name", adminAuthDomainSetting)
-	addOptional(s, vars, "readonly_role_name", readonlyRoleNameSetting)
-	addOptional(s, vars, "readonly_authentication_domain_name", readonlyAuthDomainSetting)
 	return vars, nil
 }
 
@@ -284,7 +297,10 @@ func installAccount(s *session) error {
 	if err != nil {
 		return err
 	}
-	tf := s.terraform(moduleAccount, vars)
+	tf, err := s.terraform(moduleAccount, vars)
+	if err != nil {
+		return err
+	}
 	if err := tf.init(); err != nil {
 		return err
 	}
@@ -325,18 +341,21 @@ func uninstallAccount(s *session) error {
 	if err := checkTools("terraform", "curl", "jq"); err != nil {
 		return err
 	}
-	if !s.terraform(moduleAccount, nil).hasState() {
+	vars, err := accountVars(s)
+	if err != nil {
+		return err
+	}
+	tf, err := s.terraform(moduleAccount, vars)
+	if err != nil {
+		return err
+	}
+	if !tf.hasState() {
 		fmt.Println("No Terraform state found for the sub-account, nothing to uninstall.")
 		return nil
 	}
 	if err := s.confirmTerraform(); err != nil {
 		return err
 	}
-	vars, err := accountVars(s)
-	if err != nil {
-		return err
-	}
-	tf := s.terraform(moduleAccount, vars)
 	if err := tf.init(); err != nil {
 		return err
 	}
@@ -353,6 +372,5 @@ func uninstallAccount(s *session) error {
 	if s.saved[licenseKeySetting.Env] == licenseKey {
 		s.forget(licenseKeySetting.Env)
 	}
-	s.forget(subaccountNameSetting.Env, adminGroupNameSetting.Env, readonlyEmailSetting.Env, readonlyNameSetting.Env)
 	return nil
 }

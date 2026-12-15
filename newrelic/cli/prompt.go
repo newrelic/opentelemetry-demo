@@ -108,17 +108,6 @@ func promptString(label string, validate func(string) error, secret bool) (strin
 	}
 }
 
-// promptOptional asks for a value that can be left empty.
-func promptOptional(label string) (string, error) {
-	fmt.Printf("%s (press Enter to skip): ", label)
-	val, err := readLine()
-	if errors.Is(err, io.EOF) {
-		fmt.Println()
-		return "", errors.New("no input provided")
-	}
-	return val, err
-}
-
 func promptBool(label string, def bool) (bool, error) {
 	choices := "[y/n, default: n]"
 	if def {

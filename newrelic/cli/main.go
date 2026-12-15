@@ -25,25 +25,27 @@ type action struct {
 
 var (
 	deployFlags  = []setting{licenseKeySetting}
-	accountFlags = []setting{apiKeySetting, parentAccountIDSetting, subaccountNameSetting, adminGroupNameSetting,
-		adminRoleNameSetting, adminAuthDomainSetting, readonlyEmailSetting, readonlyNameSetting,
-		readonlyRoleNameSetting, readonlyAuthDomainSetting}
+	accountFlags = []setting{apiKeySetting}
 )
 
 func openShiftFlag(cmd *cobra.Command) {
 	cmd.Flags().Bool("openshift", false, "install for OpenShift; auto-detected when not set [$IS_OPENSHIFT_CLUSTER]")
 }
 
+func varFileFlag(cmd *cobra.Command) {
+	cmd.Flags().StringArray("var-file", nil, "Terraform variables file, applied after terraform.tfvars and *.auto.tfvars; repeat the flag for several")
+}
+
 var actions = []action{
 	{name: "install", short: "Install or update the demo, or create a New Relic sub-account for it", targets: []target{
 		{name: "k8s", short: "Deploy the demo to Kubernetes with Helm, or update an existing deployment", run: installK8s, flags: deployFlags, extra: openShiftFlag},
 		{name: "docker", short: "Deploy the demo with Docker Compose, or update an existing deployment", run: installDocker, flags: deployFlags},
-		{name: "account", short: "Create a New Relic sub-account and license key with Terraform, or update an existing one", run: installAccount, flags: accountFlags},
+		{name: "account", short: "Create a New Relic sub-account and license key with Terraform, or update an existing one", run: installAccount, flags: accountFlags, extra: varFileFlag},
 	}},
 	{name: "uninstall", short: "Remove the demo, or delete its New Relic sub-account", targets: []target{
 		{name: "k8s", short: "Remove the demo from Kubernetes", run: uninstallK8s},
 		{name: "docker", short: "Stop and remove the Docker Compose deployment and its volumes", run: uninstallDocker},
-		{name: "account", short: "Delete the sub-account created with install account", run: uninstallAccount, flags: accountFlags},
+		{name: "account", short: "Delete the sub-account created with install account", run: uninstallAccount, flags: accountFlags, extra: varFileFlag},
 	}},
 }
 

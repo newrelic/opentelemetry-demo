@@ -80,10 +80,9 @@ to see all of it. Add `--dry-run` to print the commands without running them.
 
 `install account` creates a sub-account with the Terraform module in
 [`terraform/nr_account`](../terraform/nr_account), grants an existing group
-admin access to it, and creates a license key for it. It needs a User API key
-and the ID of the parent account to create the sub-account in. The sub-account's
-ID and license key are saved, so a following `install k8s` or `install docker`
-deploys to it without prompting.
+admin access to it, and creates a license key for it. The sub-account's ID and
+license key are saved, so a following `install k8s` or `install docker` deploys
+to it without prompting.
 
 Terraform plans each change first. The CLI shows a summary of the plan and asks
 for approval before applying it, or you can add `--verbose` to see Terraform's
@@ -93,10 +92,27 @@ asking. `uninstall account` plans and asks in the same way, and does nothing
 when there is no Terraform state for the sub-account. Deleting the sub-account
 also deletes everything in it.
 
-The Terraform variables that have a flag, such as `--subaccount-name` or
-`--admin-role-name`, are read from the environment variable of the same name as
-the Terraform variable, such as `TF_VAR_subaccount_name`. Any other `TF_VAR_*`
-variable is passed to Terraform as it is.
+The CLI doesn't have a flag for each Terraform variable. Set them in the
+standard Terraform ways, which are applied in this order, the last one winning:
+
+1. `TF_VAR_<name>` environment variables, for example `TF_VAR_subaccount_name`
+2. `terraform.tfvars` and `terraform.tfvars.json` in the module's directory
+3. `*.auto.tfvars` and `*.auto.tfvars.json` in the module's directory, in
+   alphabetical order
+4. files passed with `--var-file`, in the order given
+
+`.gitignore` already ignores the `.tfvars` files in `terraform/`, so they can
+hold values you don't want to commit. `--var-file` takes a path relative to the
+directory you run the CLI from, and can be repeated.
+
+`--api-key` and `--region`, when set, are passed to Terraform as
+`TF_VAR_newrelic_api_key` and `TF_VAR_newrelic_region`, replacing any value of
+those environment variables. The `.tfvars` files and `--var-file` still
+override them. The module's required variables are in
+[`variables.tf`](../terraform/nr_account/variables.tf): `newrelic_api_key`,
+`newrelic_parent_account_id`, `subaccount_name` and `admin_group_name`. The CLI
+doesn't prompt for them, so Terraform fails and names the one that's missing.
+`uninstall account` needs the same values as `install account`.
 
 ### Examples
 
@@ -115,9 +131,13 @@ Deploy with Docker Compose to the EU region:
 Create a sub-account without prompts, then deploy to it:
 
 ```bash
+cat > account.tfvars <<'EOF'
+newrelic_parent_account_id = 1234567
+subaccount_name            = "OTel Demo"
+admin_group_name           = "Admins"
+EOF
 ./nr-otel-cli install account --auto-approve-terraform \
-  --api-key "$NEW_RELIC_API_KEY" --parent-account-id 1234567 \
-  --subaccount-name "OTel Demo" --admin-group-name "Admins"
+  --api-key "$NEW_RELIC_API_KEY" --var-file account.tfvars
 ./nr-otel-cli install k8s
 ```
 
@@ -172,16 +192,10 @@ the sub-account too.
 
 | Flag | Environment variable | Required | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `--api-key` | `NEW_RELIC_API_KEY` | Yes | | User API key, starting with `NRAK-` |
-| `--parent-account-id` | `NEW_RELIC_PARENT_ACCOUNT_ID` | Yes | | Account to create the sub-account in |
-| `--subaccount-name` | `TF_VAR_subaccount_name` | Yes | | Name of the sub-account to create |
-| `--admin-group-name` | `TF_VAR_admin_group_name` | Yes | | Existing group to grant admin access to the sub-account |
-| `--admin-role-name` | `TF_VAR_admin_role_name` | No | `all_product_admin` | Role granted to the admin group; it must be able to create license keys |
-| `--admin-auth-domain` | `TF_VAR_admin_authentication_domain_name` | No | `Default` | Authentication domain of the admin group |
-| `--readonly-user-email` | `TF_VAR_readonly_user_email` | No | no user is created | Email of a read-only user to create; in a terminal the CLI asks for it, and Enter skips it |
-| `--readonly-user-name` | `TF_VAR_readonly_user_name` | Only with `--readonly-user-email` | | Display name of the read-only user |
-| `--readonly-role-name` | `TF_VAR_readonly_role_name` | No | `read_only` | Role granted to the read-only group |
-| `--readonly-auth-domain` | `TF_VAR_readonly_authentication_domain_name` | No | `Default` | Authentication domain of the read-only user |
+| `--api-key` | `NEW_RELIC_API_KEY` | No | | User API key, starting with `NRAK-`; passed to Terraform as `newrelic_api_key` |
+| `--var-file` | | No | | Terraform variables file, applied after `terraform.tfvars` and `*.auto.tfvars`; can be repeated |
 
-The defaults of the optional flags are those of the variables in
-[`terraform/nr_account`](../terraform/nr_account/variables.tf).
+Every other variable of the module is set with Terraform's own configuration,
+as described above. The module's required variables have no default, and the
+others use the default in
+[`variables.tf`](../terraform/nr_account/variables.tf).

@@ -29,27 +29,9 @@ var (
 	licenseKeySetting = setting{Env: "NEW_RELIC_LICENSE_KEY", Flag: "license-key", Usage: "New Relic license key (ends in NRAL)",
 		Prompt: "New Relic license key (ends in NRAL)", Secret: true, Validate: validateLicenseKey}
 	apiKeySetting = setting{Env: "NEW_RELIC_API_KEY", Flag: "api-key", Usage: "New Relic User API key (starts with NRAK-)",
-		Prompt: "New Relic User API key (starts with NRAK-)", Secret: true, Validate: validateUserAPIKey}
+		Secret: true, Validate: validateUserAPIKey}
 	accountIDSetting = setting{Env: "NEW_RELIC_ACCOUNT_ID", Flag: "account-id", Usage: "New Relic account ID the demo reports to",
-		Prompt: "New Relic account ID the demo reports to", Validate: validateAccountID}
-	parentAccountIDSetting = setting{Env: "NEW_RELIC_PARENT_ACCOUNT_ID", Flag: "parent-account-id", Usage: "New Relic parent account to create the sub-account in",
-		Prompt: "Parent account ID to create the sub-account in", Validate: validateAccountID}
-
-	// The Terraform settings use the name of the Terraform variable as their
-	// environment variable, so any variable of the module can also be set
-	// that way, whether or not the CLI has a flag for it.
-	subaccountNameSetting = setting{Env: "TF_VAR_subaccount_name", Flag: "subaccount-name", Usage: "name of the sub-account to create",
-		Prompt: "Name of the sub-account to create", Validate: validateNotEmpty}
-	adminGroupNameSetting = setting{Env: "TF_VAR_admin_group_name", Flag: "admin-group-name", Usage: "existing group to grant admin access to the sub-account",
-		Prompt: "Existing group to grant admin access to the sub-account", Validate: validateNotEmpty}
-	adminRoleNameSetting   = setting{Env: "TF_VAR_admin_role_name", Flag: "admin-role-name", Usage: "role granted to the admin group (Terraform default: all_product_admin)"}
-	adminAuthDomainSetting = setting{Env: "TF_VAR_admin_authentication_domain_name", Flag: "admin-auth-domain", Usage: "authentication domain of the admin group (Terraform default: Default)"}
-	readonlyEmailSetting   = setting{Env: "TF_VAR_readonly_user_email", Flag: "readonly-user-email", Usage: "email of a read-only user to create (optional)",
-		Prompt: "Email of a read-only user to create"}
-	readonlyNameSetting = setting{Env: "TF_VAR_readonly_user_name", Flag: "readonly-user-name", Usage: "display name of the read-only user",
-		Prompt: "Display name of the read-only user", Validate: validateNotEmpty}
-	readonlyRoleNameSetting   = setting{Env: "TF_VAR_readonly_role_name", Flag: "readonly-role-name", Usage: "role granted to the read-only group (Terraform default: read_only)"}
-	readonlyAuthDomainSetting = setting{Env: "TF_VAR_readonly_authentication_domain_name", Flag: "readonly-auth-domain", Usage: "authentication domain for the read-only user (Terraform default: Default)"}
+		Validate: validateAccountID}
 )
 
 const savedConfigFile = ".nr-otel-demo.env"
@@ -144,20 +126,6 @@ func (s *session) require(st setting) (string, error) {
 	}
 	if st.Secret {
 		s.run.AddSecret(val)
-	}
-	s.remember(st.Env, val)
-	return val, nil
-}
-
-// optional returns a setting's value, prompting for it (allowing an empty
-// answer) only if it has a prompt and the session is interactive.
-func (s *session) optional(st setting) (string, error) {
-	val := s.get(st)
-	if val == "" && st.Prompt != "" && s.interactive {
-		var err error
-		if val, err = promptOptional(st.Prompt); err != nil {
-			return "", err
-		}
 	}
 	s.remember(st.Env, val)
 	return val, nil
@@ -280,13 +248,6 @@ var accountIDPattern = regexp.MustCompile(`^[1-9][0-9]*$`)
 func validateAccountID(v string) error {
 	if !accountIDPattern.MatchString(v) {
 		return fmt.Errorf("must be a numeric account ID")
-	}
-	return nil
-}
-
-func validateNotEmpty(v string) error {
-	if strings.TrimSpace(v) == "" {
-		return fmt.Errorf("value is required")
 	}
 	return nil
 }
