@@ -56,7 +56,7 @@ func newSession(cmd *cobra.Command) (*session, error) {
 		return nil, err
 	}
 	dryRun, _ := cmd.Flags().GetBool("dry-run")
-	autoApprove, _ := cmd.Flags().GetBool("auto-approve-terraform")
+	autoApprove, _ := cmd.Flags().GetBool("tf-auto-approve")
 	verbose, _ := cmd.Flags().GetBool("verbose")
 	s := &session{
 		cmd:         cmd,
@@ -175,10 +175,10 @@ func (s *session) save() error {
 	return os.Chmod(s.savedConfigPath(), 0o600)
 }
 
-var errTerraformApproval = errors.New("terraform needs approval before changing anything in New Relic: run in a terminal to review the plan, or pass --auto-approve-terraform")
+var errTerraformApproval = errors.New("terraform needs approval before changing anything in New Relic: run in a terminal to review the plan, or pass --tf-auto-approve")
 
 // confirmTerraform checks that Terraform can ask for approval, or that the
-// user already gave it with --auto-approve-terraform.
+// user already gave it with --tf-auto-approve.
 func (s *session) confirmTerraform() error {
 	if s.autoApprove || s.interactive || s.run.DryRun {
 		return nil

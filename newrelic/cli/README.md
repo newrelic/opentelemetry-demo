@@ -115,7 +115,7 @@ newrelic_parent_account_id = 1234567
 subaccount_name            = "OTel Demo"
 admin_group_name           = "Admins"
 EOF
-./nr-otel-cli install account --auto-approve-terraform \
+./nr-otel-cli install account --tf-auto-approve \
   --api-key "$NEW_RELIC_API_KEY" --var-file account.tfvars
 ./nr-otel-cli install k8s
 ```
@@ -166,7 +166,7 @@ the license key only works in the region of its sub-account.
 
 In a terminal, Terraform prompts for the required variables that no source
 sets, and shows its plan and asks for approval before it applies or destroys
-anything, unless you pass `--auto-approve-terraform`.
+anything, unless you pass `--tf-auto-approve`.
 
 ### Flags
 
@@ -183,7 +183,7 @@ These flags apply to every command.
 | `--region` | `NEW_RELIC_REGION` | No | `US` | `US`, `EU` or `JP` |
 | `--verbose` | | No | off | Show the full output of `helm`, `kubectl`, `docker` and `terraform` |
 | `--dry-run` | | No | off | Print the commands without running them |
-| `--auto-approve-terraform` | | Without a terminal, for `account` | off | Apply Terraform changes without asking |
+| `--tf-auto-approve` | | Without a terminal, for `account` | off | Apply Terraform changes without asking |
 | `--working-dir` | | No | the current directory | The clone's `newrelic/` directory |
 
 #### `install k8s` and `install docker`

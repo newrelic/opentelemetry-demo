@@ -86,7 +86,7 @@ func newRootCmd() *cobra.Command {
 	pf.String("working-dir", "", "the newrelic/ directory of a clone of the repository (default: the current directory)")
 	pf.Bool("dry-run", false, "print the commands that would run without running them")
 	pf.Bool("verbose", false, "show the full output of helm, kubectl, docker and terraform")
-	pf.Bool("auto-approve-terraform", false, "apply Terraform changes without asking for approval; required without a terminal")
+	pf.Bool("tf-auto-approve", false, "apply Terraform changes without asking for approval; required without a terminal")
 	pf.String(regionSetting.Flag, "", fmt.Sprintf("%s [$%s]", regionSetting.Usage, regionSetting.Env))
 
 	for _, a := range actions {

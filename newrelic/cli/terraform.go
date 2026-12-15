@@ -96,7 +96,7 @@ func (t *terraform) output(name string) (string, error) {
 
 // change applies or destroys the module. Terraform shows its plan and asks
 // for approval itself, and for any variable that isn't set, unless the
-// session has no terminal. --auto-approve-terraform skips the approval.
+// session has no terminal. --tf-auto-approve skips the approval.
 func (t *terraform) change(destroy bool, extra ...string) error {
 	command := "apply"
 	if destroy {
