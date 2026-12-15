@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
@@ -46,10 +47,15 @@ func execute(cmd *cobra.Command, run func(*session) error) error {
 	}
 	// Save even after a failure, so values entered at a prompt aren't lost.
 	err = run(s)
-	if saveErr := s.save(); err == nil {
-		err = saveErr
-	}
+	saveConfig(s)
 	return err
+}
+
+// saveConfig only warns on failure, as the command itself has already run.
+func saveConfig(s *session) {
+	if err := s.save(); err != nil {
+		fmt.Fprintf(os.Stderr, "%sWarning: couldn't save the configuration to %s: %v%s\n", colorRed, s.savedConfigPath(), err, colorReset)
+	}
 }
 
 func newRootCmd() *cobra.Command {
@@ -130,17 +136,22 @@ func wizard(root *cobra.Command) error {
 		}
 		t := a.targets[ti]
 		step("Running: %s %s", a.name, t.name)
-		if err := t.run(s); err != nil {
-			fmt.Printf("%sError: %v%s\n", colorRed, err, colorReset)
-		}
-		if err := s.save(); err != nil {
+		err = t.run(s)
+		saveConfig(s)
+		if errors.Is(err, errInterrupted) {
 			return err
+		}
+		if err != nil {
+			fmt.Printf("%sError: %v%s\n", colorRed, err, colorReset)
 		}
 	}
 }
 
 func main() {
 	if err := newRootCmd().Execute(); err != nil {
+		if errors.Is(err, errInterrupted) {
+			os.Exit(130)
+		}
 		fmt.Fprintf(os.Stderr, "%sError: %v%s\n", colorRed, err, colorReset)
 		os.Exit(1)
 	}

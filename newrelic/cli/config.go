@@ -65,11 +65,6 @@ func newSession(cmd *cobra.Command) (*session, error) {
 	}
 	s.run.AddSecret(s.saved[licenseKeySetting.Env])
 	s.run.AddSecret(os.Getenv(licenseKeySetting.Env))
-	if r := s.get(regionSetting); r != "" {
-		if err := validateRegion(r); err != nil {
-			return nil, fmt.Errorf("invalid --%s: %w", regionSetting.Flag, err)
-		}
-	}
 	return s, nil
 }
 
@@ -77,36 +72,43 @@ func (s *session) savedConfigPath() string {
 	return s.repo.Path(savedConfigFile)
 }
 
-// get returns a setting's value without prompting, or "" if unset.
-func (s *session) get(st setting) string {
-	val := ""
-	if f := s.cmd.Flags().Lookup(st.Flag); f != nil && f.Changed {
-		val = f.Value.String()
-	} else if v := os.Getenv(st.Env); v != "" {
-		val = v
-	} else {
-		val = s.saved[st.Env]
+// lookup returns a setting's value without prompting, or "" if unset, and
+// where the value came from. An empty flag counts as unset.
+func (s *session) lookup(st setting) (val, source string) {
+	if f := s.cmd.Flags().Lookup(st.Flag); f != nil && f.Changed && strings.TrimSpace(f.Value.String()) != "" {
+		val, source = f.Value.String(), "--"+st.Flag
+	} else if v := strings.TrimSpace(os.Getenv(st.Env)); v != "" {
+		val, source = v, st.Env
+	} else if v := s.saved[st.Env]; v != "" {
+		val, source = v, st.Env+" in "+savedConfigFile
 	}
 	val = strings.TrimSpace(val)
 	if st.Secret {
 		s.run.AddSecret(val)
 	}
+	return val, source
+}
+
+func (s *session) get(st setting) string {
+	val, _ := s.lookup(st)
 	return val
 }
 
 // require returns a setting's value, prompting for it when running
 // interactively, or failing with a hint about how to provide it.
 func (s *session) require(st setting) (string, error) {
-	val := s.get(st)
+	val, source := s.lookup(st)
 	if val == "" {
 		if !s.interactive {
 			return "", fmt.Errorf("missing --%s (or the %s environment variable)", st.Flag, st.Env)
 		}
-		val = promptString(st.Prompt, st.Validate, st.Secret)
-	}
-	if st.Validate != nil {
+		var err error
+		if val, err = promptString(st.Prompt, st.Validate, st.Secret); err != nil {
+			return "", err
+		}
+	} else if st.Validate != nil {
 		if err := st.Validate(val); err != nil {
-			return "", fmt.Errorf("invalid --%s: %w", st.Flag, err)
+			return "", fmt.Errorf("invalid %s: %w", source, err)
 		}
 	}
 	if st.Secret {
@@ -117,13 +119,14 @@ func (s *session) require(st setting) (string, error) {
 }
 
 func (s *session) region() (string, error) {
-	r := strings.ToUpper(s.get(regionSetting))
+	r, source := s.lookup(regionSetting)
 	if r == "" {
 		r = "US"
 	}
 	if err := validateRegion(r); err != nil {
-		return "", err
+		return "", fmt.Errorf("invalid %s: %w", source, err)
 	}
+	r = strings.ToUpper(r)
 	s.remember(regionSetting.Env, r)
 	return r, nil
 }

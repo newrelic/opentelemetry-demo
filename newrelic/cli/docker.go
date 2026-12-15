@@ -12,11 +12,17 @@ func composeArgs(s *session, args ...string) []string {
 // composeEnv sets the variables the compose files interpolate. Commands that
 // don't start containers still need NEW_RELIC_LICENSE_KEY set, or compose
 // warns about it.
-func composeEnv(licenseKey string) []string {
+func composeEnv(licenseKey, otlpEndpoint string) []string {
 	if licenseKey == "" {
 		licenseKey = "unused"
 	}
-	return overrideEnv(map[string]string{"NEW_RELIC_LICENSE_KEY": licenseKey})
+	return overrideEnv(map[string]string{"NEW_RELIC_LICENSE_KEY": licenseKey, "NEW_RELIC_OTLP_ENDPOINT": otlpEndpoint})
+}
+
+var otlpEndpoints = map[string]string{
+	"US": "https://otlp.nr-data.net:4318",
+	"EU": "https://otlp.eu01.nr-data.net:4318",
+	"JP": "https://otlp.jp.nr-data.net:4318",
 }
 
 func installDocker(s *session) error {
@@ -27,9 +33,13 @@ func installDocker(s *session) error {
 	if err != nil {
 		return err
 	}
+	region, err := s.region()
+	if err != nil {
+		return err
+	}
 	step("Starting the OpenTelemetry Demo with Docker Compose. Pulling the images can take a few minutes.")
 	args := composeArgs(s, "up", "--pull", "always", "--force-recreate", "--remove-orphans", "--detach")
-	if err := s.run.Run("docker", args, composeEnv(licenseKey)); err != nil {
+	if err := s.run.Run("docker", args, composeEnv(licenseKey, otlpEndpoints[region])); err != nil {
 		return err
 	}
 	step("Done. It can take 2-5 minutes for workloads to start running with data arriving in New Relic.")
@@ -39,8 +49,8 @@ func installDocker(s *session) error {
 
 func uninstallDocker(s *session) error {
 	c := &cleanup{}
-	if c.check("remove the Docker Compose deployment", checkTools("docker")) {
-		c.check("remove the Docker Compose deployment", s.run.Run("docker", composeArgs(s, "down", "-v"), composeEnv("")))
+	if c.check("check for docker", checkTools("docker")) {
+		c.check("stop and remove the Docker Compose deployment", s.run.Run("docker", composeArgs(s, "down", "-v"), composeEnv("", "")))
 	}
 	return c.err()
 }

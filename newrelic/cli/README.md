@@ -101,6 +101,9 @@ in order:
 When a required value is still missing, the CLI prompts for it in a terminal,
 and fails otherwise.
 
+For Docker, the region selects the endpoint the collector sends data to, which
+the CLI passes to Docker Compose as `NEW_RELIC_OTLP_ENDPOINT`.
+
 After each command, the CLI saves the values it used to
 `newrelic/.nr-otel-demo.env` (gitignored, readable only by you), so later
 commands don't need them again.

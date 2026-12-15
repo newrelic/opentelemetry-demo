@@ -303,7 +303,7 @@ processors:
 exporters:
   debug: {}
   otlp_http/newrelic:
-    endpoint: https://otlp.nr-data.net:4318
+    endpoint: ${env:NEW_RELIC_OTLP_ENDPOINT:-https://otlp.nr-data.net:4318}
     headers:
       api-key: ${env:NEW_RELIC_LICENSE_KEY}
 

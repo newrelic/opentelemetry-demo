@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -18,6 +19,9 @@ const (
 	colorBold  = "\033[1m"
 	colorDim   = "\033[2m"
 )
+
+// errInterrupted is returned when Ctrl-C is pressed at a hidden prompt.
+var errInterrupted = errors.New("interrupted")
 
 // A single reader for the whole run: separate bufio.Readers on os.Stdin would
 // each buffer input the others never see.
@@ -55,9 +59,7 @@ func readSecret() (string, error) {
 		case '\r', '\n':
 			return strings.TrimSpace(string(line)), nil
 		case 3: // Ctrl-C
-			term.Restore(fd, state)
-			fmt.Println()
-			os.Exit(130)
+			return "", errInterrupted
 		case 4: // Ctrl-D
 			if len(line) == 0 {
 				return "", io.EOF
@@ -74,7 +76,7 @@ func readSecret() (string, error) {
 
 // promptString asks for a value until it is valid. A secret value isn't
 // shown as it's typed.
-func promptString(label string, validate func(string) error, secret bool) string {
+func promptString(label string, validate func(string) error, secret bool) (string, error) {
 	read := readLine
 	if secret {
 		label += " (input hidden)"
@@ -83,9 +85,14 @@ func promptString(label string, validate func(string) error, secret bool) string
 	for {
 		fmt.Printf("%s: ", label)
 		val, err := read()
+		if errors.Is(err, io.EOF) {
+			if !secret {
+				fmt.Println()
+			}
+			return "", errors.New("no input provided")
+		}
 		if err != nil {
-			fmt.Println()
-			os.Exit(1)
+			return "", err
 		}
 		if val == "" {
 			continue
@@ -96,7 +103,7 @@ func promptString(label string, validate func(string) error, secret bool) string
 				continue
 			}
 		}
-		return val
+		return val, nil
 	}
 }
 
@@ -134,5 +141,5 @@ func maskValue(s string) string {
 	if len(s) <= 8 {
 		return "****"
 	}
-	return s[:6] + "…"
+	return "****" + s[len(s)-4:]
 }

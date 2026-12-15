@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
@@ -88,12 +90,18 @@ func installK8s(s *session) error {
 			return err
 		}
 	}
-	secret, err := s.run.Output("kubectl", []string{"create", "secret", "generic", licenseSecretName,
-		"--from-literal=license-key=" + licenseKey, "-n", k8sNamespace, "--dry-run=client", "-o", "yaml"}, nil, "")
+	// The secret goes through stdin so the key never appears in a command line.
+	secret, err := json.Marshal(map[string]any{
+		"apiVersion": "v1",
+		"kind":       "Secret",
+		"type":       "Opaque",
+		"metadata":   map[string]string{"name": licenseSecretName, "namespace": k8sNamespace},
+		"data":       map[string]string{"license-key": base64.StdEncoding.EncodeToString([]byte(licenseKey))},
+	})
 	if err != nil {
 		return err
 	}
-	if err := s.run.RunInput("kubectl", []string{"apply", "-f", "-"}, nil, []byte(secret)); err != nil {
+	if err := s.run.RunInput("kubectl", []string{"apply", "-f", "-"}, nil, secret); err != nil {
 		return err
 	}
 
