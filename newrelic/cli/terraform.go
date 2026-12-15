@@ -90,9 +90,9 @@ func (t *terraform) init() error {
 	return err
 }
 
-func (t *terraform) apply(extra ...string) error {
-	_, err := t.execute(tfApply, extra...)
-	return err
+// apply returns what Terraform printed, to tell why it failed.
+func (t *terraform) apply(extra ...string) (string, error) {
+	return t.execute(tfApply, extra...)
 }
 
 func (t *terraform) destroy() error {
@@ -104,8 +104,8 @@ func (t *terraform) output(name string) (string, error) {
 	return t.execute(tfOutput, name)
 }
 
-// execute runs a Terraform command, and returns its output for tfOutput, which
-// takes the name of the output as its only extra argument.
+// execute runs a Terraform command, and returns what it printed. tfOutput takes
+// the name of the output as its only extra argument.
 //
 // Terraform shows the plan of tfApply and tfDestroy and asks for approval
 // itself, and for any variable that isn't set, unless the session has no
@@ -126,7 +126,7 @@ func (t *terraform) execute(cmd tfCommand, extra ...string) (string, error) {
 	if !t.s.interactive {
 		args = append(args, "-input=false")
 	}
-	return "", t.s.run.RunAttached("terraform", args, t.env)
+	return t.s.run.RunAttached("terraform", args, t.env)
 }
 
 // setTerraformDefault sets a Terraform variable unless TF_VAR_<name> is set.

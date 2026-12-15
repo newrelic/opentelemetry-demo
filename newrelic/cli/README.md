@@ -107,6 +107,13 @@ in `newrelic/.nr-otel-demo.env`, so a following `install k8s` or
 to create the lincese key), so it may prompt twice for missing required properties
 see [`terraform/nr_account`](../terraform/nr_account) for more info.
 
+New Relic can take 5-10 minutes to apply the admin access grant, and refuses to
+create the license key until then. When that happens, the CLI waits a minute and
+tries again, up to 10 times, without asking for approval again after the first
+attempt. If it still fails, check that the user of the API key is in the admin
+group, and that the group's role can create license keys. Running
+`install account` again is safe.
+
 `uninstall account` deletes the sub-account also deletes everything in it.
 
 ### Examples

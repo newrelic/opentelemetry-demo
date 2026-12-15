@@ -4,9 +4,14 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 )
 
-const moduleAccount = "nr_account"
+const (
+	moduleAccount      = "nr_account"
+	licenseKeyAttempts = 10
+	licenseKeyWait     = 60 * time.Second
+)
 
 // accountVars returns the variables the CLI sets for the module, which are
 // only those it also uses elsewhere: the region and User API key, when they
@@ -62,7 +67,7 @@ func installAccount(s *session) error {
 	// The account has to exist before the grants and the license key that
 	// depend on it can be planned.
 	step("Creating the sub-account")
-	if err := tf.apply("-target=newrelic_account_management.subaccount"); err != nil {
+	if _, err := tf.apply("-target=newrelic_account_management.subaccount"); err != nil {
 		return err
 	}
 	accountID, err := tf.output("account_id")
@@ -71,7 +76,7 @@ func installAccount(s *session) error {
 	}
 
 	step("Granting access and creating the license key")
-	if err := tf.apply(); err != nil {
+	if err := createLicenseKey(s, tf); err != nil {
 		return err
 	}
 	licenseKey, err := tf.output("license_key")
@@ -86,6 +91,32 @@ func installAccount(s *session) error {
 	s.remember(licenseKeySetting.Env, licenseKey)
 	step("Sub-account %s created. Its license key is saved in %s for the next commands.", accountID, s.savedConfigPath())
 	return nil
+}
+
+// createLicenseKey applies the admin access grant and the license key. New
+// Relic takes minutes to apply a grant, and refuses to create the key with
+// FORBIDDEN until then, so that error is retried. The user approved the plan
+// with the first attempt, so the retries don't ask again.
+func createLicenseKey(s *session, tf *terraform) error {
+	var extra []string
+	for attempt := 1; ; attempt++ {
+		printed, err := tf.apply(extra...)
+		if err == nil {
+			return nil
+		}
+		if !strings.Contains(printed, "FORBIDDEN") {
+			return err
+		}
+		if attempt == licenseKeyAttempts {
+			return fmt.Errorf("the license key is still refused after %d attempts: check that the user of the API key is in the admin group, and that the group's role can create license keys: %w", attempt, err)
+		}
+		fmt.Printf("%sNew Relic hasn't applied the admin access grant yet (attempt %d/%d): retrying in %.0fs. This can take 5-10 minutes.%s\n",
+			colorRed, attempt, licenseKeyAttempts, licenseKeyWait.Seconds(), colorReset)
+		time.Sleep(licenseKeyWait)
+		if !s.autoApprove {
+			extra = []string{"-auto-approve"}
+		}
+	}
 }
 
 func uninstallAccount(s *session) error {
