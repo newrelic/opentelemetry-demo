@@ -77,7 +77,23 @@ fixed the cause.
 
 #### `k8s`
 
+`install k8s` deploys the demo to the cluster of your current `kubectl` context,
+after checking that the cluster is reachable. It adds the Helm repositories,
+creates the `opentelemetry-demo` namespace and a secret with the license key,
+and installs two Helm releases: the New Relic Kubernetes OpenTelemetry
+collector and the OpenTelemetry Demo. It uses the chart versions in
+[`k8s/chart-versions.yaml`](../k8s/chart-versions.yaml) and the values in
+[`k8s/helm`](../k8s/helm). The region selects the collector's New Relic
+endpoint. `uninstall k8s` removes both releases and the namespace.
+
 #### `docker`
+
+`install docker` starts the demo with Docker Compose, using
+[`docker/docker-compose.yml`](../docker/docker-compose.yml) and the `.env` and
+`.env.override` files at the top of the repository. It pulls the images
+again on every run and recreates the containers. The license key and the region's OTLP
+endpoint are passed to Compose as environment variables. `uninstall docker`
+stops the containers and removes them, together with their volumes.
 
 #### `account`
 
