@@ -46,7 +46,6 @@ type session struct {
 	run         *Runner
 	saved       map[string]string
 	autoApprove bool
-	verbose     bool
 	interactive bool
 }
 
@@ -64,7 +63,6 @@ func newSession(cmd *cobra.Command) (*session, error) {
 		repo:        repo,
 		run:         &Runner{DryRun: dryRun, Quiet: !verbose},
 		autoApprove: autoApprove,
-		verbose:     verbose,
 		interactive: isInteractive(),
 	}
 	s.saved, err = loadSavedConfig(s.savedConfigPath())

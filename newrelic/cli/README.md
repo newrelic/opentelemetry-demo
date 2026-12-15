@@ -66,53 +66,32 @@ Run `./nr-otel-cli <action> <target> --help` for the flags of each command.
 
 `install` is idempotent, so you can run it again on an existing deployment to
 apply changes, for example after editing the Helm values. Helm only changes
-what differs, and Docker Compose recreates the containers.
+what differs, Docker Compose recreates the containers, and Terraform is
+idempotent by design.
 
 `uninstall` keeps going when a step fails, so it removes as much as it can, then
 lists the steps that failed and exits with an error. Run it again once you've
 fixed the cause.
 
-Every command prints the `helm`, `kubectl` or `docker` commands it runs, with
-secrets masked. Their own output is only shown when they fail; add `--verbose`
-to see all of it. Add `--dry-run` to print the commands without running them.
+### Targets
 
-### New Relic sub-account
+#### `k8s`
+
+#### `docker`
+
+#### `account`
 
 `install account` creates a sub-account with the Terraform module in
 [`terraform/nr_account`](../terraform/nr_account), grants an existing group
-admin access to it, and creates a license key for it. The license key is saved,
-so a following `install k8s` or `install docker` deploys to the sub-account
-without prompting.
+admin access to it, and creates a license key for it. The license key is saved
+in `newrelic/.nr-otel-demo.env`, so a following `install k8s` or
+`install docker` deploys to the sub-account without prompting.
 
-Terraform plans each change first. The CLI shows a summary of the plan and asks
-for approval before applying it, or you can add `--verbose` to see Terraform's
-full plan and approve it there. Without a terminal, the CLI refuses to continue
-unless you pass `--auto-approve-terraform`, which approves the changes without
-asking. `uninstall account` plans and asks in the same way, and does nothing
-when there is no Terraform state for the sub-account. Deleting the sub-account
-also deletes everything in it.
+`install account` runs Terraform twice (once to create the account, and another
+to create the lincese key), so it may prompt twice for missing required properties
+see [`terraform/nr_account`](../terraform/nr_account) for more info.
 
-The CLI doesn't have a flag for each Terraform variable. Set them in the
-standard Terraform ways, which are applied in this order, the last one winning:
-
-1. `TF_VAR_<name>` environment variables, for example `TF_VAR_subaccount_name`
-2. `terraform.tfvars` and `terraform.tfvars.json` in the module's directory
-3. `*.auto.tfvars` and `*.auto.tfvars.json` in the module's directory, in
-   alphabetical order
-4. files passed with `--var-file`, in the order given
-
-`.gitignore` already ignores the `.tfvars` files in `terraform/`, so they can
-hold values you don't want to commit. `--var-file` takes a path relative to the
-directory you run the CLI from, and can be repeated.
-
-`--api-key` and `--region`, when set, are passed to Terraform as
-`TF_VAR_newrelic_api_key` and `TF_VAR_newrelic_region`, replacing any value of
-those environment variables. The `.tfvars` files and `--var-file` still
-override them. The module's required variables are in
-[`variables.tf`](../terraform/nr_account/variables.tf): `newrelic_api_key`,
-`newrelic_parent_account_id`, `subaccount_name` and `admin_group_name`. The CLI
-doesn't prompt for them, so Terraform fails and names the one that's missing.
-`uninstall account` needs the same values as `install account`.
+`uninstall account` deletes the sub-account also deletes everything in it.
 
 ### Examples
 
@@ -147,9 +126,9 @@ Each flag can also be set with the environment variable shown in its `--help`,
 for example `--license-key` with `NEW_RELIC_LICENSE_KEY`. Values are taken from,
 in order:
 
-1. flags
-2. environment variables
-3. the saved configuration in `newrelic/.nr-otel-demo.env`
+1. Command flags
+2. Environment variables
+3. The saved configuration in `newrelic/.nr-otel-demo.env`
 
 When a required value is still missing, the CLI prompts for it in a terminal,
 and fails otherwise.
@@ -157,6 +136,37 @@ and fails otherwise.
 After each command, the CLI saves the values it used to
 `newrelic/.nr-otel-demo.env` (gitignored, readable only by you), so later
 commands don't need them again.
+
+### Terraform
+
+The CLI doesn't have a flag for each Terraform variable. Set them in the
+standard Terraform ways, which are applied in this order, the last one winning:
+
+1. `TF_VAR_<name>` environment variables, for example `TF_VAR_subaccount_name`
+2. `terraform.tfvars` and `terraform.tfvars.json` in the module's directory
+3. `*.auto.tfvars` and `*.auto.tfvars.json` in the module's directory, in
+   alphabetical order
+4. Files passed with `--var-file` as a command flag, in the order given
+
+`.gitignore` already ignores the `.tfvars` files in `newrelic/terraform/`, so
+they can hold values you don't want to commit. `--var-file` takes a path
+relative to the directory you run the CLI from, and can be repeated.
+
+Terraform-based targets (e.g. `account`) fail if `TF_VAR_newrelic_api_key` or
+`TF_VAR_newrelic_region` are set to a value different from the CLI's API key or
+region. The CLI takes these from `--api-key` and `--region`, from
+`NEW_RELIC_API_KEY` and `NEW_RELIC_REGION`, or from the saved configuration, in
+that order. Unset one of them to continue. When only one side has a value,
+Terraform gets that value, so the flags and the `NEW_RELIC_` variables work as
+defaults for the two Terraform variables.
+
+In any case, the `.tfvars` files and `--var-file` override all of them. If you
+use vars files, make sure the region in them is the one you deploy to, as
+the license key only works in the region of its sub-account.
+
+In a terminal, Terraform prompts for the required variables that no source
+sets, and shows its plan and asks for approval before it applies or destroys
+anything, unless you pass `--auto-approve-terraform`.
 
 ### Flags
 

@@ -57,11 +57,21 @@ func command(name string, args []string, env []string) *exec.Cmd {
 
 // Run prints and runs a command, attached to the terminal unless Quiet is set.
 func (r *Runner) Run(name string, args []string, env []string) error {
-	return r.RunInput(name, args, env, nil)
+	return r.run(name, args, env, nil, r.Quiet)
+}
+
+// RunAttached is Run for a command that talks to the user, like Terraform
+// asking for approval: it is always attached to the terminal.
+func (r *Runner) RunAttached(name string, args []string, env []string) error {
+	return r.run(name, args, env, nil, false)
 }
 
 // RunInput is Run with the given bytes as stdin instead of the terminal.
 func (r *Runner) RunInput(name string, args []string, env []string, stdin []byte) error {
+	return r.run(name, args, env, stdin, r.Quiet)
+}
+
+func (r *Runner) run(name string, args []string, env []string, stdin []byte, quiet bool) error {
 	r.print(name, args)
 	if r.DryRun {
 		return nil
@@ -70,7 +80,7 @@ func (r *Runner) RunInput(name string, args []string, env []string, stdin []byte
 	if stdin != nil {
 		cmd.Stdin = bytes.NewReader(stdin)
 	}
-	if r.Quiet {
+	if quiet {
 		if out, err := cmd.CombinedOutput(); err != nil {
 			fmt.Fprint(os.Stderr, r.mask(string(out)))
 			return fmt.Errorf("%s %s failed: %w", name, firstArg(args), err)

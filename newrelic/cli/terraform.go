@@ -2,11 +2,9 @@ package main
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 )
 
@@ -78,8 +76,10 @@ func (t *terraform) hasState() bool {
 	return json.Unmarshal(data, &state) == nil && len(state.Resources) > 0
 }
 
+// init upgrades the providers within the module's version constraints, as the
+// lock files are gitignored and a stale one fails when a constraint is bumped.
 func (t *terraform) init() error {
-	return t.s.run.Run("terraform", t.args("init", "-input=false"), t.env)
+	return t.s.run.Run("terraform", t.args("init", "-input=false", "-upgrade"), t.env)
 }
 
 func (t *terraform) apply(extra ...string) error {
@@ -94,196 +94,70 @@ func (t *terraform) output(name string) (string, error) {
 	return t.s.run.Output("terraform", t.args("output", "-raw", name), t.env, "<"+name+">")
 }
 
-// change applies or destroys the module. With --verbose, Terraform shows its
-// full plan and asks for approval itself. Otherwise the CLI saves the plan,
-// prints a summary of it, asks for approval, and applies that saved plan.
+// change applies or destroys the module. Terraform shows its plan and asks
+// for approval itself, and for any variable that isn't set, unless the
+// session has no terminal. --auto-approve-terraform skips the approval.
 func (t *terraform) change(destroy bool, extra ...string) error {
 	command := "apply"
 	if destroy {
 		command = "destroy"
 	}
-	if t.s.verbose {
-		args := append(append(t.args(command), t.varArgs()...), extra...)
-		if t.s.autoApprove {
-			args = append(args, "-auto-approve", "-input=false")
-		}
-		return t.s.run.Run("terraform", args, t.env)
+	args := append(append(t.args(command), t.varArgs()...), extra...)
+	if t.s.autoApprove {
+		args = append(args, "-auto-approve")
 	}
-
-	tmp, err := os.MkdirTemp("", "nr-otel-demo-")
-	if err != nil {
-		return err
+	if !t.s.interactive {
+		args = append(args, "-input=false")
 	}
-	defer os.RemoveAll(tmp)
-	planFile := filepath.Join(tmp, "tfplan")
-	planArgs := append(t.args("plan", "-input=false", "-out="+planFile), t.varArgs()...)
-	if destroy {
-		planArgs = append(planArgs, "-destroy")
-	}
-	if err := t.s.run.Run("terraform", append(planArgs, extra...), t.env); err != nil {
-		return err
-	}
-	applyArgs := t.args("apply", "-input=false", planFile)
-	if t.s.run.DryRun {
-		return t.s.run.Run("terraform", applyArgs, t.env)
-	}
-
-	out, ok := t.s.run.Probe("terraform", t.args("show", "-json", planFile), t.env)
-	if !ok {
-		return fmt.Errorf("reading the Terraform plan in %s failed", t.dir)
-	}
-	plan, err := summarizePlan([]byte(out))
-	if err != nil {
-		return err
-	}
-	fmt.Print(plan.String())
-	if plan.changes() > 0 && !t.s.autoApprove {
-		fmt.Println(colorDim + "Run with --verbose to see Terraform's full plan." + colorReset)
-		label := "Apply these changes?"
-		if destroy {
-			label = "Destroy these resources?"
-		}
-		approved, err := promptBool(label, false)
-		if err != nil {
-			return err
-		}
-		if !approved {
-			return errors.New("cancelled: Terraform made no changes")
-		}
-	}
-	if err := t.s.run.Run("terraform", applyArgs, t.env); err != nil {
-		return err
-	}
-	if plan.changes() > 0 {
-		fmt.Printf("Terraform %s.\n", plan.counts("added", "changed", "destroyed"))
-	}
-	return nil
-}
-
-// planSummary counts the resource changes in a Terraform plan. Additions and
-// deletions are grouped by resource type, while updates and replacements,
-// usually few and the ones worth checking, are listed by address.
-type planSummary struct {
-	add, update, destroy int
-	lines                []string
-}
-
-func (p planSummary) changes() int { return p.add + p.update + p.destroy }
-
-// counts describes the non-zero counts with the given verbs, for example
-// "add 3 and destroy 1 resources" or "destroy 1 resource".
-func (p planSummary) counts(add, update, destroy string) string {
-	var parts []string
-	for _, c := range []struct {
-		verb string
-		n    int
-	}{{add, p.add}, {update, p.update}, {destroy, p.destroy}} {
-		if c.n > 0 {
-			parts = append(parts, fmt.Sprintf("%s %d", c.verb, c.n))
-		}
-	}
-	text := strings.Join(parts, ", ")
-	if i := strings.LastIndex(text, ", "); i >= 0 {
-		text = text[:i] + " and " + text[i+2:]
-	}
-	if p.changes() == 1 {
-		return text + " resource"
-	}
-	return text + " resources"
-}
-
-func (p planSummary) String() string {
-	if p.changes() == 0 {
-		return "Terraform: no changes.\n"
-	}
-	var b strings.Builder
-	fmt.Fprintf(&b, "Terraform will %s:\n", p.counts("add", "change", "destroy"))
-	for _, l := range p.lines {
-		fmt.Fprintf(&b, "  %s\n", l)
-	}
-	return b.String()
-}
-
-func summarizePlan(data []byte) (planSummary, error) {
-	var plan struct {
-		ResourceChanges []struct {
-			Address string `json:"address"`
-			Mode    string `json:"mode"`
-			Type    string `json:"type"`
-			Change  struct {
-				Actions []string `json:"actions"`
-			} `json:"change"`
-		} `json:"resource_changes"`
-	}
-	var p planSummary
-	if err := json.Unmarshal(data, &plan); err != nil {
-		return p, fmt.Errorf("parsing the Terraform plan: %w", err)
-	}
-	created, deleted := map[string]int{}, map[string]int{}
-	var updated, replaced []string
-	for _, rc := range plan.ResourceChanges {
-		if rc.Mode != "managed" {
-			continue
-		}
-		switch strings.Join(rc.Change.Actions, ",") {
-		case "create":
-			p.add++
-			created[rc.Type]++
-		case "delete":
-			p.destroy++
-			deleted[rc.Type]++
-		case "update":
-			p.update++
-			updated = append(updated, rc.Address)
-		case "delete,create", "create,delete":
-			p.add++
-			p.destroy++
-			replaced = append(replaced, rc.Address)
-		}
-	}
-	byType := func(symbol string, counts map[string]int) {
-		types := make([]string, 0, len(counts))
-		for t := range counts {
-			types = append(types, t)
-		}
-		sort.Strings(types)
-		for _, t := range types {
-			p.lines = append(p.lines, fmt.Sprintf("%s %3d %s", symbol, counts[t], t))
-		}
-	}
-	byType(colorGreen+"+"+colorReset, created)
-	byType(colorRed+"-"+colorReset, deleted)
-	sort.Strings(updated)
-	sort.Strings(replaced)
-	for _, a := range updated {
-		p.lines = append(p.lines, colorYellow+"~"+colorReset+" update  "+a)
-	}
-	for _, a := range replaced {
-		p.lines = append(p.lines, colorRed+"-/+"+colorReset+" replace "+a)
-	}
-	return p, nil
+	return t.s.run.RunAttached("terraform", args, t.env)
 }
 
 // accountVars returns the variables the CLI sets for the module, which are
 // only those it also uses elsewhere: the region and User API key, when they
 // are set. Every other variable is left to Terraform.
+//
+// They are defaults, as Terraform gives TF_VAR_ environment variables the
+// lowest precedence: one that is already set is left alone. When the CLI has
+// a different value, from a flag, a NEW_RELIC_ variable or the saved
+// configuration, it fails as the two answers disagree.
 func accountVars(s *session) (map[string]string, error) {
 	vars := map[string]string{}
-	if v, _ := s.lookup(regionSetting); v != "" {
-		region, err := s.region()
-		if err != nil {
+	region, source := s.lookup(regionSetting)
+	if region != "" {
+		var err error
+		if region, err = s.region(); err != nil {
 			return nil, err
 		}
-		vars["newrelic_region"] = region
+		if err := setTerraformDefault(vars, "newrelic_region", region, source, strings.EqualFold); err != nil {
+			return nil, err
+		}
 	}
 	if key, source := s.lookup(apiKeySetting); key != "" {
 		if err := validateUserAPIKey(key); err != nil {
 			return nil, fmt.Errorf("invalid %s: %w", source, err)
 		}
 		s.remember(apiKeySetting.Env, key)
-		vars["newrelic_api_key"] = key
+		if err := setTerraformDefault(vars, "newrelic_api_key", key, source, func(a, b string) bool { return a == b }); err != nil {
+			return nil, err
+		}
 	}
 	return vars, nil
+}
+
+// setTerraformDefault sets a Terraform variable unless TF_VAR_<name> is set.
+// Then it fails if the value differs from it. The values aren't shown, as one
+// is a secret.
+func setTerraformDefault(vars map[string]string, name, value, source string, equal func(a, b string) bool) error {
+	env := "TF_VAR_" + name
+	existing := os.Getenv(env)
+	if existing == "" {
+		vars[name] = value
+		return nil
+	}
+	if !equal(existing, value) {
+		return fmt.Errorf("%s and %s are both set, to different values: unset one of them", source, env)
+	}
+	return nil
 }
 
 func installAccount(s *session) error {
