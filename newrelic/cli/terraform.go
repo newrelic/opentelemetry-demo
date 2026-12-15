@@ -326,14 +326,11 @@ func installAccount(s *session) error {
 	}
 	s.run.AddSecret(licenseKey)
 
-	for _, st := range []setting{accountIDSetting, licenseKeySetting} {
-		if os.Getenv(st.Env) != "" {
-			fmt.Printf("%sWarning: %s is set in your environment and takes precedence over the new sub-account's value saved by the CLI. Unset it to deploy to the sub-account.%s\n", colorRed, st.Env, colorReset)
-		}
+	if os.Getenv(licenseKeySetting.Env) != "" {
+		fmt.Printf("%sWarning: %s is set in your environment and takes precedence over the new sub-account's license key saved by the CLI. Unset it to deploy to the sub-account.%s\n", colorRed, licenseKeySetting.Env, colorReset)
 	}
-	s.remember(accountIDSetting.Env, accountID)
 	s.remember(licenseKeySetting.Env, licenseKey)
-	step("Sub-account %s created. Its account ID and license key are saved in %s for the next commands.", accountID, s.savedConfigPath())
+	step("Sub-account %s created. Its license key is saved in %s for the next commands.", accountID, s.savedConfigPath())
 	return nil
 }
 
@@ -359,16 +356,12 @@ func uninstallAccount(s *session) error {
 	if err := tf.init(); err != nil {
 		return err
 	}
-	accountID, _ := tf.output("account_id")
 	licenseKey, _ := tf.output("license_key")
 	s.run.AddSecret(licenseKey)
 	if err := tf.destroy(); err != nil {
 		return err
 	}
 
-	if s.saved[accountIDSetting.Env] == accountID {
-		s.forget(accountIDSetting.Env)
-	}
 	if s.saved[licenseKeySetting.Env] == licenseKey {
 		s.forget(licenseKeySetting.Env)
 	}

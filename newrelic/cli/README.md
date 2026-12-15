@@ -80,9 +80,9 @@ to see all of it. Add `--dry-run` to print the commands without running them.
 
 `install account` creates a sub-account with the Terraform module in
 [`terraform/nr_account`](../terraform/nr_account), grants an existing group
-admin access to it, and creates a license key for it. The sub-account's ID and
-license key are saved, so a following `install k8s` or `install docker` deploys
-to it without prompting.
+admin access to it, and creates a license key for it. The license key is saved,
+so a following `install k8s` or `install docker` deploys to the sub-account
+without prompting.
 
 Terraform plans each change first. The CLI shows a summary of the plan and asks
 for approval before applying it, or you can add `--verbose` to see Terraform's

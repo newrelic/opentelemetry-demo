@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"regexp"
 	"sort"
 	"strings"
 
@@ -30,8 +29,6 @@ var (
 		Prompt: "New Relic license key (ends in NRAL)", Secret: true, Validate: validateLicenseKey}
 	apiKeySetting = setting{Env: "NEW_RELIC_API_KEY", Flag: "api-key", Usage: "New Relic User API key (starts with NRAK-)",
 		Secret: true, Validate: validateUserAPIKey}
-	accountIDSetting = setting{Env: "NEW_RELIC_ACCOUNT_ID", Flag: "account-id", Usage: "New Relic account ID the demo reports to",
-		Validate: validateAccountID}
 )
 
 const savedConfigFile = ".nr-otel-demo.env"
@@ -238,16 +235,6 @@ func validateLicenseKey(v string) error {
 func validateUserAPIKey(v string) error {
 	if !strings.HasPrefix(v, "NRAK-") || len(v) != 32 {
 		return fmt.Errorf("must start with NRAK- and be 32 characters")
-	}
-	return nil
-}
-
-// Matches a positive integer with no leading zeros.
-var accountIDPattern = regexp.MustCompile(`^[1-9][0-9]*$`)
-
-func validateAccountID(v string) error {
-	if !accountIDPattern.MatchString(v) {
-		return fmt.Errorf("must be a numeric account ID")
 	}
 	return nil
 }
