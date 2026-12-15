@@ -3,9 +3,42 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 )
 
 const moduleAccount = "nr_account"
+
+// accountVars returns the variables the CLI sets for the module, which are
+// only those it also uses elsewhere: the region and User API key, when they
+// are set. Every other variable is left to Terraform.
+//
+// They are defaults, as Terraform gives TF_VAR_ environment variables the
+// lowest precedence: one that is already set is left alone. When the CLI has
+// a different value, from a flag, a NEW_RELIC_ variable or the saved
+// configuration, it fails as the two answers disagree.
+func accountVars(s *session) (map[string]string, error) {
+	vars := map[string]string{}
+	region, source := s.lookup(regionSetting)
+	if region != "" {
+		var err error
+		if region, err = s.region(); err != nil {
+			return nil, err
+		}
+		if err := setTerraformDefault(vars, "newrelic_region", region, source, strings.EqualFold); err != nil {
+			return nil, err
+		}
+	}
+	if key, source := s.lookup(apiKeySetting); key != "" {
+		if err := validateUserAPIKey(key); err != nil {
+			return nil, fmt.Errorf("invalid %s: %w", source, err)
+		}
+		s.remember(apiKeySetting.Env, key)
+		if err := setTerraformDefault(vars, "newrelic_api_key", key, source, func(a, b string) bool { return a == b }); err != nil {
+			return nil, err
+		}
+	}
+	return vars, nil
+}
 
 func installAccount(s *session) error {
 	if err := checkTools("terraform", "curl", "jq"); err != nil {
@@ -14,7 +47,7 @@ func installAccount(s *session) error {
 	if err := s.confirmTerraform(); err != nil {
 		return err
 	}
-	vars, err := providerVars(s)
+	vars, err := accountVars(s)
 	if err != nil {
 		return err
 	}
@@ -59,7 +92,7 @@ func uninstallAccount(s *session) error {
 	if err := checkTools("terraform", "curl", "jq"); err != nil {
 		return err
 	}
-	vars, err := providerVars(s)
+	vars, err := accountVars(s)
 	if err != nil {
 		return err
 	}

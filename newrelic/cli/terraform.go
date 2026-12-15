@@ -5,7 +5,16 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
+)
+
+// tfCommand is a Terraform command the CLI runs.
+type tfCommand string
+
+const (
+	tfInit    tfCommand = "init"
+	tfApply   tfCommand = "apply"
+	tfDestroy tfCommand = "destroy"
+	tfOutput  tfCommand = "output"
 )
 
 type terraform struct {
@@ -77,69 +86,47 @@ func (t *terraform) hasState() bool {
 // init upgrades the providers within the module's version constraints, as the
 // lock files are gitignored and a stale one fails when a constraint is bumped.
 func (t *terraform) init() error {
-	return t.s.run.Run("terraform", t.args("init", "-input=false", "-upgrade"), t.env)
+	_, err := t.execute(tfInit)
+	return err
 }
 
 func (t *terraform) apply(extra ...string) error {
-	return t.change(false, extra...)
+	_, err := t.execute(tfApply, extra...)
+	return err
 }
 
 func (t *terraform) destroy() error {
-	return t.change(true)
+	_, err := t.execute(tfDestroy)
+	return err
 }
 
 func (t *terraform) output(name string) (string, error) {
-	return t.s.run.Output("terraform", t.args("output", "-raw", name), t.env, "<"+name+">")
+	return t.execute(tfOutput, name)
 }
 
-// change applies or destroys the module. Terraform shows its plan and asks
-// for approval itself, and for any variable that isn't set, unless the
-// session has no terminal. --tf-auto-approve skips the approval.
-func (t *terraform) change(destroy bool, extra ...string) error {
-	command := "apply"
-	if destroy {
-		command = "destroy"
+// execute runs a Terraform command, and returns its output for tfOutput, which
+// takes the name of the output as its only extra argument.
+//
+// Terraform shows the plan of tfApply and tfDestroy and asks for approval
+// itself, and for any variable that isn't set, unless the session has no
+// terminal. --tf-auto-approve skips the approval. Only these two commands
+// read the variables, so only they get the var files.
+func (t *terraform) execute(cmd tfCommand, extra ...string) (string, error) {
+	args := t.args(string(cmd))
+	switch cmd {
+	case tfInit:
+		return "", t.s.run.Run("terraform", append(args, "-input=false", "-upgrade"), t.env)
+	case tfOutput:
+		return t.s.run.Output("terraform", append(args, "-raw", extra[0]), t.env, "<"+extra[0]+">")
 	}
-	args := append(append(t.args(command), t.varArgs()...), extra...)
+	args = append(append(args, t.varArgs()...), extra...)
 	if t.s.autoApprove {
 		args = append(args, "-auto-approve")
 	}
 	if !t.s.interactive {
 		args = append(args, "-input=false")
 	}
-	return t.s.run.RunAttached("terraform", args, t.env)
-}
-
-// providerVars returns the variables the CLI sets for a module, which are
-// only those it also uses elsewhere: the region and User API key that all the
-// modules take, when they are set. Every other variable is left to Terraform.
-//
-// They are defaults, as Terraform gives TF_VAR_ environment variables the
-// lowest precedence: one that is already set is left alone. When the CLI has
-// a different value, from a flag, a NEW_RELIC_ variable or the saved
-// configuration, it fails as the two answers disagree.
-func providerVars(s *session) (map[string]string, error) {
-	vars := map[string]string{}
-	region, source := s.lookup(regionSetting)
-	if region != "" {
-		var err error
-		if region, err = s.region(); err != nil {
-			return nil, err
-		}
-		if err := setTerraformDefault(vars, "newrelic_region", region, source, strings.EqualFold); err != nil {
-			return nil, err
-		}
-	}
-	if key, source := s.lookup(apiKeySetting); key != "" {
-		if err := validateUserAPIKey(key); err != nil {
-			return nil, fmt.Errorf("invalid %s: %w", source, err)
-		}
-		s.remember(apiKeySetting.Env, key)
-		if err := setTerraformDefault(vars, "newrelic_api_key", key, source, func(a, b string) bool { return a == b }); err != nil {
-			return nil, err
-		}
-	}
-	return vars, nil
+	return "", t.s.run.RunAttached("terraform", args, t.env)
 }
 
 // setTerraformDefault sets a Terraform variable unless TF_VAR_<name> is set.
