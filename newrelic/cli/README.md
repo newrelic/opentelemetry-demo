@@ -156,13 +156,15 @@ commands don't need them again.
 ### Terraform
 
 The CLI doesn't have a flag for each Terraform variable. Set them in the
-standard Terraform ways, which are applied in this order, the last one winning:
+standard Terraform ways. When a variable is set in several of them, the first
+one in this order of preference wins:
 
-1. `TF_VAR_<name>` environment variables, for example `TF_VAR_subaccount_name`
-2. `terraform.tfvars` and `terraform.tfvars.json` in the module's directory
-3. `*.auto.tfvars` and `*.auto.tfvars.json` in the module's directory, in
-   alphabetical order
-4. Files passed with `--var-file` as a command flag, in the order given
+1. Files passed with `--var-file` as a command flag; when the flag is repeated,
+   later files win over earlier ones
+2. `*.auto.tfvars` and `*.auto.tfvars.json` in the module's directory; files
+   later in alphabetical order win over earlier ones
+3. `terraform.tfvars` and `terraform.tfvars.json` in the module's directory
+4. `TF_VAR_<name>` environment variables, for example `TF_VAR_subaccount_name`
 
 `.gitignore` already ignores the `.tfvars` files in `newrelic/terraform/`, so
 they can hold values you don't want to commit. `--var-file` takes a path
