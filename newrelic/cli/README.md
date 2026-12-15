@@ -192,7 +192,7 @@ the sub-account too.
 
 | Flag | Environment variable | Required | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `--api-key` | `NEW_RELIC_API_KEY` | No | | User API key, starting with `NRAK-`; passed to Terraform as `newrelic_api_key` |
+| `--api-key` | `NEW_RELIC_API_KEY` | Yes, here or in Terraform's configuration | | User API key, starting with `NRAK-`; passed to Terraform as `newrelic_api_key` |
 | `--var-file` | | No | | Terraform variables file, applied after `terraform.tfvars` and `*.auto.tfvars`; can be repeated |
 
 Every other variable of the module is set with Terraform's own configuration,
