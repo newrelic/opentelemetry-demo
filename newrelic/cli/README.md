@@ -1,12 +1,13 @@
 # New Relic OpenTelemetry Demo CLI
 
 This CLI deploys the OpenTelemetry Astronomy Shop demo with New Relic, to
-Kubernetes (Helm) or Docker Compose.
+Kubernetes (Helm) or Docker Compose. It can also create a New Relic sub-account
+for the demo with Terraform.
 
 > [!NOTE]
 > The CLI is being rebuilt in a series of pull requests. Browser monitoring,
-> alerts and SLOs, New Relic sub-accounts and validation will be added back in
-> the next ones. Until then, use the [scripts](../scripts) for them.
+> alerts and SLOs, and validation will be added back in the next ones. Until
+> then, use the [scripts](../scripts) for them.
 
 The CLI runs on a clone of this repository. It uses the Helm values and compose
 files in `newrelic/` as they are, so to customise a deployment you edit those
@@ -26,6 +27,7 @@ isn't `newrelic/`, the CLI fails without doing anything.
 | :--- | :--- |
 | `k8s` | `kubectl`, `helm`, and access to a cluster |
 | `docker` | `docker` with Compose v2 |
+| `account` | `terraform`, `curl` and `jq` |
 
 Building the CLI needs [Go](https://go.dev/dl/).
 
@@ -56,8 +58,8 @@ go run . <action> <target> --working-dir ..
 
 | Action | Targets |
 | :--- | :--- |
-| `install` | `k8s`, `docker` |
-| `uninstall` | `k8s`, `docker` |
+| `install` | `k8s`, `docker`, `account` |
+| `uninstall` | `k8s`, `docker`, `account` |
 
 Run `./nr-otel-cli` with no arguments in a terminal for an interactive menu.
 Run `./nr-otel-cli <action> <target> --help` for the flags of each command.
@@ -74,6 +76,28 @@ Every command prints the `helm`, `kubectl` or `docker` commands it runs, with
 secrets masked. Their own output is only shown when they fail; add `--verbose`
 to see all of it. Add `--dry-run` to print the commands without running them.
 
+### New Relic sub-account
+
+`install account` creates a sub-account with the Terraform module in
+[`terraform/nr_account`](../terraform/nr_account), grants an existing group
+admin access to it, and creates a license key for it. It needs a User API key
+and the ID of the parent account to create the sub-account in. The sub-account's
+ID and license key are saved, so a following `install k8s` or `install docker`
+deploys to it without prompting.
+
+Terraform plans each change first. The CLI shows a summary of the plan and asks
+for approval before applying it, or you can add `--verbose` to see Terraform's
+full plan and approve it there. Without a terminal, the CLI refuses to continue
+unless you pass `--auto-approve-terraform`, which approves the changes without
+asking. `uninstall account` plans and asks in the same way, and does nothing
+when there is no Terraform state for the sub-account. Deleting the sub-account
+also deletes everything in it.
+
+The Terraform variables that have a flag, such as `--subaccount-name` or
+`--admin-role-name`, are read from the environment variable of the same name as
+the Terraform variable, such as `TF_VAR_subaccount_name`. Any other `TF_VAR_*`
+variable is passed to Terraform as it is.
+
 ### Examples
 
 Deploy to Kubernetes without prompts, for example in automation:
@@ -86,6 +110,15 @@ Deploy with Docker Compose to the EU region:
 
 ```bash
 ./nr-otel-cli install docker --license-key "$NEW_RELIC_LICENSE_KEY" --region EU
+```
+
+Create a sub-account without prompts, then deploy to it:
+
+```bash
+./nr-otel-cli install account --auto-approve-terraform \
+  --api-key "$NEW_RELIC_API_KEY" --parent-account-id 1234567 \
+  --subaccount-name "OTel Demo" --admin-group-name "Admins"
+./nr-otel-cli install k8s
 ```
 
 ## Configuration
@@ -101,20 +134,54 @@ in order:
 When a required value is still missing, the CLI prompts for it in a terminal,
 and fails otherwise.
 
-For Docker, the region selects the endpoint the collector sends data to, which
-the CLI passes to Docker Compose as `NEW_RELIC_OTLP_ENDPOINT`.
-
 After each command, the CLI saves the values it used to
 `newrelic/.nr-otel-demo.env` (gitignored, readable only by you), so later
 commands don't need them again.
 
-### Common flags
+### Flags
 
-| Flag | Environment variable | Description |
-| :--- | :--- | :--- |
-| `--region` | `NEW_RELIC_REGION` | `US` (default), `EU` or `JP` |
-| `--license-key` | `NEW_RELIC_LICENSE_KEY` | License key the demo sends data with (`install`) |
-| `--openshift` | `IS_OPENSHIFT_CLUSTER` | Install for OpenShift; auto-detected when not set (`install k8s`) |
-| `--verbose` | | Show the full output of `helm`, `kubectl` and `docker` |
-| `--dry-run` | | Print the commands without running them |
-| `--working-dir` | | The clone's `newrelic/` directory; defaults to the current directory |
+A required flag that is missing is prompted for in a terminal, and fails the
+command otherwise. Every flag with an environment variable can be set with it
+instead.
+
+#### Common flags
+
+These flags apply to every command.
+
+| Flag | Environment variable | Required | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `--region` | `NEW_RELIC_REGION` | No | `US` | `US`, `EU` or `JP` |
+| `--verbose` | | No | off | Show the full output of `helm`, `kubectl`, `docker` and `terraform` |
+| `--dry-run` | | No | off | Print the commands without running them |
+| `--auto-approve-terraform` | | Without a terminal, for `account` | off | Apply Terraform changes without asking |
+| `--working-dir` | | No | the current directory | The clone's `newrelic/` directory |
+
+#### `install k8s` and `install docker`
+
+| Flag | Environment variable | Required | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `--license-key` | `NEW_RELIC_LICENSE_KEY` | Yes | | License key the demo sends data with |
+| `--openshift` | `IS_OPENSHIFT_CLUSTER` | No | auto-detected | Install for OpenShift (`k8s` only) |
+
+`uninstall k8s` and `uninstall docker` have no flags of their own.
+
+#### `install account` and `uninstall account`
+
+Both commands take the same flags, as Terraform needs the variables to destroy
+the sub-account too.
+
+| Flag | Environment variable | Required | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `--api-key` | `NEW_RELIC_API_KEY` | Yes | | User API key, starting with `NRAK-` |
+| `--parent-account-id` | `NEW_RELIC_PARENT_ACCOUNT_ID` | Yes | | Account to create the sub-account in |
+| `--subaccount-name` | `TF_VAR_subaccount_name` | Yes | | Name of the sub-account to create |
+| `--admin-group-name` | `TF_VAR_admin_group_name` | Yes | | Existing group to grant admin access to the sub-account |
+| `--admin-role-name` | `TF_VAR_admin_role_name` | No | `all_product_admin` | Role granted to the admin group; it must be able to create license keys |
+| `--admin-auth-domain` | `TF_VAR_admin_authentication_domain_name` | No | `Default` | Authentication domain of the admin group |
+| `--readonly-user-email` | `TF_VAR_readonly_user_email` | No | no user is created | Email of a read-only user to create; in a terminal the CLI asks for it, and Enter skips it |
+| `--readonly-user-name` | `TF_VAR_readonly_user_name` | Only with `--readonly-user-email` | | Display name of the read-only user |
+| `--readonly-role-name` | `TF_VAR_readonly_role_name` | No | `read_only` | Role granted to the read-only group |
+| `--readonly-auth-domain` | `TF_VAR_readonly_authentication_domain_name` | No | `Default` | Authentication domain of the read-only user |
+
+The defaults of the optional flags are those of the variables in
+[`terraform/nr_account`](../terraform/nr_account/variables.tf).

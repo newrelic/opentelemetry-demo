@@ -12,12 +12,13 @@ import (
 )
 
 const (
-	colorReset = "\033[0m"
-	colorCyan  = "\033[36m"
-	colorGreen = "\033[32m"
-	colorRed   = "\033[31m"
-	colorBold  = "\033[1m"
-	colorDim   = "\033[2m"
+	colorReset  = "\033[0m"
+	colorCyan   = "\033[36m"
+	colorGreen  = "\033[32m"
+	colorRed    = "\033[31m"
+	colorYellow = "\033[33m"
+	colorBold   = "\033[1m"
+	colorDim    = "\033[2m"
 )
 
 // errInterrupted is returned when Ctrl-C is pressed at a hidden prompt.
@@ -104,6 +105,43 @@ func promptString(label string, validate func(string) error, secret bool) (strin
 			}
 		}
 		return val, nil
+	}
+}
+
+// promptOptional asks for a value that can be left empty.
+func promptOptional(label string) (string, error) {
+	fmt.Printf("%s (press Enter to skip): ", label)
+	val, err := readLine()
+	if errors.Is(err, io.EOF) {
+		fmt.Println()
+		return "", errors.New("no input provided")
+	}
+	return val, err
+}
+
+func promptBool(label string, def bool) (bool, error) {
+	choices := "[y/n, default: n]"
+	if def {
+		choices = "[y/n, default: y]"
+	}
+	for {
+		fmt.Printf("%s %s: ", label, choices)
+		val, err := readLine()
+		if errors.Is(err, io.EOF) {
+			fmt.Println()
+			return false, errors.New("no input provided")
+		}
+		if err != nil {
+			return false, err
+		}
+		switch strings.ToLower(val) {
+		case "":
+			return def, nil
+		case "y", "yes":
+			return true, nil
+		case "n", "no":
+			return false, nil
+		}
 	}
 }
 
