@@ -4,7 +4,7 @@
 # Two-stage build: Generate service-centric Markdown with Weaver, then serve with mkdocs
 
 # Stage 1: Generate Markdown files from telemetry schema using Weaver
-FROM docker.io/otel/weaver:v0.26.1@sha256:9094862c0ab261bdbcb079bb981f9a573b3659b130a6d2ab8616eca6ba37aaec AS registry-builder
+FROM docker.io/otel/weaver:v0.29.0@sha256:b54cbea7eab65797a68523244dfe91b075dcdca5da08138725c4380450b1f9ee AS registry-builder
 
 WORKDIR /home/weaver
 
@@ -20,12 +20,12 @@ RUN /weaver/weaver registry generate \
 
 RUN /weaver/weaver registry package \
     --registry=./telemetry-schema \
-    --resolved-schema-uri=https://opentelemetry.io/schemas/1.40.0 \
+    --resolved-registry-uri=https://opentelemetry.io/schemas/1.45.0 \
     --output=./docs/schema \
     --v2
 
 # Stage 2: Build static site
-FROM docker.io/library/python:3.14.7-slim-bookworm@sha256:9ab8d9c8514b44f90cf0029dd42fdd7e9e211e639c8b995304cc04568dee900f AS site-builder
+FROM docker.io/library/python:3.15.2-slim-bookworm@sha256:498829c717b1e59fc42f0e7865eafe4e04ca0f70a3769d4ae70ba218df54507c AS site-builder
 
 WORKDIR /app
 
