@@ -59,7 +59,7 @@ cd "$SCRIPT_DIR/../cli" && \
   NEW_RELIC_REGION="$NEW_RELIC_REGION" \
   NEW_RELIC_LICENSE_KEY="$NEW_RELIC_LICENSE_KEY" \
   NEW_RELIC_ENABLE_BROWSER=false \
-  go run . install docker
+  go run . install docker --working-dir ..
 
 # Begin validation
 echo "Validating OpenTelemetry Demo Docker installation..."
@@ -113,5 +113,5 @@ fi
 if [ "${DOCKER_CLEANUP_ENABLED:-true}" = "true" ]; then
   echo "Validation succeeded! Cleaning up Docker objects..."
   cd "$SCRIPT_DIR/../cli" && \
-    go run . uninstall docker
+    go run . uninstall docker --working-dir ..
 fi
