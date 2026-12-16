@@ -37,7 +37,6 @@ func accountVars(s *session) (map[string]string, error) {
 		if err := validateUserAPIKey(key); err != nil {
 			return nil, fmt.Errorf("invalid %s: %w", source, err)
 		}
-		s.remember(apiKeySetting.Env, key)
 		if err := setTerraformDefault(vars, "newrelic_api_key", key, source, func(a, b string) bool { return a == b }); err != nil {
 			return nil, err
 		}

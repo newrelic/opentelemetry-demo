@@ -156,9 +156,11 @@ in order:
 When a required value is still missing, the CLI prompts for it in a terminal,
 and fails otherwise.
 
-After each command, the CLI saves the values it used to
-`newrelic/.nr-otel-demo.env` (gitignored, readable only by you), so later
-commands don't need them again.
+After each command, the CLI saves the values it generated, such as the license
+key of a sub-account created by `install account`, and the values you entered
+at a prompt, to `newrelic/.nr-otel-demo.env` (gitignored, readable only by
+you), so later commands don't need them again. Values you pass as flags or
+environment variables are not saved.
 
 ### Terraform
 

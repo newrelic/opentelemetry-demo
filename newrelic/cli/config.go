@@ -114,6 +114,8 @@ func (s *session) require(st setting) (string, error) {
 		if val, err = promptString(st.Prompt, st.Validate, st.Secret); err != nil {
 			return "", err
 		}
+		// remember the value if entered in an inteactive session only
+		s.remember(st.Env, val)
 	} else if st.Validate != nil {
 		if err := st.Validate(val); err != nil {
 			return "", fmt.Errorf("invalid %s: %w", source, err)
@@ -122,7 +124,6 @@ func (s *session) require(st setting) (string, error) {
 	if st.Secret {
 		s.run.AddSecret(val)
 	}
-	s.remember(st.Env, val)
 	return val, nil
 }
 
@@ -134,9 +135,7 @@ func (s *session) region() (string, error) {
 	if err := validateRegion(r); err != nil {
 		return "", fmt.Errorf("invalid %s: %w", source, err)
 	}
-	r = strings.ToUpper(r)
-	s.remember(regionSetting.Env, r)
-	return r, nil
+	return strings.ToUpper(r), nil
 }
 
 func (s *session) remember(key, val string) {
