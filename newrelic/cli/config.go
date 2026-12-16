@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -14,11 +15,15 @@ import (
 // the saved config file, in that order of precedence, before prompting for it.
 // The environment variable name doubles as the key in the saved config file.
 type setting struct {
-	Env      string
-	Flag     string
-	Usage    string
-	Prompt   string
-	Secret   bool
+	Env    string
+	Flag   string
+	Usage  string
+	Prompt string
+	Secret bool
+	// Bool settings are yes/no flags. Default is the value when nothing sets
+	// them, and is also the answer a terminal prompt starts with.
+	Bool     bool
+	Default  bool
 	Validate func(string) error
 }
 
@@ -29,13 +34,34 @@ var (
 		Prompt: "New Relic license key (ends in NRAL)", Secret: true, Validate: validateLicenseKey}
 	apiKeySetting = setting{Env: "NEW_RELIC_API_KEY", Flag: "api-key", Usage: "New Relic User API key (starts with NRAK-)",
 		Secret: true, Validate: validateUserAPIKey}
+	accountIDSetting = setting{Env: "NEW_RELIC_ACCOUNT_ID", Flag: "account-id", Usage: "New Relic account ID the demo reports to",
+		Validate: validateAccountID}
+
+	enableBrowserSetting = setting{Env: "NEW_RELIC_ENABLE_BROWSER", Flag: "enable-browser", Usage: "enable New Relic Browser monitoring on the frontend",
+		Prompt: "Enable New Relic Browser monitoring on the frontend?", Bool: true, Default: true}
+	openShiftSetting = setting{Env: "IS_OPENSHIFT_CLUSTER", Flag: "openshift", Usage: "install for OpenShift; auto-detected when not set", Bool: true}
 )
+
+// browserKeys are the environment variables that describe a Browser
+// application. The frontend reads them, so they keep these names.
+var browserKeys = []string{
+	"NEW_RELIC_BROWSER_LICENSE_KEY",
+	"NEW_RELIC_BROWSER_APPLICATION_ID",
+	"NEW_RELIC_BROWSER_ACCOUNT_ID",
+	"NEW_RELIC_BROWSER_TRUST_KEY",
+	"NEW_RELIC_BROWSER_AGENT_ID",
+}
 
 const savedConfigFile = ".nr-otel-demo.env"
 
 func addFlags(cmd *cobra.Command, settings ...setting) {
 	for _, s := range settings {
-		cmd.Flags().String(s.Flag, "", fmt.Sprintf("%s [$%s]", s.Usage, s.Env))
+		usage := fmt.Sprintf("%s [$%s]", s.Usage, s.Env)
+		if s.Bool {
+			cmd.Flags().Bool(s.Flag, s.Default, usage)
+		} else {
+			cmd.Flags().String(s.Flag, "", usage)
+		}
 	}
 }
 
@@ -73,6 +99,7 @@ func newSession(cmd *cobra.Command) (*session, error) {
 		s.run.AddSecret(s.saved[k])
 		s.run.AddSecret(os.Getenv(k))
 	}
+	s.run.AddSecret(os.Getenv("NEW_RELIC_BROWSER_LICENSE_KEY"))
 	return s, nil
 }
 
@@ -88,13 +115,19 @@ func (s *session) lookup(st setting) (val, source string) {
 	} else if v := strings.TrimSpace(os.Getenv(st.Env)); v != "" {
 		val, source = v, st.Env
 	} else if v := s.saved[st.Env]; v != "" {
-		val, source = v, st.Env+" in "+savedConfigFile
+		val, source = v, savedSource(st)
 	}
 	val = strings.TrimSpace(val)
 	if st.Secret {
 		s.run.AddSecret(val)
 	}
 	return val, source
+}
+
+// savedSource is the source lookup reports for a value from the saved
+// configuration.
+func savedSource(st setting) string {
+	return st.Env + " in " + savedConfigFile
 }
 
 func (s *session) get(st setting) string {
@@ -125,6 +158,23 @@ func (s *session) require(st setting) (string, error) {
 		s.run.AddSecret(val)
 	}
 	return val, nil
+}
+
+// enabled returns the value of a Bool setting. A flag or an environment
+// variable decides it. Otherwise a terminal asks, with the saved value, or the
+// default, as the answer to accept, and remembers the answer. Without a
+// terminal, the saved value or the default applies.
+func (s *session) enabled(st setting) bool {
+	val, source := s.lookup(st)
+	answer := st.Default
+	if val != "" {
+		answer = parseBool(val)
+	}
+	if s.interactive && (val == "" || source == savedSource(st)) {
+		answer = promptBool(st.Prompt, answer)
+		s.remember(st.Env, strconv.FormatBool(answer))
+	}
+	return answer
 }
 
 func (s *session) region() (string, error) {
@@ -220,6 +270,13 @@ func validateRegion(v string) error {
 		return nil
 	}
 	return fmt.Errorf("region must be US, EU or JP, got %q", v)
+}
+
+func validateAccountID(v string) error {
+	if _, err := strconv.ParseUint(v, 10, 64); err != nil {
+		return fmt.Errorf("must be a number")
+	}
+	return nil
 }
 
 func validateLicenseKey(v string) error {

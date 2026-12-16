@@ -4,7 +4,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"os"
 	"strings"
 )
 
@@ -20,13 +19,10 @@ var helmRepos = [][2]string{
 	{"open-telemetry", "https://open-telemetry.github.io/opentelemetry-helm-charts"},
 }
 
-// openShift resolves --openshift, then IS_OPENSHIFT_CLUSTER, and otherwise
+// openShift resolves --openshift or IS_OPENSHIFT_CLUSTER, and otherwise
 // detects OpenShift from the cluster's API groups.
 func openShift(s *session) bool {
-	if f := s.cmd.Flags().Lookup("openshift"); f != nil && f.Changed {
-		return parseBool(f.Value.String())
-	}
-	if v := os.Getenv("IS_OPENSHIFT_CLUSTER"); v != "" {
+	if v := s.get(openShiftSetting); v != "" {
 		return parseBool(v)
 	}
 	out, ok := s.run.Probe("kubectl", []string{"api-versions"}, nil)
@@ -69,6 +65,10 @@ func installK8s(s *session) error {
 		return err
 	}
 	versions, err := s.repo.ChartVersions()
+	if err != nil {
+		return err
+	}
+	app, err := prepareBrowser(s)
 	if err != nil {
 		return err
 	}
@@ -121,6 +121,14 @@ func installK8s(s *session) error {
 	demoArgs := []string{"upgrade", "--install", otelDemoRelease, "open-telemetry/opentelemetry-demo",
 		"--version", versions.OtelDemo, "-n", k8sNamespace,
 		"-f", s.repo.Path("k8s", "helm", "opentelemetry-demo.yaml")}
+	if app != nil {
+		demoArgs = append(demoArgs, "-f", s.repo.Path("k8s", "helm", "nr-browser.yaml"))
+		for i, k := range browserKeys {
+			demoArgs = append(demoArgs,
+				"--set-string", fmt.Sprintf("components.frontend.envOverrides[%d].name=%s", i, k),
+				"--set-string", fmt.Sprintf("components.frontend.envOverrides[%d].value=%s", i, app[k]))
+		}
+	}
 	if isOpenShift {
 		demoArgs = append(demoArgs, "--set", "serviceAccount.create=false", "--set", "serviceAccount.name="+k8sNamespace)
 	}
