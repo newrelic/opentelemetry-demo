@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"sort"
@@ -26,6 +27,8 @@ var (
 
 	licenseKeySetting = setting{Env: "NEW_RELIC_LICENSE_KEY", Flag: "license-key", Usage: "New Relic license key (ends in NRAL)",
 		Prompt: "New Relic license key (ends in NRAL)", Secret: true, Validate: validateLicenseKey}
+	apiKeySetting = setting{Env: "NEW_RELIC_API_KEY", Flag: "api-key", Usage: "New Relic User API key (starts with NRAK-)",
+		Secret: true, Validate: validateUserAPIKey}
 )
 
 const savedConfigFile = ".nr-otel-demo.env"
@@ -42,6 +45,7 @@ type session struct {
 	repo        *Repo
 	run         *Runner
 	saved       map[string]string
+	autoApprove bool
 	interactive bool
 }
 
@@ -52,19 +56,23 @@ func newSession(cmd *cobra.Command) (*session, error) {
 		return nil, err
 	}
 	dryRun, _ := cmd.Flags().GetBool("dry-run")
+	autoApprove, _ := cmd.Flags().GetBool("tf-auto-approve")
 	verbose, _ := cmd.Flags().GetBool("verbose")
 	s := &session{
 		cmd:         cmd,
 		repo:        repo,
 		run:         &Runner{DryRun: dryRun, Quiet: !verbose},
+		autoApprove: autoApprove,
 		interactive: isInteractive(),
 	}
 	s.saved, err = loadSavedConfig(s.savedConfigPath())
 	if err != nil {
 		return nil, err
 	}
-	s.run.AddSecret(s.saved[licenseKeySetting.Env])
-	s.run.AddSecret(os.Getenv(licenseKeySetting.Env))
+	for _, k := range []string{licenseKeySetting.Env, apiKeySetting.Env} {
+		s.run.AddSecret(s.saved[k])
+		s.run.AddSecret(os.Getenv(k))
+	}
 	return s, nil
 }
 
@@ -106,6 +114,8 @@ func (s *session) require(st setting) (string, error) {
 		if val, err = promptString(st.Prompt, st.Validate, st.Secret); err != nil {
 			return "", err
 		}
+		// remember the value if entered in an inteactive session only
+		s.remember(st.Env, val)
 	} else if st.Validate != nil {
 		if err := st.Validate(val); err != nil {
 			return "", fmt.Errorf("invalid %s: %w", source, err)
@@ -114,7 +124,6 @@ func (s *session) require(st setting) (string, error) {
 	if st.Secret {
 		s.run.AddSecret(val)
 	}
-	s.remember(st.Env, val)
 	return val, nil
 }
 
@@ -126,14 +135,18 @@ func (s *session) region() (string, error) {
 	if err := validateRegion(r); err != nil {
 		return "", fmt.Errorf("invalid %s: %w", source, err)
 	}
-	r = strings.ToUpper(r)
-	s.remember(regionSetting.Env, r)
-	return r, nil
+	return strings.ToUpper(r), nil
 }
 
 func (s *session) remember(key, val string) {
 	if val != "" {
 		s.saved[key] = val
+	}
+}
+
+func (s *session) forget(keys ...string) {
+	for _, k := range keys {
+		delete(s.saved, k)
 	}
 }
 
@@ -159,6 +172,17 @@ func (s *session) save() error {
 	}
 	// WriteFile keeps the mode of an existing file, so tighten it explicitly.
 	return os.Chmod(s.savedConfigPath(), 0o600)
+}
+
+var errTerraformApproval = errors.New("terraform needs approval before changing anything in New Relic: run in a terminal to review the plan, or pass --tf-auto-approve")
+
+// confirmTerraform checks that Terraform can ask for approval, or that the
+// user already gave it with --tf-auto-approve.
+func (s *session) confirmTerraform() error {
+	if s.autoApprove || s.interactive || s.run.DryRun {
+		return nil
+	}
+	return errTerraformApproval
 }
 
 func loadSavedConfig(path string) (map[string]string, error) {
@@ -201,6 +225,13 @@ func validateRegion(v string) error {
 func validateLicenseKey(v string) error {
 	if len(v) != 40 || !strings.HasSuffix(v, "NRAL") {
 		return fmt.Errorf("must be 40 characters and end with NRAL")
+	}
+	return nil
+}
+
+func validateUserAPIKey(v string) error {
+	if !strings.HasPrefix(v, "NRAK-") || len(v) != 32 {
+		return fmt.Errorf("must start with NRAK- and be 32 characters")
 	}
 	return nil
 }
