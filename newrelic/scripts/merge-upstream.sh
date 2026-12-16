@@ -68,10 +68,8 @@ fi
 echo "starting merge from $DISPLAY_MERGE_BASE"
 git checkout main
 
-# This repo only allows squash merges, so git ancestry can't tell us whether
-# $SYNC_TAG was already synced (squash drops the merge commit's second
-# parent). Compare against the tracked marker file instead - its content
-# survives squashing even though the commit graph doesn't.
+# Compare against the tracked marker file to tell whether $SYNC_TAG was
+# already synced.
 LAST_SYNCED_TAG=""
 if [ -f "$UPSTREAM_SYNC_TAG_PATH" ]; then
   LAST_SYNCED_TAG=$(cat "$UPSTREAM_SYNC_TAG_PATH")
@@ -86,8 +84,16 @@ echo "main last synced with upstream tag '$LAST_SYNCED_TAG', merging up to $DISP
 git checkout -b chore/sync-upstream_$TS
 
 echo "merging changes from $DISPLAY_MERGE_BASE into local main branch"
-git merge $MERGE_BASE -m "chore: sync with $DISPLAY_MERGE_BASE on $TS_FULL"
-if [ $? -ne 0 ]; then
+MERGE_MSG="chore: sync with $DISPLAY_MERGE_BASE on $TS_FULL"
+if [ -n "$LAST_SYNCED_TAG" ]; then
+  git fetch $UPSTREAM_REMOTE tag "$LAST_SYNCED_TAG" --no-tags -q || echo "could not fetch tag $LAST_SYNCED_TAG from $UPSTREAM_REMOTE"
+  TAG_COMMIT=$(git rev-parse -q --verify "refs/tags/$LAST_SYNCED_TAG^{commit}" || true)
+  ACTUAL_BASE=$(git merge-base HEAD "$MERGE_BASE" || true)
+  if [ -n "$TAG_COMMIT" ] && [ "$ACTUAL_BASE" != "$TAG_COMMIT" ]; then
+    echo "warning: git will merge from $ACTUAL_BASE, not $LAST_SYNCED_TAG; expect false conflicts"
+  fi
+fi
+if ! git merge "$MERGE_BASE" -m "$MERGE_MSG"; then
   echo "merge failed, possibly due to conflicts"
   exit 1
 fi
@@ -110,7 +116,7 @@ git push -u origin chore/sync-upstream_$TS
 
 gh pr create --head $REPO_OWNER:chore/sync-upstream_$TS \
   --title "chore: sync with $DISPLAY_MERGE_BASE on $TS_FULL" \
-  --body "This PR was generated on $TS_FULL by merge-upstream.sh to sync the $TARGET_REPO main branch with $DISPLAY_MERGE_BASE." \
+  --body "This PR was generated on $TS_FULL by merge-upstream.sh to sync the $TARGET_REPO main branch with $DISPLAY_MERGE_BASE. Merge this PR with \"Create a merge commit\", never squash, so git keeps the upstream tag as a parent of main." \
   --base main \
   --repo $TARGET_REPO
 
