@@ -140,12 +140,16 @@ func uninstallAccount(s *session) error {
 	if err := tf.init(); err != nil {
 		return err
 	}
-	licenseKey, _ := tf.output("license_key")
-	s.run.AddSecret(licenseKey)
+	licenseKey, outputErr := tf.output("license_key")
 	if err := tf.destroy(); err != nil {
 		return err
 	}
-
+	if outputErr != nil {
+		fmt.Printf("%sWarning: couldn't read the sub-account's license key (%v), so the license key saved in %s was not removed. Remove it if it belongs to the sub-account.%s\n",
+			colorRed, outputErr, savedConfigFile, colorReset)
+		return nil
+	}
+	// Remove the licensekey from the env file if it matches the key we just deleted
 	if s.saved[licenseKeySetting.Env] == licenseKey {
 		s.forget(licenseKeySetting.Env)
 	}
