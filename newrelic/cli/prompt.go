@@ -107,6 +107,29 @@ func promptString(label string, validate func(string) error, secret bool) (strin
 	}
 }
 
+// promptBool asks a yes/no question, and returns def when the answer is empty.
+func promptBool(label string, def bool) bool {
+	choices := "[y/N]"
+	if def {
+		choices = "[Y/n]"
+	}
+	for {
+		fmt.Printf("%s %s: ", label, choices)
+		val, err := readLine()
+		if err != nil {
+			return def
+		}
+		switch strings.ToLower(val) {
+		case "":
+			return def
+		case "y", "yes":
+			return true
+		case "n", "no":
+			return false
+		}
+	}
+}
+
 func promptChoice(label string, options []string) (int, bool) {
 	for {
 		fmt.Printf("\n%s%s%s\n", colorCyan+colorBold, label, colorReset)

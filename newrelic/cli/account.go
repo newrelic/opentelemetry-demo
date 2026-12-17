@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -84,11 +85,14 @@ func installAccount(s *session) error {
 	}
 	s.run.AddSecret(licenseKey)
 
-	if os.Getenv(licenseKeySetting.Env) != "" {
-		fmt.Printf("%sWarning: %s is set in your environment and takes precedence over the new sub-account's license key saved by the CLI. Unset it to deploy to the sub-account.%s\n", colorRed, licenseKeySetting.Env, colorReset)
+	for _, st := range []setting{licenseKeySetting, accountIDSetting} {
+		if os.Getenv(st.Env) != "" {
+			fmt.Printf("%sWarning: %s is set in your environment and takes precedence over the new sub-account's value saved by the CLI. Unset it to deploy to the sub-account.%s\n", colorRed, st.Env, colorReset)
+		}
 	}
 	s.remember(licenseKeySetting.Env, licenseKey)
-	step("Sub-account %s created. Its license key is saved in %s for the next commands.", accountID, s.savedConfigPath())
+	s.remember(accountIDSetting.Env, accountID)
+	step("Sub-account %s created. Its license key and ID are saved in %s for the next commands.", accountID, s.savedConfigPath())
 	return nil
 }
 
@@ -140,18 +144,22 @@ func uninstallAccount(s *session) error {
 	if err := tf.init(); err != nil {
 		return err
 	}
-	licenseKey, outputErr := tf.output("license_key")
+	licenseKey, licenseErr := tf.output("license_key")
+	accountID, accountErr := tf.output("account_id")
 	if err := tf.destroy(); err != nil {
 		return err
 	}
-	if outputErr != nil {
-		fmt.Printf("%sWarning: couldn't read the sub-account's license key (%v), so the license key saved in %s was not removed. Remove it if it belongs to the sub-account.%s\n",
-			colorRed, outputErr, savedConfigFile, colorReset)
+	if err := errors.Join(licenseErr, accountErr); err != nil {
+		fmt.Printf("%sWarning: couldn't read the sub-account's license key and ID (%v), so the values saved in %s were not removed. Remove them if they belong to the sub-account.%s\n",
+			colorRed, err, savedConfigFile, colorReset)
 		return nil
 	}
-	// Remove the licensekey from the env file if it matches the key we just deleted
-	if s.saved[licenseKeySetting.Env] == licenseKey {
-		s.forget(licenseKeySetting.Env)
+	// Remove the values saved for the sub-account we just deleted, but not
+	// those of another account.
+	for env, deleted := range map[string]string{licenseKeySetting.Env: licenseKey, accountIDSetting.Env: accountID} {
+		if s.saved[env] == deleted {
+			s.forget(env)
+		}
 	}
 	return nil
 }

@@ -24,13 +24,10 @@ type action struct {
 }
 
 var (
-	deployFlags  = []setting{licenseKeySetting}
+	deployFlags  = []setting{licenseKeySetting, enableBrowserSetting, apiKeySetting, accountIDSetting}
+	k8sFlags     = append([]setting{openShiftSetting}, deployFlags...)
 	accountFlags = []setting{apiKeySetting}
 )
-
-func openShiftFlag(cmd *cobra.Command) {
-	cmd.Flags().Bool("openshift", false, "install for OpenShift; auto-detected when not set [$IS_OPENSHIFT_CLUSTER]")
-}
 
 func varFileFlag(cmd *cobra.Command) {
 	cmd.Flags().StringArray("var-file", nil, "Terraform variables file, applied after terraform.tfvars and *.auto.tfvars; repeat the flag for several")
@@ -38,8 +35,8 @@ func varFileFlag(cmd *cobra.Command) {
 
 var actions = []action{
 	{name: "install", short: "Install or update the demo, or create a New Relic sub-account for it", targets: []target{
-		{name: "k8s", short: "Deploy the demo to Kubernetes with Helm, or update an existing deployment", run: installK8s, flags: deployFlags, extra: openShiftFlag},
-		{name: "docker", short: "Deploy the demo with Docker Compose, or update an existing deployment", run: installDocker, flags: deployFlags},
+		{name: "k8s", short: "Deploy the demo to Kubernetes with Helm, or update an existing deployment", run: installK8s, flags: k8sFlags, extra: varFileFlag},
+		{name: "docker", short: "Deploy the demo with Docker Compose, or update an existing deployment", run: installDocker, flags: deployFlags, extra: varFileFlag},
 		{name: "account", short: "Create a New Relic sub-account and license key with Terraform, or update an existing one", run: installAccount, flags: accountFlags, extra: varFileFlag},
 	}},
 	{name: "uninstall", short: "Remove the demo, or delete its New Relic sub-account", targets: []target{

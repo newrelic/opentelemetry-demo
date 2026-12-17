@@ -5,9 +5,9 @@ Kubernetes (Helm) or Docker Compose. It can also create a New Relic sub-account
 for the demo with Terraform.
 
 > [!NOTE]
-> The CLI is being rebuilt in a series of pull requests. Browser monitoring,
-> alerts and SLOs, and validation will be added back in the next ones. Until
-> then, use the [scripts](../scripts) for them.
+> The CLI is being rebuilt in a series of pull requests. Alerts and SLOs, and
+> validation will be added back in the next ones. Until then, use the
+> [scripts](../scripts) for them.
 
 The CLI runs on a clone of this repository. It uses the Helm values and compose
 files in `newrelic/` as they are, so to customise a deployment you edit those
@@ -28,6 +28,9 @@ isn't `newrelic/`, the CLI fails without doing anything.
 | `k8s` | `kubectl`, `helm`, and access to a cluster |
 | `docker` | `docker` with Compose v2 |
 | `account` | `terraform`, `curl` and `jq` |
+
+`k8s` and `docker` also need `terraform`, `curl` and `jq` when they create the
+Browser application, see [Browser monitoring](#browser-monitoring).
 
 Building the CLI needs [Go](https://go.dev/dl/).
 
@@ -84,7 +87,9 @@ and installs two Helm releases: the New Relic Kubernetes OpenTelemetry
 collector and the OpenTelemetry Demo. It uses the chart versions in
 [`k8s/chart-versions.yaml`](../k8s/chart-versions.yaml) and the values in
 [`k8s/helm`](../k8s/helm). The region selects the collector's New Relic
-endpoint. `uninstall k8s` removes both releases and the namespace.
+endpoint. It also adds [Browser monitoring](#browser-monitoring) to the
+frontend, unless you turn it off. `uninstall k8s` removes both releases and the
+namespace.
 
 #### `docker`
 
@@ -92,8 +97,10 @@ endpoint. `uninstall k8s` removes both releases and the namespace.
 [`docker/docker-compose.yml`](../docker/docker-compose.yml) and the `.env` and
 `.env.override` files at the top of the repository. It pulls the images
 again on every run and recreates the containers. The license key and the region's OTLP
-endpoint are passed to Compose as environment variables. `uninstall docker`
-stops the containers and removes them, together with their volumes.
+endpoint are passed to Compose as environment variables. It also adds
+[Browser monitoring](#browser-monitoring) to the frontend, unless you turn it
+off. `uninstall docker` stops the containers and removes them, together with
+their volumes.
 
 #### `account`
 
@@ -115,6 +122,50 @@ group, and that the group's role can create license keys. Running
 `install account` again is safe.
 
 `uninstall account` deletes the sub-account, which also deletes everything in it.
+
+### Browser monitoring
+
+`install k8s` and `install docker` add New Relic Browser monitoring, with
+Session Replay, to the frontend. In a terminal they ask first, and the default
+answer is yes. Pass `--enable-browser=false` to leave it out. A script in the
+frontend injects the Browser agent into its pages. For Docker, it reads the
+Browser application details from environment variables:
+[`docker/config/monkey-patch.js`](../docker/config/monkey-patch.js), which
+[`docker/docker-compose-browser.yaml`](../docker/docker-compose-browser.yaml)
+adds to the compose files. For Kubernetes, the CLI fills in the placeholders of
+[`k8s/helm/nr-browser.yaml.tmpl`](../k8s/helm/nr-browser.yaml.tmpl) with the
+details, writes the result to a temporary file and passes it to Helm. Session
+Replay records 10% of the sessions, and all of those with errors. Both scripts
+have the rates.
+
+The CLI gets the Browser application from the first of these that applies:
+
+1. Your own application, when you set all of `NEW_RELIC_BROWSER_LICENSE_KEY`,
+   `NEW_RELIC_BROWSER_APPLICATION_ID`, `NEW_RELIC_BROWSER_ACCOUNT_ID`,
+   `NEW_RELIC_BROWSER_TRUST_KEY` and `NEW_RELIC_BROWSER_AGENT_ID`. Session
+   Replay has to be enabled in it already: the Terraform module only enables it
+   in the applications it creates.
+2. The application of the Terraform module
+   [`terraform/nr_browser`](../terraform/nr_browser), which has the account to
+   create it in, `--account-id`, and the application's name, `web_app_name`,
+   which is `frontend` by default. The CLI creates it the first time, and reads
+   it from the Terraform state afterwards. It needs `--api-key` and the other
+   Terraform settings, as described in [Terraform](#terraform). When you created
+   the sub-account with `install account`, the CLI saved its ID, so you don't
+   need to set `--account-id`.
+
+The CLI never saves the Browser application, so changes to it, or to your
+environment variables, apply the next time you install.
+
+The Browser agent reports to `bam.nr-data.net`, New Relic's US endpoint, so
+Browser monitoring only works with the US region for now. Pass
+`--enable-browser=false` for EU or JP.
+
+`uninstall k8s` and `uninstall docker` leave the Browser application that
+Terraform created in New Relic, and the next `install` uses it again.
+`uninstall account` deletes it with the sub-account. To delete only the
+application, run `terraform destroy` in
+[`terraform/nr_browser`](../terraform/nr_browser) with the same variables.
 
 ### Examples
 
@@ -157,8 +208,8 @@ When a required value is still missing, the CLI prompts for it in a terminal,
 and fails otherwise.
 
 After each command, the CLI saves the values it generated, such as the license
-key of a sub-account created by `install account`, and the values you entered
-at a prompt, to `newrelic/.nr-otel-demo.env` (gitignored, readable only by
+key and ID of a sub-account created by `install account`, and the values you
+entered at a prompt, to `newrelic/.nr-otel-demo.env` (gitignored, readable only by
 you), so later commands don't need them again. Values you pass as flags or
 environment variables are not saved.
 
@@ -179,13 +230,16 @@ one in this order of preference wins:
 they can hold values you don't want to commit. `--var-file` takes a path
 relative to the directory you run the CLI from, and can be repeated.
 
-Terraform-based targets (e.g. `account`) fail if `TF_VAR_newrelic_api_key` or
+Terraform-based targets (`account`, and `k8s` and `docker` when they create the
+Browser application) fail if `TF_VAR_newrelic_api_key` or
 `TF_VAR_newrelic_region` are set to a value different from the CLI's API key or
 region. The CLI takes these from `--api-key` and `--region`, from
 `NEW_RELIC_API_KEY` and `NEW_RELIC_REGION`, or from the saved configuration, in
-that order. Unset one of them to continue. When only one side has a value,
-Terraform gets that value, so the flags and the `NEW_RELIC_` variables work as
-defaults for the two Terraform variables.
+that order. The Browser module also takes the account ID in the same way, from
+`--account-id` and `NEW_RELIC_ACCOUNT_ID`, and checks it against
+`TF_VAR_newrelic_account_id`. Unset one of them to continue. When only one side
+has a value, Terraform gets that value, so the flags and the `NEW_RELIC_`
+variables work as defaults for these Terraform variables.
 
 In any case, the `.tfvars` files and `--var-file` override all of them. If you
 use vars files, make sure the region in them is the one you deploy to, as
@@ -218,6 +272,10 @@ These flags apply to every command.
 | Flag | Environment variable | Required | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `--license-key` | `NEW_RELIC_LICENSE_KEY` | Yes | | License key the demo sends data with |
+| `--enable-browser` | `NEW_RELIC_ENABLE_BROWSER` | No | on, asked in a terminal | Add Browser monitoring to the frontend |
+| `--api-key` | `NEW_RELIC_API_KEY` | To create the Browser application, here or in Terraform's configuration | | User API key, starting with `NRAK-`; passed to Terraform as `newrelic_api_key` |
+| `--account-id` | `NEW_RELIC_ACCOUNT_ID` | To create the Browser application, here or in Terraform's configuration | the sub-account of `install account` | Account to create the Browser application in; passed to Terraform as `newrelic_account_id` |
+| `--var-file` | | No | | Terraform variables file, applied after `terraform.tfvars` and `*.auto.tfvars`; can be repeated |
 | `--openshift` | `IS_OPENSHIFT_CLUSTER` | No | auto-detected | Install for OpenShift (`k8s` only) |
 
 `uninstall k8s` and `uninstall docker` have no flags of their own.

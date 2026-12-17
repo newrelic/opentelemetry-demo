@@ -39,7 +39,9 @@ components:
 
             // 2. Intercept the HTTP Stream
             const origCreate = http.createServer;
-            http.createServer = (handler) => origCreate.call(http, (req, res) => {
+            http.createServer = (...args) => {
+              const handler = typeof args[args.length - 1] === 'function' ? args.pop() : undefined;
+              return origCreate.call(http, ...args, (req, res) => {
               delete req.headers['accept-encoding'];
 
               const origSetHeader = res.setHeader;
@@ -84,4 +86,5 @@ components:
               };
 
               if (handler) handler(req, res);
-            });
+              });
+            };
