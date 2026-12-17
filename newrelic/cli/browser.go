@@ -7,6 +7,16 @@ import (
 	"strings"
 )
 
+// browserPlaceholders are the tokens of k8s/helm/nr-browser.yaml.tmpl and the
+// Browser application detail each one stands for.
+var browserPlaceholders = [][2]string{
+	{"{{ .LicenseKey }}", "NEW_RELIC_BROWSER_LICENSE_KEY"},
+	{"{{ .AppID }}", "NEW_RELIC_BROWSER_APPLICATION_ID"},
+	{"{{ .AccountID }}", "NEW_RELIC_BROWSER_ACCOUNT_ID"},
+	{"{{ .TrustKey }}", "NEW_RELIC_BROWSER_TRUST_KEY"},
+	{"{{ .AgentID }}", "NEW_RELIC_BROWSER_AGENT_ID"},
+}
+
 const moduleBrowser = "nr_browser"
 
 // browserApp holds the Browser application details, keyed by the
@@ -186,6 +196,39 @@ func envBrowserApp() browserApp {
 		fmt.Printf("Not using the Browser application in your environment: %s not set.\n", strings.Join(missing, ", "))
 	}
 	return nil
+}
+
+// renderBrowserValues fills in the Helm values template of the Browser agent
+// with the application's details. It writes them to a temporary file, as they
+// are credentials, and returns its path and a function that removes it.
+func renderBrowserValues(s *session, app browserApp) (string, func(), error) {
+	template, err := os.ReadFile(s.repo.Path("k8s", "helm", "nr-browser.yaml.tmpl"))
+	if err != nil {
+		return "", nil, err
+	}
+	pairs := make([]string, 0, 2*len(browserPlaceholders))
+	for _, p := range browserPlaceholders {
+		pairs = append(pairs, p[0], app[p[1]])
+	}
+	values := strings.NewReplacer(pairs...).Replace(string(template))
+	if i := strings.Index(values, "{{ ."); i >= 0 {
+		return "", nil, fmt.Errorf("nr-browser.yaml.tmpl has an unknown placeholder: %.20s", values[i:])
+	}
+	f, err := os.CreateTemp("", "nr-browser-*.yaml")
+	if err != nil {
+		return "", nil, err
+	}
+	remove := func() { os.Remove(f.Name()) }
+	if _, err := f.WriteString(values); err != nil {
+		f.Close()
+		remove()
+		return "", nil, err
+	}
+	if err := f.Close(); err != nil {
+		remove()
+		return "", nil, err
+	}
+	return f.Name(), remove, nil
 }
 
 func formatID(v any) string {

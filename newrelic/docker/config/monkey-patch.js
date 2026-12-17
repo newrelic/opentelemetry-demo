@@ -23,8 +23,9 @@ const nrsnippet = `
 
 const http = require("http");
 const origCreate = http.createServer;
-http.createServer = (handler) =>
-  origCreate.call(http, (req, res) => {
+http.createServer = (...args) => {
+  const handler = typeof args[args.length - 1] === "function" ? args.pop() : undefined;
+  return origCreate.call(http, ...args, (req, res) => {
     delete req.headers["accept-encoding"];
     const origHead = res.writeHead;
     res.writeHead = (...args) => {
@@ -51,3 +52,4 @@ http.createServer = (handler) =>
     };
     if (handler) handler(req, res);
   });
+};
