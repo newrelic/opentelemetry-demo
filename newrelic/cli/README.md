@@ -38,9 +38,9 @@ Until the CLI is released as a binary, build it from source. From
 with the right working directory:
 
 ```bash
-go build -o ../nr-otel-cli .
+go build -o ../nr-otel-demo .
 cd ..
-./nr-otel-cli --help
+./nr-otel-demo --help
 ```
 
 To run it without building, from `newrelic/cli`, pass the parent directory as
@@ -53,7 +53,7 @@ go run . <action> <target> --working-dir ..
 ## Usage
 
 ```bash
-./nr-otel-cli <action> <target> [flags]
+./nr-otel-demo <action> <target> [flags]
 ```
 
 | Action | Targets |
@@ -61,8 +61,8 @@ go run . <action> <target> --working-dir ..
 | `install` | `k8s`, `docker`, `account` |
 | `uninstall` | `k8s`, `docker`, `account` |
 
-Run `./nr-otel-cli` with no arguments in a terminal for an interactive menu.
-Run `./nr-otel-cli <action> <target> --help` for the flags of each command.
+Run `./nr-otel-demo` with no arguments in a terminal for an interactive menu.
+Run `./nr-otel-demo <action> <target> --help` for the flags of each command.
 
 `install` is idempotent, so you can run it again on an existing deployment to
 apply changes, for example after editing the Helm values. Helm only changes
@@ -121,13 +121,13 @@ group, and that the group's role can create license keys. Running
 Deploy to Kubernetes without prompts, for example in automation:
 
 ```bash
-./nr-otel-cli install k8s --license-key "$NEW_RELIC_LICENSE_KEY"
+./nr-otel-demo install k8s --license-key "$NEW_RELIC_LICENSE_KEY"
 ```
 
 Deploy with Docker Compose to the EU region:
 
 ```bash
-./nr-otel-cli install docker --license-key "$NEW_RELIC_LICENSE_KEY" --region EU
+./nr-otel-demo install docker --license-key "$NEW_RELIC_LICENSE_KEY" --region EU
 ```
 
 Create a sub-account without prompts, then deploy to it:
@@ -138,9 +138,9 @@ newrelic_parent_account_id = 1234567
 subaccount_name            = "OTel Demo"
 admin_group_name           = "Admins"
 EOF
-./nr-otel-cli install account --tf-auto-approve \
+./nr-otel-demo install account --tf-auto-approve \
   --api-key "$NEW_RELIC_API_KEY" --var-file account.tfvars
-./nr-otel-cli install k8s
+./nr-otel-demo install k8s
 ```
 
 ## Configuration
