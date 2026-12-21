@@ -135,6 +135,15 @@ func installK8s(s *session) error {
 	return nil
 }
 
+func waitK8s(s *session) error {
+	if err := checkCluster(s); err != nil {
+		return err
+	}
+	step("Waiting up to 5 minutes for all pods to be running")
+	return s.run.Run("kubectl", []string{"wait", "--for=jsonpath={.status.phase}=Running", "pod", "--all",
+		"-n", k8sNamespace, "--timeout=300s"}, nil)
+}
+
 func uninstallK8s(s *session) error {
 	c := &cleanup{}
 	if c.check("remove the demo from Kubernetes", checkCluster(s)) {

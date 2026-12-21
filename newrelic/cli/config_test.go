@@ -333,3 +333,68 @@ func TestNewSessionRejectsNonRepoDirectory(t *testing.T) {
 		t.Error("newSession() succeeded outside a newrelic/ directory")
 	}
 }
+
+func TestValidateUserAPIKey(t *testing.T) {
+	cases := []struct {
+		name    string
+		value   string
+		wantErr bool
+	}{
+		{"valid", "NRAK-" + strings.Repeat("A", 27), false},
+		{"too short", "NRAK-" + strings.Repeat("A", 26), true},
+		{"too long", "NRAK-" + strings.Repeat("A", 28), true},
+		{"wrong prefix", "NRAX-" + strings.Repeat("A", 27), true},
+		{"a license key", testLicenseKey(), true},
+		{"empty", "", true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := validateUserAPIKey(tc.value); (err != nil) != tc.wantErr {
+				t.Errorf("validateUserAPIKey() error = %v, wantErr %v", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestValidateNumber(t *testing.T) {
+	for value, wantErr := range map[string]bool{"1234567": false, "0": false, "": true, "12a": true, "-1": true, "1.5": true} {
+		if err := validateNumber(value); (err != nil) != wantErr {
+			t.Errorf("validateNumber(%q) error = %v, wantErr %v", value, err, wantErr)
+		}
+	}
+}
+
+func TestRequireValidateSettings(t *testing.T) {
+	validKey := "NRAK-" + strings.Repeat("A", 27)
+	cases := []struct {
+		name    string
+		setting setting
+		env     string
+		wantErr string
+		want    string
+	}{
+		{"API key missing", apiKeySetting, "", "missing --api-key (or the NEW_RELIC_API_KEY environment variable)", ""},
+		{"API key invalid", apiKeySetting, "nope", "invalid NEW_RELIC_API_KEY", ""},
+		{"API key valid", apiKeySetting, validKey, "", validKey},
+		{"account ID missing", accountIDSetting, "", "missing --account-id (or the NEW_RELIC_ACCOUNT_ID environment variable)", ""},
+		{"account ID invalid", accountIDSetting, "abc", "invalid NEW_RELIC_ACCOUNT_ID", ""},
+		{"account ID valid", accountIDSetting, "1234567", "", "1234567"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			clearNREnv(t)
+			t.Setenv(tc.setting.Env, tc.env)
+			s := newTestSession(t, newTestCmd(tc.setting))
+			got, err := s.require(tc.setting)
+			if tc.wantErr == "" {
+				if err != nil || got != tc.want {
+					t.Errorf("require() = %q, %v, want %q", got, err, tc.want)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Errorf("require() error = %v, want it to contain %q", err, tc.wantErr)
+			}
+		})
+	}
+}

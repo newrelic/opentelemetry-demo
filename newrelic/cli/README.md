@@ -5,9 +5,9 @@ Kubernetes (Helm) or Docker Compose. It can also create a New Relic sub-account
 for the demo with Terraform.
 
 > [!NOTE]
-> The CLI is being rebuilt in a series of pull requests. Alerts and SLOs, and
-> validation will be added back in the next ones. Until then, use the
-> [scripts](../scripts) for them.
+> The CLI is being rebuilt in a series of pull requests. Alerts and SLOs will be
+> added back in the next ones. Until then, use the [scripts](../scripts) for
+> them.
 
 The CLI runs on a clone of this repository. It uses the Helm values and compose
 files in `newrelic/` as they are, so to customise a deployment you edit those
@@ -64,8 +64,9 @@ don't call `kubectl`, `docker`, `terraform` or the network.
 
 | Action | Targets |
 | :--- | :--- |
-| `install` | `k8s`, `docker`, `account` |
-| `uninstall` | `k8s`, `docker`, `account` |
+| `install` | `account`, `browser`, `docker` `k8s` |
+| `uninstall` | `account`, `browser`, `docker` `k8s` |
+| `validate` | `docker`, `k8s`, `newrelic` |
 
 Run `./nr-otel-demo` with no arguments in a terminal for an interactive menu.
 Run `./nr-otel-demo <action> <target> --help` for the flags of each command.
@@ -78,6 +79,10 @@ idempotent by design.
 `uninstall` keeps going when a step fails, so it removes as much as it can, then
 lists the steps that failed and exits with an error. Run it again once you've
 fixed the cause.
+
+`validate k8s` and `validate docker` wait for the workloads to be running, pause
+30 seconds for data to arrive, and then check New Relic for data arriving by
+executing some NRQL queries. `validate newrelic` only does the check.
 
 ### Targets
 
@@ -174,6 +179,14 @@ Deploy to Kubernetes without prompts, for example in automation:
 ./nr-otel-demo install k8s --license-key "$NEW_RELIC_LICENSE_KEY"
 ```
 
+Deploy with Docker Compose, check New Relic and remove it again:
+
+```bash
+./nr-otel-demo install docker --license-key "$NEW_RELIC_LICENSE_KEY"
+./nr-otel-demo validate docker --api-key "$NEW_RELIC_API_KEY" --account-id 1234567 \
+  && ./nr-otel-demo uninstall docker
+```
+
 Deploy with Docker Compose to the EU region:
 
 ```bash
@@ -209,8 +222,9 @@ and fails otherwise.
 After each command, the CLI saves the values it generated, such as the license
 key of a sub-account created by `install account` or the details of a Browser
 application created by `install browser`, and the values you entered at a prompt, to `newrelic/.nr-otel-demo.env` (gitignored, readable only by
-you), so later commands don't need them again. Values you pass as flags or
-environment variables are not saved.
+you), so later commands don't need them again. This includes the User API key
+that `validate` asks for. Values you pass as flags or environment variables are
+not saved.
 
 ### Terraform
 
@@ -280,6 +294,16 @@ These flags apply to every command.
 
 `uninstall k8s` and `uninstall docker` have no flags of their own.
 
+#### `install browser` and `uninstall browser`
+
+Both commands take the same flags, as Terraform needs the variables to destroy
+the application too.
+
+| Flag | Environment variable | Required | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `--tf-auto-approve` | | Without a terminal | off | Apply Terraform changes without asking |
+| `--var-file` | | No | | Terraform variables file, applied after `terraform.tfvars` and `*.auto.tfvars`; can be repeated |
+
 #### `install account` and `uninstall account`
 
 Both commands take the same flags, as Terraform needs the variables to destroy
@@ -295,12 +319,9 @@ as described above. The module's required variables have no default, and the
 others use the default in
 [`variables.tf`](../terraform/nr_account/variables.tf).
 
-#### `install browser` and `uninstall browser`
-
-Both commands take the same flags, as Terraform needs the variables to destroy
-the application too.
+#### `validate k8s`, `validate docker` and `validate newrelic`
 
 | Flag | Environment variable | Required | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `--tf-auto-approve` | | Without a terminal | off | Apply Terraform changes without asking |
-| `--var-file` | | No | | Terraform variables file, applied after `terraform.tfvars` and `*.auto.tfvars`; can be repeated |
+| `--api-key` | `NEW_RELIC_API_KEY` | Yes | | User API key, starting with `NRAK-`, to query New Relic |
+| `--account-id` | `NEW_RELIC_ACCOUNT_ID` | Yes | | ID of the account the demo reports to |

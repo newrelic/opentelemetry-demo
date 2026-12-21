@@ -1,6 +1,10 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+	"time"
+)
 
 func composeArgs(s *session, browser bool, args ...string) []string {
 	base := []string{"compose",
@@ -59,6 +63,36 @@ func installDocker(s *session) error {
 	step("Done. It can take 2-5 minutes for workloads to start running with data arriving in New Relic.")
 	fmt.Println("Open the store at http://localhost:8080")
 	return nil
+}
+
+func waitDocker(s *session) error {
+	if err := checkTools("docker"); err != nil {
+		return err
+	}
+	env := composeEnv("", "", nil)
+	services, ok := s.run.Probe("docker", composeArgs(s, false, "config", "--services"), env)
+	if !ok {
+		return fmt.Errorf("could not list the Docker Compose services")
+	}
+	total := len(strings.Fields(services))
+
+	step("Waiting up to a minute for all %d containers to be running", total)
+	if s.run.DryRun {
+		return nil
+	}
+	for attempt := 1; ; attempt++ {
+		out, _ := s.run.Probe("docker", composeArgs(s, false, "ps", "--filter", "status=running", "-q"), env)
+		running := len(strings.Fields(out))
+		if running >= total {
+			fmt.Println("All containers are running.")
+			return nil
+		}
+		if attempt == 30 {
+			return fmt.Errorf("timed out waiting for containers: %d of %d running", running, total)
+		}
+		fmt.Printf("%d of %d containers running...\n", running, total)
+		time.Sleep(2 * time.Second)
+	}
 }
 
 func uninstallDocker(s *session) error {

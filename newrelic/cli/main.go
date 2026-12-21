@@ -24,8 +24,9 @@ type action struct {
 }
 
 var (
-	deployFlags = append([]setting{licenseKeySetting, browserEnabledSetting}, browserSettings...)
-	k8sFlags    = append([]setting{openShiftSetting}, deployFlags...)
+	validateFlags = []setting{apiKeySetting, accountIDSetting}
+	deployFlags   = append([]setting{licenseKeySetting, browserEnabledSetting}, browserSettings...)
+	k8sFlags      = append([]setting{openShiftSetting}, deployFlags...)
 )
 
 func terraformFlags(cmd *cobra.Command) {
@@ -39,6 +40,11 @@ var actions = []action{
 		{name: "docker", short: "Deploy the demo with Docker Compose, or update an existing deployment", run: installDocker, flags: deployFlags},
 		{name: "account", short: "Create a New Relic sub-account and license key with Terraform, or update an existing one", run: installAccount, extra: terraformFlags},
 		{name: "browser", short: "Create a New Relic Browser application with Terraform, or update an existing one", run: installBrowser, extra: terraformFlags},
+	}},
+	{name: "validate", short: "Check that the demo is running and reporting to New Relic", targets: []target{
+		{name: "k8s", short: "Wait for the Kubernetes pods, then check New Relic", run: validateDeployment(waitK8s), flags: validateFlags},
+		{name: "docker", short: "Wait for the Docker containers, then check New Relic", run: validateDeployment(waitDocker), flags: validateFlags},
+		{name: "newrelic", short: "Only check that the demo's telemetry is in New Relic", run: validateNewRelic, flags: validateFlags},
 	}},
 	{name: "uninstall", short: "Remove the demo, or delete its New Relic sub-account or Browser application", targets: []target{
 		{name: "k8s", short: "Remove the demo from Kubernetes", run: uninstallK8s},
