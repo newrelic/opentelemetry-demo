@@ -4,7 +4,11 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"os"
+	"slices"
 	"strings"
+
+	"gopkg.in/yaml.v3"
 )
 
 const (
@@ -122,12 +126,14 @@ func installK8s(s *session) error {
 		"--version", versions.OtelDemo, "-n", k8sNamespace,
 		"-f", s.repo.Path("k8s", "helm", "opentelemetry-demo.yaml")}
 	if app != nil {
-		demoArgs = append(demoArgs,
-			"-f", s.repo.Path("k8s", "helm", "nr-browser-agent.yaml"),
-			"--set-file", `components.frontend.mountedConfigMaps[0].data.monkey-patch\.js=`+s.repo.Path("browser", "monkey-patch.js"))
-		for i, k := range browserKeys {
-			demoArgs = append(demoArgs, "--set-string", fmt.Sprintf("components.frontend.envOverrides[%d].value=%s", i, app[k]))
+		agentValues := s.repo.Path("k8s", "helm", "nr-browser-agent.yaml")
+		envArgs, err := browserEnvArgs(agentValues, app)
+		if err != nil {
+			return err
 		}
+		demoArgs = append(demoArgs, "-f", agentValues,
+			"--set-file", `components.frontend.mountedConfigMaps[0].data.monkey-patch\.js=`+s.repo.Path("browser", "monkey-patch.js"))
+		demoArgs = append(demoArgs, envArgs...)
 	}
 	if isOpenShift {
 		demoArgs = append(demoArgs, "--set", "serviceAccount.create=false", "--set", "serviceAccount.name="+k8sNamespace)
@@ -155,4 +161,39 @@ func uninstallK8s(s *session) error {
 		}
 	}
 	return c.err()
+}
+
+// browserEnvArgs returns the Helm arguments that set the value of each Browser
+// environment variable in the frontend's envOverrides of the values file. The
+// index of each one is looked up by name, as Helm sets list items by position.
+func browserEnvArgs(valuesFile string, app browserApp) ([]string, error) {
+	data, err := os.ReadFile(valuesFile)
+	if err != nil {
+		return nil, err
+	}
+	var values struct {
+		Components struct {
+			Frontend struct {
+				EnvOverrides []struct {
+					Name string `yaml:"name"`
+				} `yaml:"envOverrides"`
+			} `yaml:"frontend"`
+		} `yaml:"components"`
+	}
+	if err := yaml.Unmarshal(data, &values); err != nil {
+		return nil, fmt.Errorf("parsing %s: %w", valuesFile, err)
+	}
+	names := make([]string, 0, len(browserKeys))
+	for _, o := range values.Components.Frontend.EnvOverrides {
+		names = append(names, o.Name)
+	}
+	args := make([]string, 0, 2*len(browserKeys))
+	for _, k := range browserKeys {
+		i := slices.Index(names, k)
+		if i < 0 {
+			return nil, fmt.Errorf("%s does not declare %s in the envOverrides of the frontend", valuesFile, k)
+		}
+		args = append(args, "--set-string", fmt.Sprintf("components.frontend.envOverrides[%d].value=%s", i, app[k]))
+	}
+	return args, nil
 }
