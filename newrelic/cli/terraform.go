@@ -1,0 +1,146 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+)
+
+// tfCommand is a Terraform command the CLI runs.
+type tfCommand string
+
+const (
+	tfInit    tfCommand = "init"
+	tfApply   tfCommand = "apply"
+	tfDestroy tfCommand = "destroy"
+	tfOutput  tfCommand = "output"
+)
+
+type terraform struct {
+	s        *session
+	dir      string
+	env      []string
+	varFiles []string
+}
+
+// terraform returns the module's runner. vars are set as TF_VAR_ environment
+// variables, which Terraform gives the lowest precedence, below terraform.tfvars,
+// *.auto.tfvars and the var files. Terraform reads every other TF_VAR_
+// variable of the environment as it is.
+func (s *session) terraform(module string, vars map[string]string) (*terraform, error) {
+	env := map[string]string{}
+	for k, v := range vars {
+		env["TF_VAR_"+k] = v
+	}
+	files, err := s.varFiles()
+	if err != nil {
+		return nil, err
+	}
+	return &terraform{s: s, dir: s.repo.Path("terraform", module), env: overrideEnv(env), varFiles: files}, nil
+}
+
+// varFiles returns the --var-file paths as absolute paths, as Terraform
+// resolves relative ones in the module's directory.
+func (s *session) varFiles() ([]string, error) {
+	paths, _ := s.cmd.Flags().GetStringArray("var-file")
+	files := make([]string, 0, len(paths))
+	for _, p := range paths {
+		abs, err := filepath.Abs(p)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := os.Stat(abs); err != nil {
+			return nil, fmt.Errorf("--var-file: %w", err)
+		}
+		files = append(files, abs)
+	}
+	return files, nil
+}
+
+// varArgs are the arguments that give a Terraform command the var files.
+func (t *terraform) varArgs() []string {
+	args := make([]string, len(t.varFiles))
+	for i, f := range t.varFiles {
+		args[i] = "-var-file=" + f
+	}
+	return args
+}
+
+func (t *terraform) args(args ...string) []string {
+	return append([]string{"-chdir=" + t.dir}, args...)
+}
+
+// hasState reports whether the module's local state holds any resources.
+func (t *terraform) hasState() bool {
+	data, err := os.ReadFile(filepath.Join(t.dir, "terraform.tfstate"))
+	if err != nil {
+		return false
+	}
+	var state struct {
+		Resources []json.RawMessage `json:"resources"`
+	}
+	return json.Unmarshal(data, &state) == nil && len(state.Resources) > 0
+}
+
+// init upgrades the providers within the module's version constraints, as the
+// lock files are gitignored and a stale one fails when a constraint is bumped.
+func (t *terraform) init() error {
+	_, err := t.execute(tfInit)
+	return err
+}
+
+// apply returns what Terraform printed, to tell why it failed.
+func (t *terraform) apply(extra ...string) (string, error) {
+	return t.execute(tfApply, extra...)
+}
+
+func (t *terraform) destroy() error {
+	_, err := t.execute(tfDestroy)
+	return err
+}
+
+func (t *terraform) output(name string) (string, error) {
+	return t.execute(tfOutput, name)
+}
+
+// execute runs a Terraform command, and returns what it printed. tfOutput takes
+// the name of the output as its only extra argument.
+//
+// Terraform shows the plan of tfApply and tfDestroy and asks for approval
+// itself, and for any variable that isn't set, unless the session has no
+// terminal. --tf-auto-approve skips the approval. Only these two commands
+// read the variables, so only they get the var files.
+func (t *terraform) execute(cmd tfCommand, extra ...string) (string, error) {
+	args := t.args(string(cmd))
+	switch cmd {
+	case tfInit:
+		return "", t.s.run.Run("terraform", append(args, "-input=false", "-upgrade"), t.env)
+	case tfOutput:
+		return t.s.run.Output("terraform", append(args, "-raw", extra[0]), t.env, "<"+extra[0]+">")
+	}
+	args = append(append(args, t.varArgs()...), extra...)
+	if t.s.autoApprove {
+		args = append(args, "-auto-approve")
+	}
+	if !t.s.interactive {
+		args = append(args, "-input=false")
+	}
+	return t.s.run.RunAttached("terraform", args, t.env)
+}
+
+// setTerraformDefault sets a Terraform variable unless TF_VAR_<name> is set.
+// Then it fails if the value differs from it. The values aren't shown, as one
+// is a secret.
+func setTerraformDefault(vars map[string]string, name, value, source string, equal func(a, b string) bool) error {
+	env := "TF_VAR_" + name
+	existing := os.Getenv(env)
+	if existing == "" {
+		vars[name] = value
+		return nil
+	}
+	if !equal(existing, value) {
+		return fmt.Errorf("%s and %s are both set, to different values: unset one of them", source, env)
+	}
+	return nil
+}
