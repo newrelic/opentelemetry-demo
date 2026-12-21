@@ -1,0 +1,43 @@
+components:
+  frontend:
+    command:
+      - /nodejs/bin/node
+      - --require=./Instrumentation.js
+      - --require=./monkey-patch.js
+      - server.js
+    envOverrides:
+      - name: NEW_RELIC_BROWSER_LICENSE_KEY
+        valueFrom:
+          secretKeyRef:
+            name: newrelic-browser
+            key: license-key
+      - name: NEW_RELIC_BROWSER_APPLICATION_ID
+        valueFrom:
+          secretKeyRef:
+            name: newrelic-browser
+            key: application-id
+      - name: NEW_RELIC_BROWSER_ACCOUNT_ID
+        valueFrom:
+          secretKeyRef:
+            name: newrelic-browser
+            key: account-id
+      - name: NEW_RELIC_BROWSER_TRUST_KEY
+        valueFrom:
+          secretKeyRef:
+            name: newrelic-browser
+            key: trust-key
+      - name: NEW_RELIC_BROWSER_AGENT_ID
+        valueFrom:
+          secretKeyRef:
+            name: newrelic-browser
+            key: agent-id
+      - name: NEW_RELIC_BROWSER_BEACON
+        valueFrom:
+          secretKeyRef:
+            name: newrelic-browser
+            key: beacon
+            optional: true
+    mountedConfigMaps:
+      - name: frontend-patch-volume
+        mountPath: /app/monkey-patch.js
+        subPath: monkey-patch.js
