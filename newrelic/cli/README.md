@@ -141,39 +141,22 @@ Session Replay, to the frontend. It is off unless you pass
 `--browser-enabled`, or answer yes when a terminal asks. Those commands take the Browser
 application's details from flags, environment variables or `newrelic/.nr-otel-demo.env`.
 In a terminal, the CLI asks for those that are missing, and saves them. Otherwise it
-fails and names the missing ones (see [flags](#install-k8s-and-install-docker)).
+fails and names the missing ones (see [config](#install-k8s-and-install-docker)).
 
-On Docker, the Browser application's details reach the frontend as
-environment variables, and the script that injects the agent,
-[`browser/monkey-patch.js`](../browser/monkey-patch.js), reads them. For
-Kubernetes, the CLI creates the secret `newrelic-browser` in the
-`opentelemetry-demo` namespace, with the keys `license-key`, `application-id`,
-`account-id`, `trust-key` and `agent-id`, and `beacon` for the region. It then passes
-[`k8s/helm/nr-browser-agent.yaml`](../k8s/helm/nr-browser-agent.yaml), which
-sets the frontend's variables from that secret, to Helm, and adds the script to
-the frontend's ConfigMap with `--set-file`. To do the same without the CLI,
-create the secret before installing the demo, and add the values file and the
-script to its `helm upgrade`:
+If you want to use a new New Relic Browser for your deployment, you'll have to first
+create it, e.g.:
 
-```shell
-kubectl -n opentelemetry-demo create secret generic newrelic-browser \
-  --from-literal=license-key="$NEW_RELIC_BROWSER_LICENSE_KEY" \
-  --from-literal=application-id="$NEW_RELIC_BROWSER_APPLICATION_ID" \
-  --from-literal=account-id="$NEW_RELIC_BROWSER_ACCOUNT_ID" \
-  --from-literal=trust-key="$NEW_RELIC_BROWSER_TRUST_KEY" \
-  --from-literal=agent-id="$NEW_RELIC_BROWSER_AGENT_ID" \
-  --from-literal=beacon="$NEW_RELIC_BROWSER_BEACON"
+```bash
+# Create browser app and save configuration in newrelic/.nr-otel-demo.env
+./nr-otel-cli install browser
 
-helm upgrade --install otel-demo open-telemetry/opentelemetry-demo \
-  ... \
-  -f k8s/helm/nr-browser-agent.yaml \
-  --set-file 'components.frontend.mountedConfigMaps[0].data.monkey-patch\.js=browser/monkey-patch.js'
+# Enable New Relic Browser agent using config in newrelic/.nr-otel-demo.env
+./nr-otel-cli install k8s --browser-enabled
 ```
 
-The Browser agent reports to the endpoint of the region, which the CLI takes
-from `--region` and sets in `NEW_RELIC_BROWSER_BEACON`: `bam.nr-data.net` for
-US, `bam.eu01.nr-data.net` for EU and `bam.jp.nr-data.net` for JP. Without the
-CLI, set that variable to the endpoint of your region, or leave it out for US.
+Alternatively, if you prefer to reuse an existing app, you can enter each of the
+details in an interactive prompt, or pass the required
+[config](#install-k8s-and-install-docker).
 
 `uninstall k8s` and `uninstall docker` leave the Browser application in New
 Relic. Use `uninstall browser` to delete one created with `install browser`.
