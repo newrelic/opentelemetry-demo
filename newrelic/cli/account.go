@@ -161,5 +161,9 @@ func uninstallAccount(s *session) error {
 			s.forget(env)
 		}
 	}
+	// The Browser application of the sub-account is deleted with it.
+	if s.saved["NEW_RELIC_BROWSER_ACCOUNT_ID"] == accountID {
+		s.forget(browserKeys...)
+	}
 	return nil
 }

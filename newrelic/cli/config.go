@@ -35,22 +35,35 @@ var (
 	apiKeySetting = setting{Env: "NEW_RELIC_API_KEY", Flag: "api-key", Usage: "New Relic User API key (starts with NRAK-)",
 		Secret: true, Validate: validateUserAPIKey}
 	accountIDSetting = setting{Env: "NEW_RELIC_ACCOUNT_ID", Flag: "account-id", Usage: "New Relic account ID the demo reports to",
-		Validate: validateAccountID}
+		Validate: validateNumber}
 
 	enableBrowserSetting = setting{Env: "NEW_RELIC_ENABLE_BROWSER", Flag: "enable-browser", Usage: "enable New Relic Browser monitoring on the frontend",
 		Prompt: "Enable New Relic Browser monitoring on the frontend?", Bool: true}
 	openShiftSetting = setting{Env: "IS_OPENSHIFT_CLUSTER", Flag: "openshift", Usage: "install for OpenShift; auto-detected when not set", Bool: true}
 )
 
-// browserKeys are the environment variables that describe a Browser
-// application. The frontend reads them, so they keep these names.
-var browserKeys = []string{
-	"NEW_RELIC_BROWSER_LICENSE_KEY",
-	"NEW_RELIC_BROWSER_APPLICATION_ID",
-	"NEW_RELIC_BROWSER_ACCOUNT_ID",
-	"NEW_RELIC_BROWSER_TRUST_KEY",
-	"NEW_RELIC_BROWSER_AGENT_ID",
+// browserSettings describe a Browser application. The frontend reads them as
+// environment variables, so they keep these names.
+var browserSettings = []setting{
+	{Env: "NEW_RELIC_BROWSER_LICENSE_KEY", Flag: "browser-license-key", Usage: "license key of the Browser application",
+		Prompt: "Browser application license key", Secret: true},
+	{Env: "NEW_RELIC_BROWSER_APPLICATION_ID", Flag: "browser-app-id", Usage: "ID of the Browser application",
+		Prompt: "Browser application ID", Validate: validateNumber},
+	{Env: "NEW_RELIC_BROWSER_ACCOUNT_ID", Flag: "browser-account-id", Usage: "ID of the account the Browser application is in",
+		Prompt: "Browser application account ID", Validate: validateNumber},
+	{Env: "NEW_RELIC_BROWSER_TRUST_KEY", Flag: "browser-trust-key", Usage: "trust key of the Browser application's account",
+		Prompt: "Browser application trust key"},
+	{Env: "NEW_RELIC_BROWSER_AGENT_ID", Flag: "browser-agent-id", Usage: "agent ID of the Browser application",
+		Prompt: "Browser application agent ID", Validate: validateNumber},
 }
+
+var browserKeys = func() []string {
+	keys := make([]string, len(browserSettings))
+	for i, st := range browserSettings {
+		keys[i] = st.Env
+	}
+	return keys
+}()
 
 const savedConfigFile = ".nr-otel-demo.env"
 
@@ -95,11 +108,10 @@ func newSession(cmd *cobra.Command) (*session, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, k := range []string{licenseKeySetting.Env, apiKeySetting.Env} {
+	for _, k := range []string{licenseKeySetting.Env, apiKeySetting.Env, browserSettings[0].Env} {
 		s.run.AddSecret(s.saved[k])
 		s.run.AddSecret(os.Getenv(k))
 	}
-	s.run.AddSecret(os.Getenv("NEW_RELIC_BROWSER_LICENSE_KEY"))
 	return s, nil
 }
 
@@ -272,7 +284,7 @@ func validateRegion(v string) error {
 	return fmt.Errorf("region must be US, EU or JP, got %q", v)
 }
 
-func validateAccountID(v string) error {
+func validateNumber(v string) error {
 	if _, err := strconv.ParseUint(v, 10, 64); err != nil {
 		return fmt.Errorf("must be a number")
 	}

@@ -52,7 +52,7 @@ func browserVars(s *session) (map[string]string, error) {
 		}
 	}
 	if id, source := s.lookup(accountIDSetting); id != "" {
-		if err := validateAccountID(id); err != nil {
+		if err := validateNumber(id); err != nil {
 			return nil, fmt.Errorf("invalid %s: %w", source, err)
 		}
 		if err := setTerraformDefault(vars, "newrelic_account_id", id, source, same); err != nil {
@@ -63,10 +63,10 @@ func browserVars(s *session) (map[string]string, error) {
 }
 
 // prepareBrowser returns the Browser application details for a deployment, or
-// nil when Browser monitoring is off. They come from the user's own
-// application in the NEW_RELIC_BROWSER_* environment variables, if all are
-// set, or else from the nr_browser Terraform state, creating the application
-// if there is none. They aren't saved, so they can't go stale.
+// nil when Browser monitoring is off. Each detail comes from a flag, the
+// environment or the saved configuration, or is asked for in a terminal. They
+// are created by install browser, or are those of an application the user
+// already has.
 //
 // It runs before the deployment changes anything, so a failure here leaves
 // the cluster or the containers as they were.
@@ -74,57 +74,99 @@ func prepareBrowser(s *session) (browserApp, error) {
 	if !s.enabled(enableBrowserSetting) {
 		return nil, nil
 	}
-	tf, err := s.terraform(moduleBrowser, nil)
-	if err != nil {
-		return nil, err
-	}
-	if app := envBrowserApp(); app != nil {
-		step("Using the Browser application from the NEW_RELIC_BROWSER_* environment variables")
-		s.run.AddSecret(app["NEW_RELIC_BROWSER_LICENSE_KEY"])
-		if tf.hasState() {
-			fmt.Println("The Browser application created earlier with Terraform isn't used, and stays in New Relic.")
+	if s.interactive {
+		for _, st := range browserSettings {
+			if s.get(st) == "" {
+				fmt.Println("Some details of the Browser application are not set. Enter them, or run install browser in another terminal to create an application and save them.")
+				break
+			}
 		}
-		return app, nil
 	}
-	if tf.hasState() {
-		step("Reading the Browser application details from Terraform")
-		if app, err := browserOutputs(tf); err == nil {
-			return app, nil
+	app := browserApp{}
+	for _, st := range browserSettings {
+		val, err := s.require(st)
+		if err != nil {
+			return nil, err
 		}
-		// For example, after a destroy that removed the ingest key but not
-		// the application. Applying the module puts back what's missing and
-		// keeps the existing application.
-		step("The nr_browser Terraform state is incomplete, applying it again to repair it")
-	} else {
-		step("Creating the Browser application with Terraform")
+		app[st.Env] = val
 	}
-	return createBrowserApp(s)
+	s.run.AddSecret(app[browserSettings[0].Env])
+	return app, nil
 }
 
-// createBrowserApp applies the nr_browser module and returns the details of
-// the Browser application from its outputs.
-func createBrowserApp(s *session) (browserApp, error) {
+func installBrowser(s *session) error {
 	if err := checkTools("terraform", "curl", "jq"); err != nil {
-		return nil, err
+		return err
 	}
 	if err := s.confirmTerraform(); err != nil {
-		return nil, err
+		return err
 	}
 	vars, err := browserVars(s)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	tf, err := s.terraform(moduleBrowser, vars)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if err := tf.init(); err != nil {
-		return nil, err
+		return err
 	}
+	step("Creating the Browser application")
 	if _, err := tf.apply(); err != nil {
-		return nil, err
+		return err
 	}
-	return browserOutputs(tf)
+	app, err := browserOutputs(tf)
+	if err != nil {
+		return err
+	}
+	for _, st := range browserSettings {
+		if os.Getenv(st.Env) != "" {
+			fmt.Printf("%sWarning: %s is set in your environment and takes precedence over the new Browser application's value saved by the CLI. Unset it to deploy with the new application.%s\n", colorRed, st.Env, colorReset)
+		}
+		s.remember(st.Env, app[st.Env])
+	}
+	step("Browser application %s created. Its details are saved in %s for the next commands. Install with --enable-browser to use it.", app["NEW_RELIC_BROWSER_APPLICATION_ID"], s.savedConfigPath())
+	return nil
+}
+
+func uninstallBrowser(s *session) error {
+	if err := checkTools("terraform", "curl", "jq"); err != nil {
+		return err
+	}
+	vars, err := browserVars(s)
+	if err != nil {
+		return err
+	}
+	tf, err := s.terraform(moduleBrowser, vars)
+	if err != nil {
+		return err
+	}
+	if !tf.hasState() {
+		fmt.Println("No Terraform state found for the Browser application, nothing to uninstall.")
+		return nil
+	}
+	if err := s.confirmTerraform(); err != nil {
+		return err
+	}
+	if err := tf.init(); err != nil {
+		return err
+	}
+	app, outputsErr := browserOutputs(tf)
+	if err := tf.destroy(); err != nil {
+		return err
+	}
+	if outputsErr != nil {
+		fmt.Printf("%sWarning: couldn't read the Browser application's details (%v), so the values saved in %s were not removed. Remove them if they belong to the application.%s\n",
+			colorRed, outputsErr, savedConfigFile, colorReset)
+		return nil
+	}
+	// Remove the values saved for the application we just deleted, but not
+	// those of another one.
+	if s.saved[browserSettings[0].Env] == app[browserSettings[0].Env] {
+		s.forget(browserKeys...)
+	}
+	return nil
 }
 
 func browserOutputs(tf *terraform) (browserApp, error) {
@@ -166,26 +208,6 @@ func browserOutputs(tf *terraform) (browserApp, error) {
 		return nil, fmt.Errorf("the nr_browser Terraform outputs are missing Browser application details")
 	}
 	return app, nil
-}
-
-// envBrowserApp returns the details of a Browser application the user
-// provides with the NEW_RELIC_BROWSER_* environment variables, or nil unless
-// all of them are set.
-func envBrowserApp() browserApp {
-	app := browserApp{}
-	var missing []string
-	for _, k := range browserKeys {
-		if app[k] = os.Getenv(k); app[k] == "" {
-			missing = append(missing, k)
-		}
-	}
-	if len(missing) == 0 {
-		return app
-	}
-	if len(missing) < len(browserKeys) {
-		fmt.Printf("Not using the Browser application in your environment: %s not set.\n", strings.Join(missing, ", "))
-	}
-	return nil
 }
 
 func formatID(v any) string {

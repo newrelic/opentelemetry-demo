@@ -28,9 +28,7 @@ isn't `newrelic/`, the CLI fails without doing anything.
 | `k8s` | `kubectl`, `helm`, and access to a cluster |
 | `docker` | `docker` with Compose v2 |
 | `account` | `terraform`, `curl` and `jq` |
-
-`k8s` and `docker` also need `terraform`, `curl` and `jq` when they create the
-Browser application, see [Browser monitoring](#browser-monitoring).
+| `browser` | `terraform`, `curl` and `jq` |
 
 Building the CLI needs [Go](https://go.dev/dl/).
 
@@ -123,15 +121,46 @@ group, and that the group's role can create license keys. Running
 
 `uninstall account` deletes the sub-account, which also deletes everything in it.
 
+#### `browser`
+
+`install browser` creates a New Relic Browser application with the Terraform
+module [`terraform/nr_browser`](../terraform/nr_browser), with Session Replay
+enabled. It needs `--api-key` and the ID of the account to create it in,
+`--account-id`, which is the sub-account's when you created it with
+`install account`. The name of the application, `web_app_name`, is `frontend`
+by default. The CLI saves the application's details in
+`newrelic/.nr-otel-demo.env`, so a following `install k8s` or `install docker`
+with `--enable-browser` uses them without prompting. `uninstall browser`
+deletes the application, and removes the saved details if they are its own.
+`uninstall account` also removes them when the application is in the account it
+deletes.
+
 ### Browser monitoring
 
 `install k8s` and `install docker` can add New Relic Browser monitoring, with
 Session Replay, to the frontend. It is off unless you ask for it: pass
 `--enable-browser`, or answer yes when a terminal asks, where the default
-answer is no. A script in the
-frontend injects the Browser agent into its pages. It reads the Browser
-application details from environment variables, and it is the same one for both
-installs: [`browser/monkey-patch.js`](../browser/monkey-patch.js).
+answer is no. These two commands never use Terraform. They take the Browser
+application's details from flags, environment variables or the saved
+configuration, as with the license key. In a terminal, the CLI asks for those
+that are missing, and saves them. Otherwise it fails and names the missing
+ones:
+
+| Flag | Environment variable |
+| :--- | :--- |
+| `--browser-license-key` | `NEW_RELIC_BROWSER_LICENSE_KEY` |
+| `--browser-app-id` | `NEW_RELIC_BROWSER_APPLICATION_ID` |
+| `--browser-account-id` | `NEW_RELIC_BROWSER_ACCOUNT_ID` |
+| `--browser-trust-key` | `NEW_RELIC_BROWSER_TRUST_KEY` |
+| `--browser-agent-id` | `NEW_RELIC_BROWSER_AGENT_ID` |
+
+They are those of your own Browser application, or of the one `install browser`
+creates and saves. An application of your own needs Session Replay enabled
+already, as only the Terraform module enables it.
+
+A script in the frontend injects the Browser agent into its pages. It reads the
+application's details from environment variables, and it is the same one for
+both installs: [`browser/monkey-patch.js`](../browser/monkey-patch.js).
 For Docker,
 [`docker/docker-compose-browser.yaml`](../docker/docker-compose-browser.yaml)
 mounts it and passes the variables on. For Kubernetes, the CLI passes
@@ -156,34 +185,12 @@ is sent to every browser that loads the store, so it is not a secret in that
 sense. Session Replay records 10% of the sessions, and all of those with
 errors. The rates are in the script.
 
-The CLI gets the Browser application from the first of these that applies:
-
-1. Your own application, when you set all of `NEW_RELIC_BROWSER_LICENSE_KEY`,
-   `NEW_RELIC_BROWSER_APPLICATION_ID`, `NEW_RELIC_BROWSER_ACCOUNT_ID`,
-   `NEW_RELIC_BROWSER_TRUST_KEY` and `NEW_RELIC_BROWSER_AGENT_ID`. Session
-   Replay has to be enabled in it already: the Terraform module only enables it
-   in the applications it creates.
-2. The application of the Terraform module
-   [`terraform/nr_browser`](../terraform/nr_browser), which has the account to
-   create it in, `--account-id`, and the application's name, `web_app_name`,
-   which is `frontend` by default. The CLI creates it the first time, and reads
-   it from the Terraform state afterwards. It needs `--api-key` and the other
-   Terraform settings, as described in [Terraform](#terraform). When you created
-   the sub-account with `install account`, the CLI saved its ID, so you don't
-   need to set `--account-id`.
-
-The CLI never saves the Browser application, so changes to it, or to your
-environment variables, apply the next time you install.
-
 The Browser agent reports to `bam.nr-data.net`, New Relic's US endpoint, so
 Browser monitoring only works with the US region for now, so leave it off for
 EU or JP.
 
-`uninstall k8s` and `uninstall docker` leave the Browser application that
-Terraform created in New Relic, and the next `install` uses it again.
-`uninstall account` deletes it with the sub-account. To delete only the
-application, run `terraform destroy` in
-[`terraform/nr_browser`](../terraform/nr_browser) with the same variables.
+`uninstall k8s` and `uninstall docker` leave the Browser application in New
+Relic. Use `uninstall browser` to delete one created with `install browser`.
 
 ### Examples
 
@@ -248,12 +255,11 @@ one in this order of preference wins:
 they can hold values you don't want to commit. `--var-file` takes a path
 relative to the directory you run the CLI from, and can be repeated.
 
-Terraform-based targets (`account`, and `k8s` and `docker` when they create the
-Browser application) fail if `TF_VAR_newrelic_api_key` or
+Terraform-based targets (`account` and `browser`) fail if `TF_VAR_newrelic_api_key` or
 `TF_VAR_newrelic_region` are set to a value different from the CLI's API key or
 region. The CLI takes these from `--api-key` and `--region`, from
 `NEW_RELIC_API_KEY` and `NEW_RELIC_REGION`, or from the saved configuration, in
-that order. The Browser module also takes the account ID in the same way, from
+that order. The `browser` target also takes the account ID in the same way, from
 `--account-id` and `NEW_RELIC_ACCOUNT_ID`, and checks it against
 `TF_VAR_newrelic_account_id`. Unset one of them to continue. When only one side
 has a value, Terraform gets that value, so the flags and the `NEW_RELIC_`
@@ -282,7 +288,7 @@ These flags apply to every command.
 | `--region` | `NEW_RELIC_REGION` | No | `US` | `US`, `EU` or `JP` |
 | `--verbose` | | No | off | Show the full output of `helm`, `kubectl`, `docker` and `terraform` |
 | `--dry-run` | | No | off | Print the commands without running them |
-| `--tf-auto-approve` | | Without a terminal, for `account` | off | Apply Terraform changes without asking |
+| `--tf-auto-approve` | | Without a terminal, for `account` and `browser` | off | Apply Terraform changes without asking |
 | `--working-dir` | | No | the current directory | The clone's `newrelic/` directory |
 
 #### `install k8s` and `install docker`
@@ -291,9 +297,11 @@ These flags apply to every command.
 | :--- | :--- | :--- | :--- | :--- |
 | `--license-key` | `NEW_RELIC_LICENSE_KEY` | Yes | | License key the demo sends data with |
 | `--enable-browser` | `NEW_RELIC_ENABLE_BROWSER` | No | off, asked in a terminal | Add Browser monitoring to the frontend |
-| `--api-key` | `NEW_RELIC_API_KEY` | To create the Browser application, here or in Terraform's configuration | | User API key, starting with `NRAK-`; passed to Terraform as `newrelic_api_key` |
-| `--account-id` | `NEW_RELIC_ACCOUNT_ID` | To create the Browser application, here or in Terraform's configuration | the sub-account of `install account` | Account to create the Browser application in; passed to Terraform as `newrelic_account_id` |
-| `--var-file` | | No | | Terraform variables file, applied after `terraform.tfvars` and `*.auto.tfvars`; can be repeated |
+| `--browser-license-key` | `NEW_RELIC_BROWSER_LICENSE_KEY` | With `--enable-browser` | the one `install browser` saved | See [Browser monitoring](#browser-monitoring) |
+| `--browser-app-id` | `NEW_RELIC_BROWSER_APPLICATION_ID` | With `--enable-browser` | the one `install browser` saved | |
+| `--browser-account-id` | `NEW_RELIC_BROWSER_ACCOUNT_ID` | With `--enable-browser` | the one `install browser` saved | |
+| `--browser-trust-key` | `NEW_RELIC_BROWSER_TRUST_KEY` | With `--enable-browser` | the one `install browser` saved | |
+| `--browser-agent-id` | `NEW_RELIC_BROWSER_AGENT_ID` | With `--enable-browser` | the one `install browser` saved | |
 | `--openshift` | `IS_OPENSHIFT_CLUSTER` | No | auto-detected | Install for OpenShift (`k8s` only) |
 
 `uninstall k8s` and `uninstall docker` have no flags of their own.
@@ -312,3 +320,14 @@ Every other variable of the module is set with Terraform's own configuration,
 as described above. The module's required variables have no default, and the
 others use the default in
 [`variables.tf`](../terraform/nr_account/variables.tf).
+
+#### `install browser` and `uninstall browser`
+
+Both commands take the same flags, as Terraform needs the variables to destroy
+the application too.
+
+| Flag | Environment variable | Required | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `--api-key` | `NEW_RELIC_API_KEY` | Yes, here or in Terraform's configuration | | User API key, starting with `NRAK-`; passed to Terraform as `newrelic_api_key` |
+| `--account-id` | `NEW_RELIC_ACCOUNT_ID` | Yes, here or in Terraform's configuration | the sub-account of `install account` | Account to create the Browser application in; passed to Terraform as `newrelic_account_id` |
+| `--var-file` | | No | | Terraform variables file, applied after `terraform.tfvars` and `*.auto.tfvars`; can be repeated |
