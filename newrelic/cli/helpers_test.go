@@ -11,7 +11,6 @@ import (
 
 func testLicenseKey() string { return strings.Repeat("a", 36) + "NRAL" }
 
-func testUserAPIKey() string { return "NRAK-" + strings.Repeat("A", 27) }
 
 func newTestCmd(settings ...setting) *cobra.Command {
 	cmd := &cobra.Command{Use: "test"}
