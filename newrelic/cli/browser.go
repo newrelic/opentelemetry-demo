@@ -30,7 +30,7 @@ func (b browserApp) complete() bool {
 // It runs before the deployment changes anything, so a failure here leaves
 // the cluster or the containers as they were.
 func prepareBrowser(s *session) (browserApp, error) {
-	if !s.enabled(enableBrowserSetting) {
+	if !s.enabled(browserEnabledSetting) {
 		return nil, nil
 	}
 	if s.interactive {
@@ -85,7 +85,7 @@ func installBrowser(s *session) error {
 		}
 		s.remember(st.Env, app[st.Env])
 	}
-	step("Browser application %s created. Its details are saved in %s for the next commands. Install with --enable-browser to use it.", app["NEW_RELIC_BROWSER_APPLICATION_ID"], s.savedConfigPath())
+	step("Browser application %s created. Its details are saved in %s for the next commands. Install with --browser-enabled to use it.", app["NEW_RELIC_BROWSER_APPLICATION_ID"], s.savedConfigPath())
 	return nil
 }
 

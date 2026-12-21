@@ -24,11 +24,12 @@ type action struct {
 }
 
 var (
-	deployFlags = append([]setting{licenseKeySetting, enableBrowserSetting}, browserSettings...)
+	deployFlags = append([]setting{licenseKeySetting, browserEnabledSetting}, browserSettings...)
 	k8sFlags    = append([]setting{openShiftSetting}, deployFlags...)
 )
 
-func varFileFlag(cmd *cobra.Command) {
+func terraformFlags(cmd *cobra.Command) {
+	cmd.Flags().Bool("tf-auto-approve", false, "apply Terraform changes without asking for approval; required without a terminal")
 	cmd.Flags().StringArray("var-file", nil, "Terraform variables file, applied after terraform.tfvars and *.auto.tfvars; repeat the flag for several")
 }
 
@@ -36,14 +37,14 @@ var actions = []action{
 	{name: "install", short: "Install or update the demo, or create a New Relic sub-account or Browser application for it", targets: []target{
 		{name: "k8s", short: "Deploy the demo to Kubernetes with Helm, or update an existing deployment", run: installK8s, flags: k8sFlags},
 		{name: "docker", short: "Deploy the demo with Docker Compose, or update an existing deployment", run: installDocker, flags: deployFlags},
-		{name: "account", short: "Create a New Relic sub-account and license key with Terraform, or update an existing one", run: installAccount, extra: varFileFlag},
-		{name: "browser", short: "Create a New Relic Browser application with Terraform, or update an existing one", run: installBrowser, extra: varFileFlag},
+		{name: "account", short: "Create a New Relic sub-account and license key with Terraform, or update an existing one", run: installAccount, extra: terraformFlags},
+		{name: "browser", short: "Create a New Relic Browser application with Terraform, or update an existing one", run: installBrowser, extra: terraformFlags},
 	}},
 	{name: "uninstall", short: "Remove the demo, or delete its New Relic sub-account or Browser application", targets: []target{
 		{name: "k8s", short: "Remove the demo from Kubernetes", run: uninstallK8s},
 		{name: "docker", short: "Stop and remove the Docker Compose deployment and its volumes", run: uninstallDocker},
-		{name: "account", short: "Delete the sub-account created with install account", run: uninstallAccount, extra: varFileFlag},
-		{name: "browser", short: "Delete the Browser application created with install browser", run: uninstallBrowser, extra: varFileFlag},
+		{name: "account", short: "Delete the sub-account created with install account", run: uninstallAccount, extra: terraformFlags},
+		{name: "browser", short: "Delete the Browser application created with install browser", run: uninstallBrowser, extra: terraformFlags},
 	}},
 }
 
@@ -84,7 +85,6 @@ func newRootCmd() *cobra.Command {
 	pf.String("working-dir", "", "the newrelic/ directory of a clone of the repository (default: the current directory)")
 	pf.Bool("dry-run", false, "print the commands that would run without running them")
 	pf.Bool("verbose", false, "show the full output of helm, kubectl, docker and terraform")
-	pf.Bool("tf-auto-approve", false, "apply Terraform changes without asking for approval; required without a terminal")
 	pf.String(regionSetting.Flag, "", fmt.Sprintf("%s [$%s]", regionSetting.Usage, regionSetting.Env))
 
 	for _, a := range actions {

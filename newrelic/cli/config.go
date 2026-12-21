@@ -33,7 +33,7 @@ var (
 	licenseKeySetting = setting{Env: "NEW_RELIC_LICENSE_KEY", Flag: "license-key", Usage: "New Relic license key (ends in NRAL)",
 		Prompt: "New Relic license key (ends in NRAL)", Secret: true, Validate: validateLicenseKey}
 
-	enableBrowserSetting = setting{Env: "NEW_RELIC_ENABLE_BROWSER", Flag: "enable-browser", Usage: "enable New Relic Browser monitoring on the frontend",
+	browserEnabledSetting = setting{Env: "NEW_RELIC_BROWSER_ENABLED", Flag: "browser-enabled", Usage: "enable New Relic Browser monitoring on the frontend",
 		Prompt: "Enable New Relic Browser monitoring on the frontend?", Bool: true}
 	openShiftSetting = setting{Env: "IS_OPENSHIFT_CLUSTER", Flag: "openshift", Usage: "install for OpenShift; auto-detected when not set", Bool: true}
 )
