@@ -32,8 +32,6 @@ var (
 
 	licenseKeySetting = setting{Env: "NEW_RELIC_LICENSE_KEY", Flag: "license-key", Usage: "New Relic license key (ends in NRAL)",
 		Prompt: "New Relic license key (ends in NRAL)", Secret: true, Validate: validateLicenseKey}
-	apiKeySetting = setting{Env: "NEW_RELIC_API_KEY", Flag: "api-key", Usage: "New Relic User API key (starts with NRAK-)",
-		Secret: true, Validate: validateUserAPIKey}
 
 	enableBrowserSetting = setting{Env: "NEW_RELIC_ENABLE_BROWSER", Flag: "enable-browser", Usage: "enable New Relic Browser monitoring on the frontend",
 		Prompt: "Enable New Relic Browser monitoring on the frontend?", Bool: true}
@@ -106,7 +104,7 @@ func newSession(cmd *cobra.Command) (*session, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, k := range []string{licenseKeySetting.Env, apiKeySetting.Env, browserSettings[0].Env} {
+	for _, k := range []string{licenseKeySetting.Env, browserSettings[0].Env} {
 		s.run.AddSecret(s.saved[k])
 		s.run.AddSecret(os.Getenv(k))
 	}
@@ -292,13 +290,6 @@ func validateNumber(v string) error {
 func validateLicenseKey(v string) error {
 	if len(v) != 40 || !strings.HasSuffix(v, "NRAL") {
 		return fmt.Errorf("must be 40 characters and end with NRAL")
-	}
-	return nil
-}
-
-func validateUserAPIKey(v string) error {
-	if !strings.HasPrefix(v, "NRAK-") || len(v) != 32 {
-		return fmt.Errorf("must start with NRAK- and be 32 characters")
 	}
 	return nil
 }

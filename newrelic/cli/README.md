@@ -125,9 +125,9 @@ group, and that the group's role can create license keys. Running
 
 `install browser` creates a New Relic Browser application with the Terraform
 module [`terraform/nr_browser`](../terraform/nr_browser), with Session Replay
-enabled. It needs `--api-key`, and the ID of the account to create it in
-and the name of the application, `web_app_name`, which is `frontend` by default,
-in Terraform's configuration. The CLI saves the application's details in
+enabled. Its variables are set with Terraform's own configuration: the User API
+key, the ID of the account to create it in, and the name of the application,
+`web_app_name`, which is `frontend` by default. The CLI saves the application's details in
 `newrelic/.nr-otel-demo.env`, so a following `install k8s` or `install docker`
 with `--enable-browser` uses them without prompting. `uninstall browser`
 deletes the application, and removes the saved details if they are its own.
@@ -213,8 +213,8 @@ newrelic_parent_account_id = 1234567
 subaccount_name            = "OTel Demo"
 admin_group_name           = "Admins"
 EOF
-./nr-otel-cli install account --tf-auto-approve \
-  --api-key "$NEW_RELIC_API_KEY" --var-file account.tfvars
+TF_VAR_newrelic_api_key="$NEW_RELIC_API_KEY" \
+  ./nr-otel-cli install account --tf-auto-approve --var-file account.tfvars
 ./nr-otel-cli install k8s
 ```
 
@@ -254,13 +254,16 @@ one in this order of preference wins:
 they can hold values you don't want to commit. `--var-file` takes a path
 relative to the directory you run the CLI from, and can be repeated.
 
-Terraform-based targets (`account` and `browser`) fail if `TF_VAR_newrelic_api_key` or
-`TF_VAR_newrelic_region` are set to a value different from the CLI's API key or
-region. The CLI takes these from `--api-key` and `--region`, from
-`NEW_RELIC_API_KEY` and `NEW_RELIC_REGION`, or from the saved configuration, in
-that order. Unset one of them to continue. When only one side
-has a value, Terraform gets that value, so the flags and the `NEW_RELIC_`
-variables work as defaults for these Terraform variables.
+The User API key, `newrelic_api_key`, is set only in these ways, and the CLI
+has no flag for it. Terraform prompts for it in a terminal when none of them
+sets it.
+
+Terraform-based targets (`account` and `browser`) fail if
+`TF_VAR_newrelic_region` is set to a value different from the CLI's region. The
+CLI takes it from `--region`, from `NEW_RELIC_REGION`, or from the saved
+configuration, in that order. Unset one of them to continue. When only one side
+has a value, Terraform gets that value, so the flag and the `NEW_RELIC_REGION`
+variable work as a default for this Terraform variable.
 
 In any case, the `.tfvars` files and `--var-file` override all of them. If you
 use vars files, make sure the region in them is the one you deploy to, as
@@ -305,12 +308,11 @@ These flags apply to every command.
 
 #### `install account` and `uninstall account`
 
-Both commands take the same flags, as Terraform needs the variables to destroy
+Both commands take the same flag, as Terraform needs the variables to destroy
 the sub-account too.
 
 | Flag | Environment variable | Required | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `--api-key` | `NEW_RELIC_API_KEY` | Yes, here or in Terraform's configuration | | User API key, starting with `NRAK-`; passed to Terraform as `newrelic_api_key` |
 | `--var-file` | | No | | Terraform variables file, applied after `terraform.tfvars` and `*.auto.tfvars`; can be repeated |
 
 Every other variable of the module is set with Terraform's own configuration,
@@ -320,10 +322,9 @@ others use the default in
 
 #### `install browser` and `uninstall browser`
 
-Both commands take the same flags, as Terraform needs the variables to destroy
+Both commands take the same flag, as Terraform needs the variables to destroy
 the application too.
 
 | Flag | Environment variable | Required | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `--api-key` | `NEW_RELIC_API_KEY` | Yes, here or in Terraform's configuration | | User API key, starting with `NRAK-`; passed to Terraform as `newrelic_api_key` |
 | `--var-file` | | No | | Terraform variables file, applied after `terraform.tfvars` and `*.auto.tfvars`; can be repeated |

@@ -131,8 +131,8 @@ func (t *terraform) execute(cmd tfCommand, extra ...string) (string, error) {
 }
 
 // terraformVars returns the variables the CLI sets for a module, which are
-// only those it also uses elsewhere: the region and User API key, when they
-// are set. Every other variable is left to Terraform.
+// only the region the CLI also uses elsewhere, when it is set. Every other
+// variable, such as the User API key, is left to Terraform.
 //
 // They are defaults, as Terraform gives TF_VAR_ environment variables the
 // lowest precedence: one that is already set is left alone. When the CLI has
@@ -147,14 +147,6 @@ func terraformVars(s *session) (map[string]string, error) {
 			return nil, err
 		}
 		if err := setTerraformDefault(vars, "newrelic_region", region, source, strings.EqualFold); err != nil {
-			return nil, err
-		}
-	}
-	if key, source := s.lookup(apiKeySetting); key != "" {
-		if err := validateUserAPIKey(key); err != nil {
-			return nil, fmt.Errorf("invalid %s: %w", source, err)
-		}
-		if err := setTerraformDefault(vars, "newrelic_api_key", key, source, func(a, b string) bool { return a == b }); err != nil {
 			return nil, err
 		}
 	}

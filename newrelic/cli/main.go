@@ -24,10 +24,8 @@ type action struct {
 }
 
 var (
-	deployFlags  = append([]setting{licenseKeySetting, enableBrowserSetting}, browserSettings...)
-	k8sFlags     = append([]setting{openShiftSetting}, deployFlags...)
-	accountFlags = []setting{apiKeySetting}
-	browserFlags = []setting{apiKeySetting}
+	deployFlags = append([]setting{licenseKeySetting, enableBrowserSetting}, browserSettings...)
+	k8sFlags    = append([]setting{openShiftSetting}, deployFlags...)
 )
 
 func varFileFlag(cmd *cobra.Command) {
@@ -38,14 +36,14 @@ var actions = []action{
 	{name: "install", short: "Install or update the demo, or create a New Relic sub-account or Browser application for it", targets: []target{
 		{name: "k8s", short: "Deploy the demo to Kubernetes with Helm, or update an existing deployment", run: installK8s, flags: k8sFlags},
 		{name: "docker", short: "Deploy the demo with Docker Compose, or update an existing deployment", run: installDocker, flags: deployFlags},
-		{name: "account", short: "Create a New Relic sub-account and license key with Terraform, or update an existing one", run: installAccount, flags: accountFlags, extra: varFileFlag},
-		{name: "browser", short: "Create a New Relic Browser application with Terraform, or update an existing one", run: installBrowser, flags: browserFlags, extra: varFileFlag},
+		{name: "account", short: "Create a New Relic sub-account and license key with Terraform, or update an existing one", run: installAccount, extra: varFileFlag},
+		{name: "browser", short: "Create a New Relic Browser application with Terraform, or update an existing one", run: installBrowser, extra: varFileFlag},
 	}},
 	{name: "uninstall", short: "Remove the demo, or delete its New Relic sub-account or Browser application", targets: []target{
 		{name: "k8s", short: "Remove the demo from Kubernetes", run: uninstallK8s},
 		{name: "docker", short: "Stop and remove the Docker Compose deployment and its volumes", run: uninstallDocker},
-		{name: "account", short: "Delete the sub-account created with install account", run: uninstallAccount, flags: accountFlags, extra: varFileFlag},
-		{name: "browser", short: "Delete the Browser application created with install browser", run: uninstallBrowser, flags: browserFlags, extra: varFileFlag},
+		{name: "account", short: "Delete the sub-account created with install account", run: uninstallAccount, extra: varFileFlag},
+		{name: "browser", short: "Delete the Browser application created with install browser", run: uninstallBrowser, extra: varFileFlag},
 	}},
 }
 
