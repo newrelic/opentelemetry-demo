@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"os"
 	"strings"
-
-	"gopkg.in/yaml.v3"
 )
 
 const moduleBrowser = "nr_browser"
@@ -188,36 +186,6 @@ func envBrowserApp() browserApp {
 		fmt.Printf("Not using the Browser application in your environment: %s not set.\n", strings.Join(missing, ", "))
 	}
 	return nil
-}
-
-// writeBrowserEnv writes the Browser application's details to a temporary Helm
-// values file, as they are credentials, and returns its path and a function
-// that removes it. It sets the environment variables that
-// k8s/helm/nr-browser-agent.yaml declares without values.
-func writeBrowserEnv(app browserApp) (string, func(), error) {
-	env := make([]map[string]string, 0, len(browserKeys))
-	for _, k := range browserKeys {
-		env = append(env, map[string]string{"name": k, "value": app[k]})
-	}
-	values, err := yaml.Marshal(map[string]any{"components": map[string]any{"frontend": map[string]any{"envOverrides": env}}})
-	if err != nil {
-		return "", nil, err
-	}
-	f, err := os.CreateTemp("", "nr-browser-*.yaml")
-	if err != nil {
-		return "", nil, err
-	}
-	remove := func() { os.Remove(f.Name()) }
-	if _, err := f.Write(values); err != nil {
-		f.Close()
-		remove()
-		return "", nil, err
-	}
-	if err := f.Close(); err != nil {
-		remove()
-		return "", nil, err
-	}
-	return f.Name(), remove, nil
 }
 
 func formatID(v any) string {
