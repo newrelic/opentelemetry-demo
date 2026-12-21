@@ -7,15 +7,30 @@ components:
       - server.js
     envOverrides:
       - name: NEW_RELIC_BROWSER_LICENSE_KEY
-        value: ""
+        valueFrom:
+          secretKeyRef:
+            name: newrelic-browser
+            key: license-key
       - name: NEW_RELIC_BROWSER_APPLICATION_ID
-        value: ""
+        valueFrom:
+          secretKeyRef:
+            name: newrelic-browser
+            key: application-id
       - name: NEW_RELIC_BROWSER_ACCOUNT_ID
-        value: ""
+        valueFrom:
+          secretKeyRef:
+            name: newrelic-browser
+            key: account-id
       - name: NEW_RELIC_BROWSER_TRUST_KEY
-        value: ""
+        valueFrom:
+          secretKeyRef:
+            name: newrelic-browser
+            key: trust-key
       - name: NEW_RELIC_BROWSER_AGENT_ID
-        value: ""
+        valueFrom:
+          secretKeyRef:
+            name: newrelic-browser
+            key: agent-id
     mountedConfigMaps:
       - name: frontend-patch-volume
         mountPath: /app/monkey-patch.js

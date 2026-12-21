@@ -4,16 +4,13 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"os"
-	"slices"
 	"strings"
-
-	"gopkg.in/yaml.v3"
 )
 
 const (
 	k8sNamespace      = "opentelemetry-demo"
 	licenseSecretName = "newrelic-license-key"
+	browserSecretName = "newrelic-browser"
 	otelDemoRelease   = "otel-demo"
 	nrK8sRelease      = "nr-k8s-otel-collector"
 )
@@ -88,25 +85,23 @@ func installK8s(s *session) error {
 		return err
 	}
 
-	step("Creating the %s namespace and license key secret", k8sNamespace)
+	step("Creating the %s namespace and its secrets", k8sNamespace)
 	if _, exists := s.run.Probe("kubectl", []string{"get", "namespace", k8sNamespace}, nil); !exists {
 		if err := s.run.Run("kubectl", []string{"create", "namespace", k8sNamespace}, nil); err != nil {
 			return err
 		}
 	}
-	// The secret goes through stdin so the key never appears in a command line.
-	secret, err := json.Marshal(map[string]any{
-		"apiVersion": "v1",
-		"kind":       "Secret",
-		"type":       "Opaque",
-		"metadata":   map[string]string{"name": licenseSecretName, "namespace": k8sNamespace},
-		"data":       map[string]string{"license-key": base64.StdEncoding.EncodeToString([]byte(licenseKey))},
-	})
-	if err != nil {
+	if err := applySecret(s, licenseSecretName, map[string]string{"license-key": licenseKey}); err != nil {
 		return err
 	}
-	if err := s.run.RunInput("kubectl", []string{"apply", "-f", "-"}, nil, secret); err != nil {
-		return err
+	if app != nil {
+		data := make(map[string]string, len(browserSecretKeys))
+		for env, key := range browserSecretKeys {
+			data[key] = app[env]
+		}
+		if err := applySecret(s, browserSecretName, data); err != nil {
+			return err
+		}
 	}
 
 	step("Installing the New Relic Kubernetes OpenTelemetry collector")
@@ -126,14 +121,8 @@ func installK8s(s *session) error {
 		"--version", versions.OtelDemo, "-n", k8sNamespace,
 		"-f", s.repo.Path("k8s", "helm", "opentelemetry-demo.yaml")}
 	if app != nil {
-		agentValues := s.repo.Path("k8s", "helm", "nr-browser-agent.yaml")
-		envArgs, err := browserEnvArgs(agentValues, app)
-		if err != nil {
-			return err
-		}
-		demoArgs = append(demoArgs, "-f", agentValues,
+		demoArgs = append(demoArgs, "-f", s.repo.Path("k8s", "helm", "nr-browser-agent.yaml"),
 			"--set-file", `components.frontend.mountedConfigMaps[0].data.monkey-patch\.js=`+s.repo.Path("browser", "monkey-patch.js"))
-		demoArgs = append(demoArgs, envArgs...)
 	}
 	if isOpenShift {
 		demoArgs = append(demoArgs, "--set", "serviceAccount.create=false", "--set", "serviceAccount.name="+k8sNamespace)
@@ -163,37 +152,33 @@ func uninstallK8s(s *session) error {
 	return c.err()
 }
 
-// browserEnvArgs returns the Helm arguments that set the value of each Browser
-// environment variable in the frontend's envOverrides of the values file. The
-// index of each one is looked up by name, as Helm sets list items by position.
-func browserEnvArgs(valuesFile string, app browserApp) ([]string, error) {
-	data, err := os.ReadFile(valuesFile)
+// browserSecretKeys are the keys of the Secret that holds the Browser
+// application's details, by the environment variable of the frontend that
+// each one sets in k8s/helm/nr-browser-agent.yaml.
+var browserSecretKeys = map[string]string{
+	"NEW_RELIC_BROWSER_LICENSE_KEY":    "license-key",
+	"NEW_RELIC_BROWSER_APPLICATION_ID": "application-id",
+	"NEW_RELIC_BROWSER_ACCOUNT_ID":     "account-id",
+	"NEW_RELIC_BROWSER_TRUST_KEY":      "trust-key",
+	"NEW_RELIC_BROWSER_AGENT_ID":       "agent-id",
+}
+
+// applySecret creates or updates a Secret of the demo's namespace. It goes
+// through stdin so its values never appear in a command line.
+func applySecret(s *session, name string, values map[string]string) error {
+	data := make(map[string]string, len(values))
+	for k, v := range values {
+		data[k] = base64.StdEncoding.EncodeToString([]byte(v))
+	}
+	secret, err := json.Marshal(map[string]any{
+		"apiVersion": "v1",
+		"kind":       "Secret",
+		"type":       "Opaque",
+		"metadata":   map[string]string{"name": name, "namespace": k8sNamespace},
+		"data":       data,
+	})
 	if err != nil {
-		return nil, err
+		return err
 	}
-	var values struct {
-		Components struct {
-			Frontend struct {
-				EnvOverrides []struct {
-					Name string `yaml:"name"`
-				} `yaml:"envOverrides"`
-			} `yaml:"frontend"`
-		} `yaml:"components"`
-	}
-	if err := yaml.Unmarshal(data, &values); err != nil {
-		return nil, fmt.Errorf("parsing %s: %w", valuesFile, err)
-	}
-	names := make([]string, 0, len(browserKeys))
-	for _, o := range values.Components.Frontend.EnvOverrides {
-		names = append(names, o.Name)
-	}
-	args := make([]string, 0, 2*len(browserKeys))
-	for _, k := range browserKeys {
-		i := slices.Index(names, k)
-		if i < 0 {
-			return nil, fmt.Errorf("%s does not declare %s in the envOverrides of the frontend", valuesFile, k)
-		}
-		args = append(args, "--set-string", fmt.Sprintf("components.frontend.envOverrides[%d].value=%s", i, app[k]))
-	}
-	return args, nil
+	return s.run.RunInput("kubectl", []string{"apply", "-f", "-"}, nil, secret)
 }

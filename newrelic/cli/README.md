@@ -129,7 +129,7 @@ enabled. Its variables are set with Terraform's own configuration: the User API
 key, the ID of the account to create it in, and the name of the application,
 `web_app_name`, which is `frontend` by default. The CLI saves the application's details in
 `newrelic/.nr-otel-demo.env`, so a following `install k8s` or `install docker`
-with `--enable-browser` uses them without prompting. `uninstall browser`
+with `--browser-enabled` uses them without prompting. `uninstall browser`
 deletes the application, and removes the saved details if they are its own.
 `uninstall account` also removes them when the application is in the account it
 deletes.
@@ -138,10 +138,36 @@ deletes.
 
 `install k8s` and `install docker` can add New Relic Browser monitoring, with
 Session Replay, to the frontend. It is off unless you pass
-`--enable-browser`, or answer yes when a terminal asks. Those commands take the Browser
+`--browser-enabled`, or answer yes when a terminal asks. Those commands take the Browser
 application's details from flags, environment variables or `newrelic/.nr-otel-demo.env`.
 In a terminal, the CLI asks for those that are missing, and saves them. Otherwise it
 fails and names the missing ones (see [flags](#install-k8s-and-install-docker)).
+
+On Docker, the Browser application's details reach the frontend as
+environment variables, and the script that injects the agent,
+[`browser/monkey-patch.js`](../browser/monkey-patch.js), reads them. For
+Kubernetes, the CLI creates the secret `newrelic-browser` in the
+`opentelemetry-demo` namespace, with the keys `license-key`, `application-id`,
+`account-id`, `trust-key` and `agent-id`. It then passes
+[`k8s/helm/nr-browser-agent.yaml`](../k8s/helm/nr-browser-agent.yaml), which
+sets the frontend's variables from that secret, to Helm, and adds the script to
+the frontend's ConfigMap with `--set-file`. To do the same without the CLI,
+create the secret before installing the demo, and add the values file and the
+script to its `helm upgrade`:
+
+```shell
+kubectl -n opentelemetry-demo create secret generic newrelic-browser \
+  --from-literal=license-key="$NEW_RELIC_BROWSER_LICENSE_KEY" \
+  --from-literal=application-id="$NEW_RELIC_BROWSER_APPLICATION_ID" \
+  --from-literal=account-id="$NEW_RELIC_BROWSER_ACCOUNT_ID" \
+  --from-literal=trust-key="$NEW_RELIC_BROWSER_TRUST_KEY" \
+  --from-literal=agent-id="$NEW_RELIC_BROWSER_AGENT_ID"
+
+helm upgrade --install otel-demo open-telemetry/opentelemetry-demo \
+  ... \
+  -f k8s/helm/nr-browser-agent.yaml \
+  --set-file 'components.frontend.mountedConfigMaps[0].data.monkey-patch\.js=browser/monkey-patch.js'
+```
 
 `uninstall k8s` and `uninstall docker` leave the Browser application in New
 Relic. Use `uninstall browser` to delete one created with `install browser`.
@@ -250,12 +276,12 @@ These flags apply to every command.
 | Flag | Environment variable | Required | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `--license-key` | `NEW_RELIC_LICENSE_KEY` | Yes | | License key the demo sends data with |
-| `--enable-browser` | `NEW_RELIC_ENABLE_BROWSER` | No | off | Add Browser monitoring to the frontend |
-| `--browser-license-key` | `NEW_RELIC_BROWSER_LICENSE_KEY` | With `--enable-browser` | | License key of the Browser application, as in `licenseKey` of its JavaScript snippet; it is sent to every browser that loads the store |
-| `--browser-app-id` | `NEW_RELIC_BROWSER_APPLICATION_ID` | With `--enable-browser` | | ID of the Browser application (`applicationID`) |
-| `--browser-account-id` | `NEW_RELIC_BROWSER_ACCOUNT_ID` | With `--enable-browser` | | ID of the account the Browser application is in (`accountID`) |
-| `--browser-trust-key` | `NEW_RELIC_BROWSER_TRUST_KEY` | With `--enable-browser` | | Trust key of the Browser application's account (`trustKey`) |
-| `--browser-agent-id` | `NEW_RELIC_BROWSER_AGENT_ID` | With `--enable-browser` | | Agent ID of the Browser application (`agentID`) |
+| `--browser-enabled` | `NEW_RELIC_BROWSER_ENABLED` | No | off | Add Browser monitoring to the frontend |
+| `--browser-license-key` | `NEW_RELIC_BROWSER_LICENSE_KEY` | With `--browser-enabled` | | License key of the Browser application, as in `licenseKey` of its JavaScript snippet; it is sent to every browser that loads the store |
+| `--browser-app-id` | `NEW_RELIC_BROWSER_APPLICATION_ID` | With `--browser-enabled` | | ID of the Browser application (`applicationID`) |
+| `--browser-account-id` | `NEW_RELIC_BROWSER_ACCOUNT_ID` | With `--browser-enabled` | | ID of the account the Browser application is in (`accountID`) |
+| `--browser-trust-key` | `NEW_RELIC_BROWSER_TRUST_KEY` | With `--browser-enabled` | | Trust key of the Browser application's account (`trustKey`) |
+| `--browser-agent-id` | `NEW_RELIC_BROWSER_AGENT_ID` | With `--browser-enabled` | | Agent ID of the Browser application (`agentID`) |
 | `--openshift` | `IS_OPENSHIFT_CLUSTER` | No | auto-detected | Install for OpenShift (`k8s` only) |
 
 `uninstall k8s` and `uninstall docker` have no flags of their own.
