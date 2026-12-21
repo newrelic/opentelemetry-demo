@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -14,11 +15,15 @@ import (
 // the saved config file, in that order of precedence, before prompting for it.
 // The environment variable name doubles as the key in the saved config file.
 type setting struct {
-	Env      string
-	Flag     string
-	Usage    string
-	Prompt   string
-	Secret   bool
+	Env    string
+	Flag   string
+	Usage  string
+	Prompt string
+	Secret bool
+	// Bool settings are yes/no flags. Default is the value when nothing sets
+	// them, and is also the answer a terminal prompt starts with.
+	Bool     bool
+	Default  bool
 	Validate func(string) error
 }
 
@@ -27,15 +32,45 @@ var (
 
 	licenseKeySetting = setting{Env: "NEW_RELIC_LICENSE_KEY", Flag: "license-key", Usage: "New Relic license key (ends in NRAL)",
 		Prompt: "New Relic license key (ends in NRAL)", Secret: true, Validate: validateLicenseKey}
-	apiKeySetting = setting{Env: "NEW_RELIC_API_KEY", Flag: "api-key", Usage: "New Relic User API key (starts with NRAK-)",
-		Secret: true, Validate: validateUserAPIKey}
+
+	browserEnabledSetting = setting{Env: "NEW_RELIC_BROWSER_ENABLED", Flag: "browser-enabled", Usage: "enable New Relic Browser monitoring on the frontend",
+		Prompt: "Enable New Relic Browser monitoring on the frontend?", Bool: true}
+	openShiftSetting = setting{Env: "IS_OPENSHIFT_CLUSTER", Flag: "openshift", Usage: "install for OpenShift; auto-detected when not set", Bool: true}
 )
+
+// browserSettings describe a Browser application. The frontend reads them as
+// environment variables, so they keep these names.
+var browserSettings = []setting{
+	{Env: "NEW_RELIC_BROWSER_LICENSE_KEY", Flag: "browser-license-key", Usage: "license key of the Browser application",
+		Prompt: "Browser application license key", Secret: true},
+	{Env: "NEW_RELIC_BROWSER_APPLICATION_ID", Flag: "browser-app-id", Usage: "ID of the Browser application",
+		Prompt: "Browser application ID", Validate: validateNumber},
+	{Env: "NEW_RELIC_BROWSER_ACCOUNT_ID", Flag: "browser-account-id", Usage: "ID of the account the Browser application is in",
+		Prompt: "Browser application account ID", Validate: validateNumber},
+	{Env: "NEW_RELIC_BROWSER_TRUST_KEY", Flag: "browser-trust-key", Usage: "trust key of the Browser application's account",
+		Prompt: "Browser application trust key"},
+	{Env: "NEW_RELIC_BROWSER_AGENT_ID", Flag: "browser-agent-id", Usage: "agent ID of the Browser application",
+		Prompt: "Browser application agent ID", Validate: validateNumber},
+}
+
+var browserKeys = func() []string {
+	keys := make([]string, len(browserSettings))
+	for i, st := range browserSettings {
+		keys[i] = st.Env
+	}
+	return keys
+}()
 
 const savedConfigFile = ".nr-otel-demo.env"
 
 func addFlags(cmd *cobra.Command, settings ...setting) {
 	for _, s := range settings {
-		cmd.Flags().String(s.Flag, "", fmt.Sprintf("%s [$%s]", s.Usage, s.Env))
+		usage := fmt.Sprintf("%s [$%s]", s.Usage, s.Env)
+		if s.Bool {
+			cmd.Flags().Bool(s.Flag, s.Default, usage)
+		} else {
+			cmd.Flags().String(s.Flag, "", usage)
+		}
 	}
 }
 
@@ -69,7 +104,7 @@ func newSession(cmd *cobra.Command) (*session, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, k := range []string{licenseKeySetting.Env, apiKeySetting.Env} {
+	for _, k := range []string{licenseKeySetting.Env, browserSettings[0].Env} {
 		s.run.AddSecret(s.saved[k])
 		s.run.AddSecret(os.Getenv(k))
 	}
@@ -88,13 +123,17 @@ func (s *session) lookup(st setting) (val, source string) {
 	} else if v := strings.TrimSpace(os.Getenv(st.Env)); v != "" {
 		val, source = v, st.Env
 	} else if v := s.saved[st.Env]; v != "" {
-		val, source = v, st.Env+" in "+savedConfigFile
+		val, source = v, savedSource(st)
 	}
 	val = strings.TrimSpace(val)
 	if st.Secret {
 		s.run.AddSecret(val)
 	}
 	return val, source
+}
+
+func savedSource(st setting) string {
+	return st.Env + " in " + savedConfigFile
 }
 
 func (s *session) get(st setting) string {
@@ -125,6 +164,19 @@ func (s *session) require(st setting) (string, error) {
 		s.run.AddSecret(val)
 	}
 	return val, nil
+}
+
+func (s *session) enabled(st setting) bool {
+	val, source := s.lookup(st)
+	answer := st.Default
+	if val != "" {
+		answer = parseBool(val)
+	}
+	if s.interactive && (val == "" || source == savedSource(st)) {
+		answer = promptBool(st.Prompt, answer)
+		s.remember(st.Env, strconv.FormatBool(answer))
+	}
+	return answer
 }
 
 func (s *session) region() (string, error) {
@@ -222,16 +274,16 @@ func validateRegion(v string) error {
 	return fmt.Errorf("region must be US, EU or JP, got %q", v)
 }
 
-func validateLicenseKey(v string) error {
-	if len(v) != 40 || !strings.HasSuffix(v, "NRAL") {
-		return fmt.Errorf("must be 40 characters and end with NRAL")
+func validateNumber(v string) error {
+	if _, err := strconv.ParseUint(v, 10, 64); err != nil {
+		return fmt.Errorf("must be a number")
 	}
 	return nil
 }
 
-func validateUserAPIKey(v string) error {
-	if !strings.HasPrefix(v, "NRAK-") || len(v) != 32 {
-		return fmt.Errorf("must start with NRAK- and be 32 characters")
+func validateLicenseKey(v string) error {
+	if len(v) != 40 || !strings.HasSuffix(v, "NRAL") {
+		return fmt.Errorf("must be 40 characters and end with NRAL")
 	}
 	return nil
 }

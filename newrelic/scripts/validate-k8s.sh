@@ -56,7 +56,7 @@ echo "Installing OpenTelemetry Demo and New Relic Collector Kubernetes resources
 cd "$SCRIPT_DIR/../cli" && \
   NEW_RELIC_REGION="$NEW_RELIC_REGION" \
   NEW_RELIC_LICENSE_KEY="$NEW_RELIC_LICENSE_KEY" \
-  NEW_RELIC_ENABLE_BROWSER=false \
+  NEW_RELIC_BROWSER_ENABLED=false \
   go run . install k8s --working-dir ..
 
 # Begin validation
