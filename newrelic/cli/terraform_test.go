@@ -43,7 +43,7 @@ func TestVarFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	cmd := &cobra.Command{Use: "test"}
-	varFileFlag(cmd)
+	cmd.Flags().StringArray("var-file", nil, "")
 	if err := cmd.Flags().Set("var-file", good); err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +56,7 @@ func TestVarFiles(t *testing.T) {
 	}
 
 	missing := &cobra.Command{Use: "test"}
-	varFileFlag(missing)
+	missing.Flags().StringArray("var-file", nil, "")
 	if err := missing.Flags().Set("var-file", filepath.Join(t.TempDir(), "missing.tfvars")); err != nil {
 		t.Fatal(err)
 	}

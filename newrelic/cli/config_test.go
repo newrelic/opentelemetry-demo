@@ -51,26 +51,6 @@ func TestValidateLicenseKey(t *testing.T) {
 	}
 }
 
-func TestValidateUserAPIKey(t *testing.T) {
-	cases := []struct {
-		name    string
-		value   string
-		wantErr bool
-	}{
-		{"valid", testUserAPIKey(), false},
-		{"wrong prefix", "NRAL-" + strings.Repeat("A", 27), true},
-		{"too short", "NRAK-" + strings.Repeat("A", 26), true},
-		{"too long", "NRAK-" + strings.Repeat("A", 28), true},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if err := validateUserAPIKey(tc.value); (err != nil) != tc.wantErr {
-				t.Errorf("validateUserAPIKey() error = %v, wantErr %v", err, tc.wantErr)
-			}
-		})
-	}
-}
-
 func TestParseBool(t *testing.T) {
 	cases := []struct {
 		value string

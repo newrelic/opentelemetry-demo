@@ -24,7 +24,7 @@ func TestRootCommand(t *testing.T) {
 	if root.Use != "nr-otel-demo" {
 		t.Errorf("root Use = %q, want nr-otel-demo", root.Use)
 	}
-	for _, flag := range []string{"working-dir", "dry-run", "verbose", "tf-auto-approve", "region"} {
+	for _, flag := range []string{"working-dir", "dry-run", "verbose", "region"} {
 		if root.PersistentFlags().Lookup(flag) == nil {
 			t.Errorf("root is missing the --%s flag", flag)
 		}
@@ -56,10 +56,10 @@ func TestTargetFlags(t *testing.T) {
 	}{
 		{[]string{"install", "k8s"}, []string{"license-key", "openshift"}, []string{"api-key"}},
 		{[]string{"install", "docker"}, []string{"license-key"}, []string{"openshift"}},
-		{[]string{"install", "account"}, []string{"api-key", "var-file"}, []string{"license-key"}},
+		{[]string{"install", "account"}, []string{"var-file", "tf-auto-approve"}, []string{"license-key"}},
 		{[]string{"uninstall", "k8s"}, nil, []string{"license-key", "api-key"}},
 		{[]string{"uninstall", "docker"}, nil, []string{"license-key", "api-key"}},
-		{[]string{"uninstall", "account"}, []string{"api-key", "var-file"}, []string{"license-key"}},
+		{[]string{"uninstall", "account"}, []string{"var-file", "tf-auto-approve"}, []string{"license-key"}},
 	}
 	for _, tc := range cases {
 		t.Run(strings.Join(tc.path, " "), func(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 
 func TestComposeArgs(t *testing.T) {
 	s := &session{repo: &Repo{Root: filepath.Join("clone", "newrelic")}}
-	got := composeArgs(s, "up", "--detach")
+	got := composeArgs(s, false, "up", "--detach")
 	want := []string{
 		"compose",
 		"--env-file", filepath.Join("clone", ".env"),
@@ -22,14 +22,14 @@ func TestComposeArgs(t *testing.T) {
 }
 
 func TestComposeEnv(t *testing.T) {
-	env := composeEnv("KEY123", "https://otlp.example:4318")
+	env := composeEnv("KEY123", "https://otlp.example:4318", nil)
 	if countEntry(env, "NEW_RELIC_LICENSE_KEY=KEY123") != 1 {
 		t.Errorf("license key not set once")
 	}
 	if countEntry(env, "NEW_RELIC_OTLP_ENDPOINT=https://otlp.example:4318") != 1 {
 		t.Errorf("endpoint not set once")
 	}
-	env = composeEnv("", "")
+	env = composeEnv("", "", nil)
 	if countKey(env, "NEW_RELIC_LICENSE_KEY") != 1 || countEntry(env, "NEW_RELIC_LICENSE_KEY=unused") != 1 {
 		t.Errorf("blank license key should fall back to unused")
 	}

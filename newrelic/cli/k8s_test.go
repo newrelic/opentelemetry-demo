@@ -23,7 +23,7 @@ func TestOpenShiftFlagAndEnv(t *testing.T) {
 			clearNREnv(t)
 			t.Setenv("IS_OPENSHIFT_CLUSTER", tc.env)
 			cmd := &cobra.Command{Use: "k8s"}
-			openShiftFlag(cmd)
+			addFlags(cmd, openShiftSetting)
 			if tc.flag != "" {
 				if err := cmd.Flags().Set("openshift", tc.flag); err != nil {
 					t.Fatal(err)
