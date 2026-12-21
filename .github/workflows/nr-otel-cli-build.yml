@@ -14,8 +14,13 @@ on:
       - "newrelic/cli/**"
       - ".github/workflows/nr-otel-cli-*.yml"
 
+concurrency:
+  group: nr-otel-cli-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
+    name: Build nr-otel-cli
     runs-on: ubuntu-latest
     defaults:
       run:
