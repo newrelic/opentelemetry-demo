@@ -130,7 +130,7 @@ Session Replay, to the frontend. In a terminal they ask first, and the default
 answer is yes. Pass `--enable-browser=false` to leave it out. A script in the
 frontend injects the Browser agent into its pages. It reads the Browser
 application details from environment variables, and it is the same one for both
-installs: [`docker/config/monkey-patch.js`](../docker/config/monkey-patch.js).
+installs: [`browser/monkey-patch.js`](../browser/monkey-patch.js).
 For Docker,
 [`docker/docker-compose-browser.yaml`](../docker/docker-compose-browser.yaml)
 mounts it and passes the variables on. For Kubernetes, the CLI puts it in a

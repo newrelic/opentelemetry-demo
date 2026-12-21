@@ -4,7 +4,7 @@
 services:
   frontend:
     volumes:
-      - ./config/monkey-patch.js:/app/monkey-patch.js:z
+      - ../browser/monkey-patch.js:/app/monkey-patch.js:z
     command:
       - "--require=./Instrumentation.js"
       - "--require=./monkey-patch.js"

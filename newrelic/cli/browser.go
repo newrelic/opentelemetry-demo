@@ -195,7 +195,7 @@ func envBrowserApp() browserApp {
 // details as environment variables. It writes them to a temporary file, as they
 // are credentials, and returns its path and a function that removes it.
 func renderBrowserValues(s *session, app browserApp) (string, func(), error) {
-	script, err := os.ReadFile(s.repo.Path("docker", "config", "monkey-patch.js"))
+	script, err := os.ReadFile(s.repo.Path("browser", "monkey-patch.js"))
 	if err != nil {
 		return "", nil, err
 	}
