@@ -1,0 +1,190 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+)
+
+const (
+	moduleBrowser    = "nr_browser"
+	browserBeaconEnv = "NEW_RELIC_BROWSER_BEACON"
+)
+
+var browserBeacons = map[string]string{
+	"US": "bam.nr-data.net",
+	"EU": "bam.eu01.nr-data.net",
+	"JP": "bam.jp.nr-data.net",
+}
+
+// browserApp holds the Browser application details, keyed by the
+// NEW_RELIC_BROWSER_* environment variable names the frontend reads.
+type browserApp map[string]string
+
+func (b browserApp) complete() bool {
+	for _, k := range browserKeys {
+		if b[k] == "" {
+			return false
+		}
+	}
+	return true
+}
+
+func prepareBrowser(s *session) (browserApp, error) {
+	if !s.enabled(browserEnabledSetting) {
+		return nil, nil
+	}
+	if s.interactive {
+		for _, st := range browserSettings {
+			if s.get(st) == "" {
+				fmt.Println("Some details of the Browser application are not set. Enter them, or run install browser in another terminal to create an application and save them.")
+				break
+			}
+		}
+	}
+	app := browserApp{}
+	for _, st := range browserSettings {
+		val, err := s.require(st)
+		if err != nil {
+			return nil, err
+		}
+		app[st.Env] = val
+	}
+	s.run.AddSecret(app[browserSettings[0].Env])
+	region, err := s.region()
+	if err != nil {
+		return nil, err
+	}
+	app[browserBeaconEnv] = browserBeacons[region]
+	return app, nil
+}
+
+func installBrowser(s *session) error {
+	if err := checkTools("terraform", "curl", "jq"); err != nil {
+		return err
+	}
+	if err := s.confirmTerraform(); err != nil {
+		return err
+	}
+	vars, err := terraformVars(s)
+	if err != nil {
+		return err
+	}
+	tf, err := s.terraform(moduleBrowser, vars)
+	if err != nil {
+		return err
+	}
+	if err := tf.init(); err != nil {
+		return err
+	}
+	step("Creating the Browser application")
+	if _, err := tf.apply(); err != nil {
+		return err
+	}
+	app, err := browserOutputs(tf)
+	if err != nil {
+		return err
+	}
+	for _, st := range browserSettings {
+		if v := os.Getenv(st.Env); v != "" && v != app[st.Env] {
+			fmt.Printf("%sWarning: %s is set in your environment and takes precedence over the new Browser application's value saved by the CLI. Unset it to deploy with the new application.%s\n", colorRed, st.Env, colorReset)
+		}
+		s.remember(st.Env, app[st.Env])
+	}
+	step("Browser application %s created. Its details are saved in %s for the next commands. Install with --browser-enabled to use it.", app["NEW_RELIC_BROWSER_APPLICATION_ID"], s.savedConfigPath())
+	return nil
+}
+
+func uninstallBrowser(s *session) error {
+	if err := checkTools("terraform", "curl", "jq"); err != nil {
+		return err
+	}
+	vars, err := terraformVars(s)
+	if err != nil {
+		return err
+	}
+	tf, err := s.terraform(moduleBrowser, vars)
+	if err != nil {
+		return err
+	}
+	if !tf.hasState() {
+		fmt.Println("No Terraform state found for the Browser application, nothing to uninstall.")
+		return nil
+	}
+	if err := s.confirmTerraform(); err != nil {
+		return err
+	}
+	if err := tf.init(); err != nil {
+		return err
+	}
+	app, outputsErr := browserOutputs(tf)
+	if err := tf.destroy(); err != nil {
+		warnSavedValuesKept("Browser application's")
+		return err
+	}
+	if outputsErr != nil {
+		fmt.Printf("%sWarning: couldn't read the Browser application's details (%v), so the values saved in %s were not removed. Remove them if they belong to the application.%s\n",
+			colorRed, outputsErr, savedConfigFile, colorReset)
+		return nil
+	}
+	// Remove the values saved for the application we just deleted, but not
+	// those of another one.
+	if s.saved[browserSettings[0].Env] == app[browserSettings[0].Env] {
+		s.forget(browserKeys...)
+	}
+	return nil
+}
+
+func browserOutputs(tf *terraform) (browserApp, error) {
+	licenseKey, err := tf.output("browser_license_key")
+	if err != nil {
+		return nil, err
+	}
+	tf.s.run.AddSecret(licenseKey)
+	app := browserApp{"NEW_RELIC_BROWSER_LICENSE_KEY": licenseKey}
+	if tf.s.run.DryRun {
+		for _, k := range browserKeys[1:] {
+			app[k] = "<" + k + ">"
+		}
+		return app, nil
+	}
+
+	jsConfig, err := tf.output("browser_js_config")
+	if err != nil {
+		return nil, err
+	}
+	var cfg struct {
+		Info struct {
+			AppID any `json:"applicationID"`
+		} `json:"info"`
+		LoaderConfig struct {
+			AccountID any `json:"accountID"`
+			TrustKey  any `json:"trustKey"`
+			AgentID   any `json:"agentID"`
+		} `json:"loader_config"`
+	}
+	if err := json.Unmarshal([]byte(jsConfig), &cfg); err != nil {
+		return nil, fmt.Errorf("parsing the browser_js_config Terraform output: %w", err)
+	}
+	app["NEW_RELIC_BROWSER_APPLICATION_ID"] = formatID(cfg.Info.AppID)
+	app["NEW_RELIC_BROWSER_ACCOUNT_ID"] = formatID(cfg.LoaderConfig.AccountID)
+	app["NEW_RELIC_BROWSER_TRUST_KEY"] = formatID(cfg.LoaderConfig.TrustKey)
+	app["NEW_RELIC_BROWSER_AGENT_ID"] = formatID(cfg.LoaderConfig.AgentID)
+	if !app.complete() {
+		return nil, fmt.Errorf("the nr_browser Terraform outputs are missing Browser application details")
+	}
+	return app, nil
+}
+
+func formatID(v any) string {
+	switch val := v.(type) {
+	case float64:
+		return fmt.Sprintf("%.0f", val)
+	case string:
+		return val
+	case nil:
+		return ""
+	default:
+		return fmt.Sprintf("%v", val)
+	}
+}

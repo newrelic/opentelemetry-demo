@@ -4,13 +4,13 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"os"
 	"strings"
 )
 
 const (
 	k8sNamespace      = "opentelemetry-demo"
 	licenseSecretName = "newrelic-license-key"
+	browserSecretName = "newrelic-browser"
 	otelDemoRelease   = "otel-demo"
 	nrK8sRelease      = "nr-k8s-otel-collector"
 )
@@ -20,13 +20,10 @@ var helmRepos = [][2]string{
 	{"open-telemetry", "https://open-telemetry.github.io/opentelemetry-helm-charts"},
 }
 
-// openShift resolves --openshift, then IS_OPENSHIFT_CLUSTER, and otherwise
+// openShift resolves --openshift or IS_OPENSHIFT_CLUSTER, and otherwise
 // detects OpenShift from the cluster's API groups.
 func openShift(s *session) bool {
-	if f := s.cmd.Flags().Lookup("openshift"); f != nil && f.Changed {
-		return parseBool(f.Value.String())
-	}
-	if v := os.Getenv("IS_OPENSHIFT_CLUSTER"); v != "" {
+	if v := s.get(openShiftSetting); v != "" {
 		return parseBool(v)
 	}
 	out, ok := s.run.Probe("kubectl", []string{"api-versions"}, nil)
@@ -72,6 +69,10 @@ func installK8s(s *session) error {
 	if err != nil {
 		return err
 	}
+	app, err := prepareBrowser(s)
+	if err != nil {
+		return err
+	}
 	isOpenShift := openShift(s)
 
 	step("Adding Helm repositories")
@@ -84,25 +85,23 @@ func installK8s(s *session) error {
 		return err
 	}
 
-	step("Creating the %s namespace and license key secret", k8sNamespace)
+	step("Creating the %s namespace and its secrets", k8sNamespace)
 	if _, exists := s.run.Probe("kubectl", []string{"get", "namespace", k8sNamespace}, nil); !exists {
 		if err := s.run.Run("kubectl", []string{"create", "namespace", k8sNamespace}, nil); err != nil {
 			return err
 		}
 	}
-	// The secret goes through stdin so the key never appears in a command line.
-	secret, err := json.Marshal(map[string]any{
-		"apiVersion": "v1",
-		"kind":       "Secret",
-		"type":       "Opaque",
-		"metadata":   map[string]string{"name": licenseSecretName, "namespace": k8sNamespace},
-		"data":       map[string]string{"license-key": base64.StdEncoding.EncodeToString([]byte(licenseKey))},
-	})
-	if err != nil {
+	if err := applySecret(s, licenseSecretName, map[string]string{"license-key": licenseKey}); err != nil {
 		return err
 	}
-	if err := s.run.RunInput("kubectl", []string{"apply", "-f", "-"}, nil, secret); err != nil {
-		return err
+	if app != nil {
+		data := make(map[string]string, len(browserSecretKeys))
+		for env, key := range browserSecretKeys {
+			data[key] = app[env]
+		}
+		if err := applySecret(s, browserSecretName, data); err != nil {
+			return err
+		}
 	}
 
 	step("Installing the New Relic Kubernetes OpenTelemetry collector")
@@ -121,6 +120,10 @@ func installK8s(s *session) error {
 	demoArgs := []string{"upgrade", "--install", otelDemoRelease, "open-telemetry/opentelemetry-demo",
 		"--version", versions.OtelDemo, "-n", k8sNamespace,
 		"-f", s.repo.Path("k8s", "helm", "opentelemetry-demo.yaml")}
+	if app != nil {
+		demoArgs = append(demoArgs, "-f", s.repo.Path("k8s", "helm", "nr-browser-agent.yaml"),
+			"--set-file", `components.frontend.mountedConfigMaps[0].data.monkey-patch\.js=`+s.repo.Path("browser", "monkey-patch.js"))
+	}
 	if isOpenShift {
 		demoArgs = append(demoArgs, "--set", "serviceAccount.create=false", "--set", "serviceAccount.name="+k8sNamespace)
 	}
@@ -147,4 +150,31 @@ func uninstallK8s(s *session) error {
 		}
 	}
 	return c.err()
+}
+
+var browserSecretKeys = map[string]string{
+	"NEW_RELIC_BROWSER_LICENSE_KEY":    "license-key",
+	"NEW_RELIC_BROWSER_APPLICATION_ID": "application-id",
+	"NEW_RELIC_BROWSER_ACCOUNT_ID":     "account-id",
+	"NEW_RELIC_BROWSER_TRUST_KEY":      "trust-key",
+	"NEW_RELIC_BROWSER_AGENT_ID":       "agent-id",
+	browserBeaconEnv:                   "beacon",
+}
+
+func applySecret(s *session, name string, values map[string]string) error {
+	data := make(map[string]string, len(values))
+	for k, v := range values {
+		data[k] = base64.StdEncoding.EncodeToString([]byte(v))
+	}
+	secret, err := json.Marshal(map[string]any{
+		"apiVersion": "v1",
+		"kind":       "Secret",
+		"type":       "Opaque",
+		"metadata":   map[string]string{"name": name, "namespace": k8sNamespace},
+		"data":       data,
+	})
+	if err != nil {
+		return err
+	}
+	return s.run.RunInput("kubectl", []string{"apply", "-f", "-"}, nil, secret)
 }

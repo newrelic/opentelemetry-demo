@@ -13,37 +13,6 @@ const (
 	licenseKeyWait     = 60 * time.Second
 )
 
-// accountVars returns the variables the CLI sets for the module, which are
-// only those it also uses elsewhere: the region and User API key, when they
-// are set. Every other variable is left to Terraform.
-//
-// They are defaults, as Terraform gives TF_VAR_ environment variables the
-// lowest precedence: one that is already set is left alone. When the CLI has
-// a different value, from a flag, a NEW_RELIC_ variable or the saved
-// configuration, it fails as the two answers disagree.
-func accountVars(s *session) (map[string]string, error) {
-	vars := map[string]string{}
-	region, source := s.lookup(regionSetting)
-	if region != "" {
-		var err error
-		if region, err = s.region(); err != nil {
-			return nil, err
-		}
-		if err := setTerraformDefault(vars, "newrelic_region", region, source, strings.EqualFold); err != nil {
-			return nil, err
-		}
-	}
-	if key, source := s.lookup(apiKeySetting); key != "" {
-		if err := validateUserAPIKey(key); err != nil {
-			return nil, fmt.Errorf("invalid %s: %w", source, err)
-		}
-		if err := setTerraformDefault(vars, "newrelic_api_key", key, source, func(a, b string) bool { return a == b }); err != nil {
-			return nil, err
-		}
-	}
-	return vars, nil
-}
-
 func installAccount(s *session) error {
 	if err := checkTools("terraform", "curl", "jq"); err != nil {
 		return err
@@ -51,7 +20,7 @@ func installAccount(s *session) error {
 	if err := s.confirmTerraform(); err != nil {
 		return err
 	}
-	vars, err := accountVars(s)
+	vars, err := terraformVars(s)
 	if err != nil {
 		return err
 	}
@@ -122,7 +91,7 @@ func uninstallAccount(s *session) error {
 	if err := checkTools("terraform", "curl", "jq"); err != nil {
 		return err
 	}
-	vars, err := accountVars(s)
+	vars, err := terraformVars(s)
 	if err != nil {
 		return err
 	}
@@ -140,18 +109,23 @@ func uninstallAccount(s *session) error {
 	if err := tf.init(); err != nil {
 		return err
 	}
-	licenseKey, outputErr := tf.output("license_key")
+	licenseKey, licenseErr := tf.output("license_key")
+	accountID, accountErr := tf.output("account_id")
 	if err := tf.destroy(); err != nil {
+		warnSavedValuesKept("sub-account's")
 		return err
 	}
-	if outputErr != nil {
-		fmt.Printf("%sWarning: couldn't read the sub-account's license key (%v), so the license key saved in %s was not removed. Remove it if it belongs to the sub-account.%s\n",
-			colorRed, outputErr, savedConfigFile, colorReset)
-		return nil
-	}
-	// Remove the licensekey from the env file if it matches the key we just deleted
-	if s.saved[licenseKeySetting.Env] == licenseKey {
+	if licenseErr != nil {
+		fmt.Printf("%sWarning: couldn't read the sub-account's license key (%v), so the one saved in %s was not removed. Remove it if it belongs to the sub-account.%s\n",
+			colorRed, licenseErr, savedConfigFile, colorReset)
+	} else if s.saved[licenseKeySetting.Env] == licenseKey {
 		s.forget(licenseKeySetting.Env)
+	}
+	if accountErr != nil {
+		fmt.Printf("%sWarning: couldn't read the sub-account's ID (%v), so the Browser application details saved in %s were not removed. Remove them if they belong to the sub-account.%s\n",
+			colorRed, accountErr, savedConfigFile, colorReset)
+	} else if s.saved["NEW_RELIC_BROWSER_ACCOUNT_ID"] == accountID {
+		s.forget(browserKeys...)
 	}
 	return nil
 }
