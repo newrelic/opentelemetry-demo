@@ -27,7 +27,7 @@ var (
 	deployFlags  = append([]setting{licenseKeySetting, enableBrowserSetting}, browserSettings...)
 	k8sFlags     = append([]setting{openShiftSetting}, deployFlags...)
 	accountFlags = []setting{apiKeySetting}
-	browserFlags = []setting{apiKeySetting, accountIDSetting}
+	browserFlags = []setting{apiKeySetting}
 )
 
 func varFileFlag(cmd *cobra.Command) {

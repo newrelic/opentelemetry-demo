@@ -34,8 +34,6 @@ var (
 		Prompt: "New Relic license key (ends in NRAL)", Secret: true, Validate: validateLicenseKey}
 	apiKeySetting = setting{Env: "NEW_RELIC_API_KEY", Flag: "api-key", Usage: "New Relic User API key (starts with NRAK-)",
 		Secret: true, Validate: validateUserAPIKey}
-	accountIDSetting = setting{Env: "NEW_RELIC_ACCOUNT_ID", Flag: "account-id", Usage: "New Relic account ID the demo reports to",
-		Validate: validateNumber}
 
 	enableBrowserSetting = setting{Env: "NEW_RELIC_ENABLE_BROWSER", Flag: "enable-browser", Usage: "enable New Relic Browser monitoring on the frontend",
 		Prompt: "Enable New Relic Browser monitoring on the frontend?", Bool: true}

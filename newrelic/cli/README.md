@@ -125,10 +125,9 @@ group, and that the group's role can create license keys. Running
 
 `install browser` creates a New Relic Browser application with the Terraform
 module [`terraform/nr_browser`](../terraform/nr_browser), with Session Replay
-enabled. It needs `--api-key` and the ID of the account to create it in,
-`--account-id`, which is the sub-account's when you created it with
-`install account`. The name of the application, `web_app_name`, is `frontend`
-by default. The CLI saves the application's details in
+enabled. It needs `--api-key`, and the ID of the account to create it in
+and the name of the application, `web_app_name`, which is `frontend` by default,
+in Terraform's configuration. The CLI saves the application's details in
 `newrelic/.nr-otel-demo.env`, so a following `install k8s` or `install docker`
 with `--enable-browser` uses them without prompting. `uninstall browser`
 deletes the application, and removes the saved details if they are its own.
@@ -233,8 +232,8 @@ When a required value is still missing, the CLI prompts for it in a terminal,
 and fails otherwise.
 
 After each command, the CLI saves the values it generated, such as the license
-key and ID of a sub-account created by `install account`, and the values you
-entered at a prompt, to `newrelic/.nr-otel-demo.env` (gitignored, readable only by
+key of a sub-account created by `install account` or the details of a Browser
+application created by `install browser`, and the values you entered at a prompt, to `newrelic/.nr-otel-demo.env` (gitignored, readable only by
 you), so later commands don't need them again. Values you pass as flags or
 environment variables are not saved.
 
@@ -259,9 +258,7 @@ Terraform-based targets (`account` and `browser`) fail if `TF_VAR_newrelic_api_k
 `TF_VAR_newrelic_region` are set to a value different from the CLI's API key or
 region. The CLI takes these from `--api-key` and `--region`, from
 `NEW_RELIC_API_KEY` and `NEW_RELIC_REGION`, or from the saved configuration, in
-that order. The `browser` target also takes the account ID in the same way, from
-`--account-id` and `NEW_RELIC_ACCOUNT_ID`, and checks it against
-`TF_VAR_newrelic_account_id`. Unset one of them to continue. When only one side
+that order. Unset one of them to continue. When only one side
 has a value, Terraform gets that value, so the flags and the `NEW_RELIC_`
 variables work as defaults for these Terraform variables.
 
@@ -329,5 +326,4 @@ the application too.
 | Flag | Environment variable | Required | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `--api-key` | `NEW_RELIC_API_KEY` | Yes, here or in Terraform's configuration | | User API key, starting with `NRAK-`; passed to Terraform as `newrelic_api_key` |
-| `--account-id` | `NEW_RELIC_ACCOUNT_ID` | Yes, here or in Terraform's configuration | the sub-account of `install account` | Account to create the Browser application in; passed to Terraform as `newrelic_account_id` |
 | `--var-file` | | No | | Terraform variables file, applied after `terraform.tfvars` and `*.auto.tfvars`; can be repeated |

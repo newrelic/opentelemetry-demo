@@ -14,37 +14,6 @@ const (
 	licenseKeyWait     = 60 * time.Second
 )
 
-// accountVars returns the variables the CLI sets for the module, which are
-// only those it also uses elsewhere: the region and User API key, when they
-// are set. Every other variable is left to Terraform.
-//
-// They are defaults, as Terraform gives TF_VAR_ environment variables the
-// lowest precedence: one that is already set is left alone. When the CLI has
-// a different value, from a flag, a NEW_RELIC_ variable or the saved
-// configuration, it fails as the two answers disagree.
-func accountVars(s *session) (map[string]string, error) {
-	vars := map[string]string{}
-	region, source := s.lookup(regionSetting)
-	if region != "" {
-		var err error
-		if region, err = s.region(); err != nil {
-			return nil, err
-		}
-		if err := setTerraformDefault(vars, "newrelic_region", region, source, strings.EqualFold); err != nil {
-			return nil, err
-		}
-	}
-	if key, source := s.lookup(apiKeySetting); key != "" {
-		if err := validateUserAPIKey(key); err != nil {
-			return nil, fmt.Errorf("invalid %s: %w", source, err)
-		}
-		if err := setTerraformDefault(vars, "newrelic_api_key", key, source, func(a, b string) bool { return a == b }); err != nil {
-			return nil, err
-		}
-	}
-	return vars, nil
-}
-
 func installAccount(s *session) error {
 	if err := checkTools("terraform", "curl", "jq"); err != nil {
 		return err
@@ -52,7 +21,7 @@ func installAccount(s *session) error {
 	if err := s.confirmTerraform(); err != nil {
 		return err
 	}
-	vars, err := accountVars(s)
+	vars, err := terraformVars(s)
 	if err != nil {
 		return err
 	}
@@ -85,14 +54,11 @@ func installAccount(s *session) error {
 	}
 	s.run.AddSecret(licenseKey)
 
-	for _, st := range []setting{licenseKeySetting, accountIDSetting} {
-		if os.Getenv(st.Env) != "" {
-			fmt.Printf("%sWarning: %s is set in your environment and takes precedence over the new sub-account's value saved by the CLI. Unset it to deploy to the sub-account.%s\n", colorRed, st.Env, colorReset)
-		}
+	if os.Getenv(licenseKeySetting.Env) != "" {
+		fmt.Printf("%sWarning: %s is set in your environment and takes precedence over the new sub-account's license key saved by the CLI. Unset it to deploy to the sub-account.%s\n", colorRed, licenseKeySetting.Env, colorReset)
 	}
 	s.remember(licenseKeySetting.Env, licenseKey)
-	s.remember(accountIDSetting.Env, accountID)
-	step("Sub-account %s created. Its license key and ID are saved in %s for the next commands.", accountID, s.savedConfigPath())
+	step("Sub-account %s created. Its license key is saved in %s for the next commands.", accountID, s.savedConfigPath())
 	return nil
 }
 
@@ -126,7 +92,7 @@ func uninstallAccount(s *session) error {
 	if err := checkTools("terraform", "curl", "jq"); err != nil {
 		return err
 	}
-	vars, err := accountVars(s)
+	vars, err := terraformVars(s)
 	if err != nil {
 		return err
 	}
@@ -156,10 +122,8 @@ func uninstallAccount(s *session) error {
 	}
 	// Remove the values saved for the sub-account we just deleted, but not
 	// those of another account.
-	for env, deleted := range map[string]string{licenseKeySetting.Env: licenseKey, accountIDSetting.Env: accountID} {
-		if s.saved[env] == deleted {
-			s.forget(env)
-		}
+	if s.saved[licenseKeySetting.Env] == licenseKey {
+		s.forget(licenseKeySetting.Env)
 	}
 	// The Browser application of the sub-account is deleted with it.
 	if s.saved["NEW_RELIC_BROWSER_ACCOUNT_ID"] == accountID {

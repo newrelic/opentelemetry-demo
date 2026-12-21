@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // tfCommand is a Terraform command the CLI runs.
@@ -127,6 +128,37 @@ func (t *terraform) execute(cmd tfCommand, extra ...string) (string, error) {
 		args = append(args, "-input=false")
 	}
 	return t.s.run.RunAttached("terraform", args, t.env)
+}
+
+// terraformVars returns the variables the CLI sets for a module, which are
+// only those it also uses elsewhere: the region and User API key, when they
+// are set. Every other variable is left to Terraform.
+//
+// They are defaults, as Terraform gives TF_VAR_ environment variables the
+// lowest precedence: one that is already set is left alone. When the CLI has
+// a different value, from a flag, a NEW_RELIC_ variable or the saved
+// configuration, it fails as the two answers disagree.
+func terraformVars(s *session) (map[string]string, error) {
+	vars := map[string]string{}
+	region, source := s.lookup(regionSetting)
+	if region != "" {
+		var err error
+		if region, err = s.region(); err != nil {
+			return nil, err
+		}
+		if err := setTerraformDefault(vars, "newrelic_region", region, source, strings.EqualFold); err != nil {
+			return nil, err
+		}
+	}
+	if key, source := s.lookup(apiKeySetting); key != "" {
+		if err := validateUserAPIKey(key); err != nil {
+			return nil, fmt.Errorf("invalid %s: %w", source, err)
+		}
+		if err := setTerraformDefault(vars, "newrelic_api_key", key, source, func(a, b string) bool { return a == b }); err != nil {
+			return nil, err
+		}
+	}
+	return vars, nil
 }
 
 // setTerraformDefault sets a Terraform variable unless TF_VAR_<name> is set.
