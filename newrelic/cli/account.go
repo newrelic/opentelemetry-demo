@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -113,20 +112,19 @@ func uninstallAccount(s *session) error {
 	licenseKey, licenseErr := tf.output("license_key")
 	accountID, accountErr := tf.output("account_id")
 	if err := tf.destroy(); err != nil {
+		warnSavedValuesKept("sub-account's")
 		return err
 	}
-	if err := errors.Join(licenseErr, accountErr); err != nil {
-		fmt.Printf("%sWarning: couldn't read the sub-account's license key and ID (%v), so the values saved in %s were not removed. Remove them if they belong to the sub-account.%s\n",
-			colorRed, err, savedConfigFile, colorReset)
-		return nil
-	}
-	// Remove the values saved for the sub-account we just deleted, but not
-	// those of another account.
-	if s.saved[licenseKeySetting.Env] == licenseKey {
+	if licenseErr != nil {
+		fmt.Printf("%sWarning: couldn't read the sub-account's license key (%v), so the one saved in %s was not removed. Remove it if it belongs to the sub-account.%s\n",
+			colorRed, licenseErr, savedConfigFile, colorReset)
+	} else if s.saved[licenseKeySetting.Env] == licenseKey {
 		s.forget(licenseKeySetting.Env)
 	}
-	// The Browser application of the sub-account is deleted with it.
-	if s.saved["NEW_RELIC_BROWSER_ACCOUNT_ID"] == accountID {
+	if accountErr != nil {
+		fmt.Printf("%sWarning: couldn't read the sub-account's ID (%v), so the Browser application details saved in %s were not removed. Remove them if they belong to the sub-account.%s\n",
+			colorRed, accountErr, savedConfigFile, colorReset)
+	} else if s.saved["NEW_RELIC_BROWSER_ACCOUNT_ID"] == accountID {
 		s.forget(browserKeys...)
 	}
 	return nil

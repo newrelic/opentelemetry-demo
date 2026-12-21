@@ -152,19 +152,15 @@ func uninstallK8s(s *session) error {
 	return c.err()
 }
 
-// browserSecretKeys are the keys of the Secret that holds the Browser
-// application's details, by the environment variable of the frontend that
-// each one sets in k8s/helm/nr-browser-agent.yaml.
 var browserSecretKeys = map[string]string{
 	"NEW_RELIC_BROWSER_LICENSE_KEY":    "license-key",
 	"NEW_RELIC_BROWSER_APPLICATION_ID": "application-id",
 	"NEW_RELIC_BROWSER_ACCOUNT_ID":     "account-id",
 	"NEW_RELIC_BROWSER_TRUST_KEY":      "trust-key",
 	"NEW_RELIC_BROWSER_AGENT_ID":       "agent-id",
+	browserBeaconEnv:                   "beacon",
 }
 
-// applySecret creates or updates a Secret of the demo's namespace. It goes
-// through stdin so its values never appear in a command line.
 func applySecret(s *session, name string, values map[string]string) error {
 	data := make(map[string]string, len(values))
 	for k, v := range values {

@@ -6,7 +6,16 @@ import (
 	"os"
 )
 
-const moduleBrowser = "nr_browser"
+const (
+	moduleBrowser    = "nr_browser"
+	browserBeaconEnv = "NEW_RELIC_BROWSER_BEACON"
+)
+
+var browserBeacons = map[string]string{
+	"US": "bam.nr-data.net",
+	"EU": "bam.eu01.nr-data.net",
+	"JP": "bam.jp.nr-data.net",
+}
 
 // browserApp holds the Browser application details, keyed by the
 // NEW_RELIC_BROWSER_* environment variable names the frontend reads.
@@ -21,14 +30,6 @@ func (b browserApp) complete() bool {
 	return true
 }
 
-// prepareBrowser returns the Browser application details for a deployment, or
-// nil when Browser monitoring is off. Each detail comes from a flag, the
-// environment or the saved configuration, or is asked for in a terminal. They
-// are created by install browser, or are those of an application the user
-// already has.
-//
-// It runs before the deployment changes anything, so a failure here leaves
-// the cluster or the containers as they were.
 func prepareBrowser(s *session) (browserApp, error) {
 	if !s.enabled(browserEnabledSetting) {
 		return nil, nil
@@ -50,6 +51,11 @@ func prepareBrowser(s *session) (browserApp, error) {
 		app[st.Env] = val
 	}
 	s.run.AddSecret(app[browserSettings[0].Env])
+	region, err := s.region()
+	if err != nil {
+		return nil, err
+	}
+	app[browserBeaconEnv] = browserBeacons[region]
 	return app, nil
 }
 
@@ -80,7 +86,7 @@ func installBrowser(s *session) error {
 		return err
 	}
 	for _, st := range browserSettings {
-		if os.Getenv(st.Env) != "" {
+		if v := os.Getenv(st.Env); v != "" && v != app[st.Env] {
 			fmt.Printf("%sWarning: %s is set in your environment and takes precedence over the new Browser application's value saved by the CLI. Unset it to deploy with the new application.%s\n", colorRed, st.Env, colorReset)
 		}
 		s.remember(st.Env, app[st.Env])
@@ -113,6 +119,7 @@ func uninstallBrowser(s *session) error {
 	}
 	app, outputsErr := browserOutputs(tf)
 	if err := tf.destroy(); err != nil {
+		warnSavedValuesKept("Browser application's")
 		return err
 	}
 	if outputsErr != nil {

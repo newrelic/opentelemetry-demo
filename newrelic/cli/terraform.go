@@ -130,14 +130,6 @@ func (t *terraform) execute(cmd tfCommand, extra ...string) (string, error) {
 	return t.s.run.RunAttached("terraform", args, t.env)
 }
 
-// terraformVars returns the variables the CLI sets for a module, which are
-// only the region the CLI also uses elsewhere, when it is set. Every other
-// variable, such as the User API key, is left to Terraform.
-//
-// They are defaults, as Terraform gives TF_VAR_ environment variables the
-// lowest precedence: one that is already set is left alone. When the CLI has
-// a different value, from a flag, a NEW_RELIC_ variable or the saved
-// configuration, it fails as the two answers disagree.
 func terraformVars(s *session) (map[string]string, error) {
 	vars := map[string]string{}
 	region, source := s.lookup(regionSetting)
@@ -167,4 +159,12 @@ func setTerraformDefault(vars map[string]string, name, value, source string, equ
 		return fmt.Errorf("%s and %s are both set, to different values: unset one of them", source, env)
 	}
 	return nil
+}
+
+// warnSavedValuesKept tells the user that a failed destroy left the values
+// saved for the resources in the configuration file, as some of those
+// resources may already be gone.
+func warnSavedValuesKept(what string) {
+	fmt.Printf("%sWarning: terraform destroy failed, so the %s values saved in %s were not removed. Some of its resources may already be deleted: check them before using those values.%s\n",
+		colorRed, what, savedConfigFile, colorReset)
 }

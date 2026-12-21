@@ -31,6 +31,12 @@ components:
           secretKeyRef:
             name: newrelic-browser
             key: agent-id
+      - name: NEW_RELIC_BROWSER_BEACON
+        valueFrom:
+          secretKeyRef:
+            name: newrelic-browser
+            key: beacon
+            optional: true
     mountedConfigMaps:
       - name: frontend-patch-volume
         mountPath: /app/monkey-patch.js

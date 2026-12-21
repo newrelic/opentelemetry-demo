@@ -1,6 +1,3 @@
-# Browser monitoring for the frontend, layered on docker-compose.yml with an
-# extra -f. The Browser application details come from the NEW_RELIC_BROWSER_*
-# variables in the environment that runs docker compose.
 services:
   frontend:
     volumes:
@@ -15,3 +12,4 @@ services:
       - NEW_RELIC_BROWSER_ACCOUNT_ID
       - NEW_RELIC_BROWSER_TRUST_KEY
       - NEW_RELIC_BROWSER_AGENT_ID
+      - NEW_RELIC_BROWSER_BEACON

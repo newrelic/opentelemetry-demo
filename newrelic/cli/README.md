@@ -148,7 +148,7 @@ environment variables, and the script that injects the agent,
 [`browser/monkey-patch.js`](../browser/monkey-patch.js), reads them. For
 Kubernetes, the CLI creates the secret `newrelic-browser` in the
 `opentelemetry-demo` namespace, with the keys `license-key`, `application-id`,
-`account-id`, `trust-key` and `agent-id`. It then passes
+`account-id`, `trust-key` and `agent-id`, and `beacon` for the region. It then passes
 [`k8s/helm/nr-browser-agent.yaml`](../k8s/helm/nr-browser-agent.yaml), which
 sets the frontend's variables from that secret, to Helm, and adds the script to
 the frontend's ConfigMap with `--set-file`. To do the same without the CLI,
@@ -161,13 +161,19 @@ kubectl -n opentelemetry-demo create secret generic newrelic-browser \
   --from-literal=application-id="$NEW_RELIC_BROWSER_APPLICATION_ID" \
   --from-literal=account-id="$NEW_RELIC_BROWSER_ACCOUNT_ID" \
   --from-literal=trust-key="$NEW_RELIC_BROWSER_TRUST_KEY" \
-  --from-literal=agent-id="$NEW_RELIC_BROWSER_AGENT_ID"
+  --from-literal=agent-id="$NEW_RELIC_BROWSER_AGENT_ID" \
+  --from-literal=beacon="$NEW_RELIC_BROWSER_BEACON"
 
 helm upgrade --install otel-demo open-telemetry/opentelemetry-demo \
   ... \
   -f k8s/helm/nr-browser-agent.yaml \
   --set-file 'components.frontend.mountedConfigMaps[0].data.monkey-patch\.js=browser/monkey-patch.js'
 ```
+
+The Browser agent reports to the endpoint of the region, which the CLI takes
+from `--region` and sets in `NEW_RELIC_BROWSER_BEACON`: `bam.nr-data.net` for
+US, `bam.eu01.nr-data.net` for EU and `bam.jp.nr-data.net` for JP. Without the
+CLI, set that variable to the endpoint of your region, or leave it out for US.
 
 `uninstall k8s` and `uninstall docker` leave the Browser application in New
 Relic. Use `uninstall browser` to delete one created with `install browser`.

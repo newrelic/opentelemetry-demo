@@ -132,8 +132,6 @@ func (s *session) lookup(st setting) (val, source string) {
 	return val, source
 }
 
-// savedSource is the source lookup reports for a value from the saved
-// configuration.
 func savedSource(st setting) string {
 	return st.Env + " in " + savedConfigFile
 }
@@ -168,10 +166,6 @@ func (s *session) require(st setting) (string, error) {
 	return val, nil
 }
 
-// enabled returns the value of a Bool setting. A flag or an environment
-// variable decides it. Otherwise a terminal asks, with the saved value, or the
-// default, as the answer to accept, and remembers the answer. Without a
-// terminal, the saved value or the default applies.
 func (s *session) enabled(st setting) bool {
 	val, source := s.lookup(st)
 	answer := st.Default
