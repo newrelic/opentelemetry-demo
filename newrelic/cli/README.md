@@ -1,12 +1,13 @@
 # New Relic OpenTelemetry Demo CLI
 
 This CLI deploys the OpenTelemetry Astronomy Shop demo with New Relic, to
-Kubernetes (Helm) or Docker Compose.
+Kubernetes (Helm) or Docker Compose. It can also create a New Relic sub-account
+for the demo with Terraform.
 
 > [!NOTE]
 > The CLI is being rebuilt in a series of pull requests. Browser monitoring,
-> alerts and SLOs, New Relic sub-accounts and validation will be added back in
-> the next ones. Until then, use the [scripts](../scripts) for them.
+> alerts and SLOs, and validation will be added back in the next ones. Until
+> then, use the [scripts](../scripts) for them.
 
 The CLI runs on a clone of this repository. It uses the Helm values and compose
 files in `newrelic/` as they are, so to customise a deployment you edit those
@@ -26,6 +27,7 @@ isn't `newrelic/`, the CLI fails without doing anything.
 | :--- | :--- |
 | `k8s` | `kubectl`, `helm`, and access to a cluster |
 | `docker` | `docker` with Compose v2 |
+| `account` | `terraform`, `curl` and `jq` |
 
 Building the CLI needs [Go](https://go.dev/dl/).
 
@@ -56,23 +58,63 @@ go run . <action> <target> --working-dir ..
 
 | Action | Targets |
 | :--- | :--- |
-| `install` | `k8s`, `docker` |
-| `uninstall` | `k8s`, `docker` |
+| `install` | `k8s`, `docker`, `account` |
+| `uninstall` | `k8s`, `docker`, `account` |
 
 Run `./nr-otel-cli` with no arguments in a terminal for an interactive menu.
 Run `./nr-otel-cli <action> <target> --help` for the flags of each command.
 
 `install` is idempotent, so you can run it again on an existing deployment to
 apply changes, for example after editing the Helm values. Helm only changes
-what differs, and Docker Compose recreates the containers.
+what differs, Docker Compose recreates the containers, and Terraform is
+idempotent by design.
 
 `uninstall` keeps going when a step fails, so it removes as much as it can, then
 lists the steps that failed and exits with an error. Run it again once you've
 fixed the cause.
 
-Every command prints the `helm`, `kubectl` or `docker` commands it runs, with
-secrets masked. Their own output is only shown when they fail; add `--verbose`
-to see all of it. Add `--dry-run` to print the commands without running them.
+### Targets
+
+#### `k8s`
+
+`install k8s` deploys the demo to the cluster of your current `kubectl` context,
+after checking that the cluster is reachable. It adds the Helm repositories,
+creates the `opentelemetry-demo` namespace and a secret with the license key,
+and installs two Helm releases: the New Relic Kubernetes OpenTelemetry
+collector and the OpenTelemetry Demo. It uses the chart versions in
+[`k8s/chart-versions.yaml`](../k8s/chart-versions.yaml) and the values in
+[`k8s/helm`](../k8s/helm). The region selects the collector's New Relic
+endpoint. `uninstall k8s` removes both releases and the namespace.
+
+#### `docker`
+
+`install docker` starts the demo with Docker Compose, using
+[`docker/docker-compose.yml`](../docker/docker-compose.yml) and the `.env` and
+`.env.override` files at the top of the repository. It pulls the images
+again on every run and recreates the containers. The license key and the region's OTLP
+endpoint are passed to Compose as environment variables. `uninstall docker`
+stops the containers and removes them, together with their volumes.
+
+#### `account`
+
+`install account` creates a sub-account with the Terraform module in
+[`terraform/nr_account`](../terraform/nr_account), grants an existing group
+admin access to it, and creates a license key for it. The license key is saved
+in `newrelic/.nr-otel-demo.env`, so a following `install k8s` or
+`install docker` deploys to the sub-account without prompting.
+
+`install account` runs Terraform twice (once to create the account, and another
+to create the license key), so it may prompt twice for missing required properties.
+See [`terraform/nr_account`](../terraform/nr_account) for more info.
+
+New Relic can take 5-10 minutes to apply the admin access grant, and refuses to
+create the license key until then. When that happens, the CLI waits a minute and
+tries again, up to 10 times, without asking for approval again after the first
+attempt. If it still fails, check that the user of the API key is in the admin
+group, and that the group's role can create license keys. Running
+`install account` again is safe.
+
+`uninstall account` deletes the sub-account, which also deletes everything in it.
 
 ### Examples
 
@@ -88,33 +130,109 @@ Deploy with Docker Compose to the EU region:
 ./nr-otel-cli install docker --license-key "$NEW_RELIC_LICENSE_KEY" --region EU
 ```
 
+Create a sub-account without prompts, then deploy to it:
+
+```bash
+cat > account.tfvars <<'EOF'
+newrelic_parent_account_id = 1234567
+subaccount_name            = "OTel Demo"
+admin_group_name           = "Admins"
+EOF
+./nr-otel-cli install account --tf-auto-approve \
+  --api-key "$NEW_RELIC_API_KEY" --var-file account.tfvars
+./nr-otel-cli install k8s
+```
+
 ## Configuration
 
 Each flag can also be set with the environment variable shown in its `--help`,
 for example `--license-key` with `NEW_RELIC_LICENSE_KEY`. Values are taken from,
 in order:
 
-1. flags
-2. environment variables
-3. the saved configuration in `newrelic/.nr-otel-demo.env`
+1. Command flags
+2. Environment variables
+3. The saved configuration in `newrelic/.nr-otel-demo.env`
 
 When a required value is still missing, the CLI prompts for it in a terminal,
 and fails otherwise.
 
-For Docker, the region selects the endpoint the collector sends data to, which
-the CLI passes to Docker Compose as `NEW_RELIC_OTLP_ENDPOINT`.
+After each command, the CLI saves the values it generated, such as the license
+key of a sub-account created by `install account`, and the values you entered
+at a prompt, to `newrelic/.nr-otel-demo.env` (gitignored, readable only by
+you), so later commands don't need them again. Values you pass as flags or
+environment variables are not saved.
 
-After each command, the CLI saves the values it used to
-`newrelic/.nr-otel-demo.env` (gitignored, readable only by you), so later
-commands don't need them again.
+### Terraform
 
-### Common flags
+The CLI doesn't have a flag for each Terraform variable. Set them in the
+standard Terraform ways. When a variable is set in several of them, the first
+one in this order of preference wins:
 
-| Flag | Environment variable | Description |
-| :--- | :--- | :--- |
-| `--region` | `NEW_RELIC_REGION` | `US` (default), `EU` or `JP` |
-| `--license-key` | `NEW_RELIC_LICENSE_KEY` | License key the demo sends data with (`install`) |
-| `--openshift` | `IS_OPENSHIFT_CLUSTER` | Install for OpenShift; auto-detected when not set (`install k8s`) |
-| `--verbose` | | Show the full output of `helm`, `kubectl` and `docker` |
-| `--dry-run` | | Print the commands without running them |
-| `--working-dir` | | The clone's `newrelic/` directory; defaults to the current directory |
+1. Files passed with `--var-file` as a command flag; when the flag is repeated,
+   later files win over earlier ones
+2. `*.auto.tfvars` and `*.auto.tfvars.json` in the module's directory; files
+   later in alphabetical order win over earlier ones
+3. `terraform.tfvars` and `terraform.tfvars.json` in the module's directory
+4. `TF_VAR_<name>` environment variables, for example `TF_VAR_subaccount_name`
+
+`.gitignore` already ignores the `.tfvars` files in `newrelic/terraform/`, so
+they can hold values you don't want to commit. `--var-file` takes a path
+relative to the directory you run the CLI from, and can be repeated.
+
+Terraform-based targets (e.g. `account`) fail if `TF_VAR_newrelic_api_key` or
+`TF_VAR_newrelic_region` are set to a value different from the CLI's API key or
+region. The CLI takes these from `--api-key` and `--region`, from
+`NEW_RELIC_API_KEY` and `NEW_RELIC_REGION`, or from the saved configuration, in
+that order. Unset one of them to continue. When only one side has a value,
+Terraform gets that value, so the flags and the `NEW_RELIC_` variables work as
+defaults for the two Terraform variables.
+
+In any case, the `.tfvars` files and `--var-file` override all of them. If you
+use vars files, make sure the region in them is the one you deploy to, as
+the license key only works in the region of its sub-account.
+
+In a terminal, Terraform prompts for the required variables that no source
+sets, and shows its plan and asks for approval before it applies or destroys
+anything, unless you pass `--tf-auto-approve`.
+
+### Flags
+
+A required flag that is missing is prompted for in a terminal, and fails the
+command otherwise. Every flag with an environment variable can be set with it
+instead.
+
+#### Common flags
+
+These flags apply to every command.
+
+| Flag | Environment variable | Required | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `--region` | `NEW_RELIC_REGION` | No | `US` | `US`, `EU` or `JP` |
+| `--verbose` | | No | off | Show the full output of `helm`, `kubectl`, `docker` and `terraform` |
+| `--dry-run` | | No | off | Print the commands without running them |
+| `--tf-auto-approve` | | Without a terminal, for `account` | off | Apply Terraform changes without asking |
+| `--working-dir` | | No | the current directory | The clone's `newrelic/` directory |
+
+#### `install k8s` and `install docker`
+
+| Flag | Environment variable | Required | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `--license-key` | `NEW_RELIC_LICENSE_KEY` | Yes | | License key the demo sends data with |
+| `--openshift` | `IS_OPENSHIFT_CLUSTER` | No | auto-detected | Install for OpenShift (`k8s` only) |
+
+`uninstall k8s` and `uninstall docker` have no flags of their own.
+
+#### `install account` and `uninstall account`
+
+Both commands take the same flags, as Terraform needs the variables to destroy
+the sub-account too.
+
+| Flag | Environment variable | Required | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `--api-key` | `NEW_RELIC_API_KEY` | Yes, here or in Terraform's configuration | | User API key, starting with `NRAK-`; passed to Terraform as `newrelic_api_key` |
+| `--var-file` | | No | | Terraform variables file, applied after `terraform.tfvars` and `*.auto.tfvars`; can be repeated |
+
+Every other variable of the module is set with Terraform's own configuration,
+as described above. The module's required variables have no default, and the
+others use the default in
+[`variables.tf`](../terraform/nr_account/variables.tf).
