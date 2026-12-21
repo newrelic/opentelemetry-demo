@@ -128,15 +128,15 @@ group, and that the group's role can create license keys. Running
 `install k8s` and `install docker` add New Relic Browser monitoring, with
 Session Replay, to the frontend. In a terminal they ask first, and the default
 answer is yes. Pass `--enable-browser=false` to leave it out. A script in the
-frontend injects the Browser agent into its pages. For Docker, it reads the
-Browser application details from environment variables:
-[`docker/config/monkey-patch.js`](../docker/config/monkey-patch.js), which
+frontend injects the Browser agent into its pages. It reads the Browser
+application details from environment variables, and it is the same one for both
+installs: [`docker/config/monkey-patch.js`](../docker/config/monkey-patch.js).
+For Docker,
 [`docker/docker-compose-browser.yaml`](../docker/docker-compose-browser.yaml)
-adds to the compose files. For Kubernetes, the CLI fills in the placeholders of
-[`k8s/helm/nr-browser.yaml.tmpl`](../k8s/helm/nr-browser.yaml.tmpl) with the
-details, writes the result to a temporary file and passes it to Helm. Session
-Replay records 10% of the sessions, and all of those with errors. Both scripts
-have the rates.
+mounts it and passes the variables on. For Kubernetes, the CLI puts it in a
+ConfigMap, sets the variables with `envOverrides`, writes the Helm values to a
+temporary file and passes it to Helm. Session Replay records 10% of the
+sessions, and all of those with errors. The rates are in the script.
 
 The CLI gets the Browser application from the first of these that applies:
 

@@ -5,17 +5,9 @@ import (
 	"fmt"
 	"os"
 	"strings"
-)
 
-// browserPlaceholders are the tokens of k8s/helm/nr-browser.yaml.tmpl and the
-// Browser application detail each one stands for.
-var browserPlaceholders = [][2]string{
-	{"{{ .LicenseKey }}", "NEW_RELIC_BROWSER_LICENSE_KEY"},
-	{"{{ .AppID }}", "NEW_RELIC_BROWSER_APPLICATION_ID"},
-	{"{{ .AccountID }}", "NEW_RELIC_BROWSER_ACCOUNT_ID"},
-	{"{{ .TrustKey }}", "NEW_RELIC_BROWSER_TRUST_KEY"},
-	{"{{ .AgentID }}", "NEW_RELIC_BROWSER_AGENT_ID"},
-}
+	"gopkg.in/yaml.v3"
+)
 
 const moduleBrowser = "nr_browser"
 
@@ -198,28 +190,38 @@ func envBrowserApp() browserApp {
 	return nil
 }
 
-// renderBrowserValues fills in the Helm values template of the Browser agent
-// with the application's details. It writes them to a temporary file, as they
+// renderBrowserValues builds the Helm values that add the Browser agent to the
+// frontend: the same script Docker mounts, in a ConfigMap, and the application's
+// details as environment variables. It writes them to a temporary file, as they
 // are credentials, and returns its path and a function that removes it.
 func renderBrowserValues(s *session, app browserApp) (string, func(), error) {
-	template, err := os.ReadFile(s.repo.Path("k8s", "helm", "nr-browser.yaml.tmpl"))
+	script, err := os.ReadFile(s.repo.Path("docker", "config", "monkey-patch.js"))
 	if err != nil {
 		return "", nil, err
 	}
-	pairs := make([]string, 0, 2*len(browserPlaceholders))
-	for _, p := range browserPlaceholders {
-		pairs = append(pairs, p[0], app[p[1]])
+	env := make([]map[string]string, 0, len(browserKeys))
+	for _, k := range browserKeys {
+		env = append(env, map[string]string{"name": k, "value": app[k]})
 	}
-	values := strings.NewReplacer(pairs...).Replace(string(template))
-	if i := strings.Index(values, "{{ ."); i >= 0 {
-		return "", nil, fmt.Errorf("nr-browser.yaml.tmpl has an unknown placeholder: %.20s", values[i:])
+	values, err := yaml.Marshal(map[string]any{"components": map[string]any{"frontend": map[string]any{
+		"command":      []string{"/nodejs/bin/node", "--require=./Instrumentation.js", "--require=./monkey-patch.js", "server.js"},
+		"envOverrides": env,
+		"mountedConfigMaps": []map[string]any{{
+			"name":      "frontend-patch-volume",
+			"mountPath": "/app/monkey-patch.js",
+			"subPath":   "monkey-patch.js",
+			"data":      map[string]string{"monkey-patch.js": string(script)},
+		}},
+	}}})
+	if err != nil {
+		return "", nil, err
 	}
 	f, err := os.CreateTemp("", "nr-browser-*.yaml")
 	if err != nil {
 		return "", nil, err
 	}
 	remove := func() { os.Remove(f.Name()) }
-	if _, err := f.WriteString(values); err != nil {
+	if _, err := f.Write(values); err != nil {
 		f.Close()
 		remove()
 		return "", nil, err
