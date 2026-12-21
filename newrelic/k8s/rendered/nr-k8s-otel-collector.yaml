@@ -26,7 +26,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: nr-k8s-otel-collector
     app.kubernetes.io/version: 1.19.0
-    helm.sh/chart: nr-k8s-otel-collector-0.16.0
+    helm.sh/chart: nr-k8s-otel-collector-0.16.1
   annotations:
     
 ---
@@ -41,7 +41,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: nr-k8s-otel-collector
     app.kubernetes.io/version: 1.19.0
-    helm.sh/chart: nr-k8s-otel-collector-0.16.0
+    helm.sh/chart: nr-k8s-otel-collector-0.16.1
 data:
   daemonset-config.yaml: |
     receivers:
@@ -750,7 +750,7 @@ data:
             value: opentelemetry-demo
           - key: "newrelic.chart.version"
             action: upsert
-            value: 0.16.0
+            value: 0.16.1
           - key: newrelic.entity.type
             action: upsert
             value: "k8s"
@@ -1039,7 +1039,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: nr-k8s-otel-collector
     app.kubernetes.io/version: 1.19.0
-    helm.sh/chart: nr-k8s-otel-collector-0.16.0
+    helm.sh/chart: nr-k8s-otel-collector-0.16.1
 data:
   deployment-config.yaml: |
     receivers:
@@ -1615,7 +1615,7 @@ data:
             value: opentelemetry-demo
           - key: "newrelic.chart.version"
             action: upsert
-            value: 0.16.0
+            value: 0.16.1
           - key: newrelic.entity.type
             action: upsert
             value: "k8s"
@@ -1633,7 +1633,7 @@ data:
             value: opentelemetry-demo
           - key: "newrelic.chart.version"
             action: upsert
-            value: 0.16.0
+            value: 0.16.1
 
       transform/events:
         log_statements:
@@ -2446,7 +2446,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: nr-k8s-otel-collector
     app.kubernetes.io/version: 1.19.0
-    helm.sh/chart: nr-k8s-otel-collector-0.16.0
+    helm.sh/chart: nr-k8s-otel-collector-0.16.1
 rules:
   - apiGroups:
     - ""
@@ -2551,7 +2551,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: nr-k8s-otel-collector
     app.kubernetes.io/version: 1.19.0
-    helm.sh/chart: nr-k8s-otel-collector-0.16.0
+    helm.sh/chart: nr-k8s-otel-collector-0.16.1
 subjects:
   - kind: ServiceAccount
     name: nr-k8s-otel-collector
@@ -2600,7 +2600,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: nr-k8s-otel-collector
     app.kubernetes.io/version: 1.19.0
-    helm.sh/chart: nr-k8s-otel-collector-0.16.0
+    helm.sh/chart: nr-k8s-otel-collector-0.16.1
 spec:
   type: ClusterIP
   ports:
@@ -2630,7 +2630,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: nr-k8s-otel-collector
     app.kubernetes.io/version: 1.19.0
-    helm.sh/chart: nr-k8s-otel-collector-0.16.0
+    helm.sh/chart: nr-k8s-otel-collector-0.16.1
 spec:
   selector:
     matchLabels:
@@ -2644,7 +2644,7 @@ spec:
         app.kubernetes.io/name: nr-k8s-otel-collector
         component: daemonset
       annotations:
-        checksum/config: 35b90548076b43d89dc6eff96be384374a4fb9a98808b570f8c8d62e27a81bb0
+        checksum/config: e7d64993a258c8931bfb49e912d3aa7fee85a3f1dfb3bd99d3a393b2a41321d6
     spec:
       serviceAccountName: nr-k8s-otel-collector
       initContainers:
@@ -2672,12 +2672,23 @@ spec:
               fi
 
               export NODE_MEMORY_ALLOCATABLE=$(kubectl get node $NODE_NAME -o jsonpath='{.status.allocatable.memory}' | awk '
-                /Ki$/ {printf "%.0f\n", $1 * 1024; next}
-                /Mi$/ {printf "%.0f\n", $1 * 1024^2; next}
-                /Gi$/ {printf "%.0f\n", $1 * 1024^3; next}
-                /m$/  {printf "%.0f\n", $1 / 1000; next}
-                {print $1}
+                  /Ki$/ {printf "%.0f\n", $1 * 1024; next}
+                  /Mi$/ {printf "%.0f\n", $1 * 1024^2; next}
+                  /Gi$/ {printf "%.0f\n", $1 * 1024^3; next}
+                  /Ti$/ {printf "%.0f\n", $1 * 1024^4; next}
+                  /Pi$/ {printf "%.0f\n", $1 * 1024^5; next}
+                  /Ei$/ {printf "%.0f\n", $1 * 1024^6; next}
+                  /m$/  {printf "%.0f\n", $1 * 1e-3; next}
+                  /k$/  {printf "%.0f\n", $1 * 1e3; next}
+                  /M$/  {printf "%.0f\n", $1 * 1e6; next}
+                  /G$/  {printf "%.0f\n", $1 * 1e9; next}
+                  /T$/  {printf "%.0f\n", $1 * 1e12; next}
+                  /P$/  {printf "%.0f\n", $1 * 1e15; next}
+                  /E$/  {printf "%.0f\n", $1 * 1e18; next}
+                  { printf "%.0f\n", $1}
               ')
+              # Note: printf automatically converts scientific notation for us.
+              # As a result this should cover all possible returned number formats
 
               if [[ -z "NODE_MEMORY_ALLOCATABLE" ]] || [[ "NODE_MEMORY_ALLOCATABLE" == "0" ]]; then
                 echo "Could not retrieve Memory allocatable for node $NODE_NAME"
@@ -2914,7 +2925,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: nr-k8s-otel-collector
     app.kubernetes.io/version: 1.19.0
-    helm.sh/chart: nr-k8s-otel-collector-0.16.0
+    helm.sh/chart: nr-k8s-otel-collector-0.16.1
 spec:
   replicas: 1
   minReadySeconds: 5
@@ -2930,7 +2941,7 @@ spec:
         app.kubernetes.io/name: nr-k8s-otel-collector
         component: deployment
       annotations:
-        checksum/config: 550bc10ad6a774455ef3c31cdb202aa304d47bf94cbaf9fddd126f94ad14bb43
+        checksum/config: 6786edb245ee597515ea4e52659bc85d5d2ff860a2fdbe8a55ae9eb68ea587f4
     spec:
       serviceAccountName: nr-k8s-otel-collector
       containers:
