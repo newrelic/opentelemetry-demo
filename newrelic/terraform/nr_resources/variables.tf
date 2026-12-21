@@ -62,6 +62,12 @@ variable "node_cpu_threshold" {
   default     = 85
 }
 
+variable "kafka_dead_consumer_members_threshold" {
+  description = "Member count below which the Kafka dead-consumer alert fires"
+  type        = number
+  default     = 1
+}
+
 
 ##
 ## Default timing and fill values for alert conditions. Used for every entry
