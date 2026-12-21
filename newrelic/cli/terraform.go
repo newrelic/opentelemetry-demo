@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // tfCommand is a Terraform command the CLI runs.
@@ -129,6 +130,21 @@ func (t *terraform) execute(cmd tfCommand, extra ...string) (string, error) {
 	return t.s.run.RunAttached("terraform", args, t.env)
 }
 
+func terraformVars(s *session) (map[string]string, error) {
+	vars := map[string]string{}
+	region, source := s.lookup(regionSetting)
+	if region != "" {
+		var err error
+		if region, err = s.region(); err != nil {
+			return nil, err
+		}
+		if err := setTerraformDefault(vars, "newrelic_region", region, source, strings.EqualFold); err != nil {
+			return nil, err
+		}
+	}
+	return vars, nil
+}
+
 // setTerraformDefault sets a Terraform variable unless TF_VAR_<name> is set.
 // Then it fails if the value differs from it. The values aren't shown, as one
 // is a secret.
@@ -143,4 +159,12 @@ func setTerraformDefault(vars map[string]string, name, value, source string, equ
 		return fmt.Errorf("%s and %s are both set, to different values: unset one of them", source, env)
 	}
 	return nil
+}
+
+// warnSavedValuesKept tells the user that a failed destroy left the values
+// saved for the resources in the configuration file, as some of those
+// resources may already be gone.
+func warnSavedValuesKept(what string) {
+	fmt.Printf("%sWarning: terraform destroy failed, so the %s values saved in %s were not removed. Some of its resources may already be deleted: check them before using those values.%s\n",
+		colorRed, what, savedConfigFile, colorReset)
 }
