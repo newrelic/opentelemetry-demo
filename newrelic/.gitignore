@@ -4,10 +4,10 @@ cli/.env
 cli/.env.override
 
 # Ignore CLI binary executables
-nr-otel-cli
-nr-otel-cli.exe
-cli/nr-otel-cli
-cli/nr-otel-cli.exe
+nr-otel-demo
+nr-otel-demo.exe
+cli/nr-otel-demo
+cli/nr-otel-demo.exe
 
 # Ignore templated nr-browser
 k8s/helm/nr-browser.yaml
