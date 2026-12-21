@@ -1,4 +1,4 @@
-name: nr-otel-cli release
+name: nr-otel-demo release
 
 permissions:
   contents: read
@@ -6,10 +6,10 @@ permissions:
 on:
   push:
     tags:
-      - "nr-otel-cli/v*"
+      - "nr-otel-demo/v*"
 
 concurrency:
-  group: nr-otel-cli-release-${{ github.ref }}
+  group: nr-otel-demo-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -44,10 +44,10 @@ jobs:
         CGO_ENABLED: "0"
         TAG: ${{ github.ref_name }}
       run: |
-        VERSION="${TAG#nr-otel-cli/}"
-        NAME="nr-otel-cli_${VERSION}_${GOOS}_${GOARCH}"
-        BIN=nr-otel-cli
-        [ "$GOOS" = windows ] && BIN=nr-otel-cli.exe
+        VERSION="${TAG#nr-otel-demo/}"
+        NAME="nr-otel-demo_${VERSION}_${GOOS}_${GOARCH}"
+        BIN=nr-otel-demo
+        [ "$GOOS" = windows ] && BIN=nr-otel-demo.exe
         mkdir -p "$RUNNER_TEMP/dist"
         go build -trimpath -ldflags "-s -w" -o "$BIN" .
         if [ "$GOOS" = windows ]; then
@@ -89,6 +89,6 @@ jobs:
       run: |
         gh release create "$TAG" dist/* \
           --repo "$REPO" \
-          --title "nr-otel-cli ${TAG#nr-otel-cli/}" \
+          --title "nr-otel-demo ${TAG#nr-otel-demo/}" \
           --generate-notes \
           --latest=false

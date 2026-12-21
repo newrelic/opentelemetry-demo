@@ -1,4 +1,4 @@
-name: nr-otel-cli build
+name: nr-otel-demo build
 
 permissions:
   contents: read
@@ -7,20 +7,20 @@ on:
   pull_request:
     paths:
       - "newrelic/cli/**"
-      - ".github/workflows/nr-otel-cli-*.yml"
+      - ".github/workflows/nr-otel-demo-*.yml"
   push:
     branches: [ "main" ]
     paths:
       - "newrelic/cli/**"
-      - ".github/workflows/nr-otel-cli-*.yml"
+      - ".github/workflows/nr-otel-demo-*.yml"
 
 concurrency:
-  group: nr-otel-cli-build-${{ github.ref }}
+  group: nr-otel-demo-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    name: Build nr-otel-cli
+    name: Build nr-otel-demo
     runs-on: ubuntu-latest
     defaults:
       run:
