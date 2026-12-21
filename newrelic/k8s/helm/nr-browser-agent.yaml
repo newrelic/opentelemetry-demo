@@ -1,0 +1,22 @@
+components:
+  frontend:
+    command:
+      - /nodejs/bin/node
+      - --require=./Instrumentation.js
+      - --require=./monkey-patch.js
+      - server.js
+    envOverrides:
+      - name: NEW_RELIC_BROWSER_LICENSE_KEY
+        value: ""
+      - name: NEW_RELIC_BROWSER_APPLICATION_ID
+        value: ""
+      - name: NEW_RELIC_BROWSER_ACCOUNT_ID
+        value: ""
+      - name: NEW_RELIC_BROWSER_TRUST_KEY
+        value: ""
+      - name: NEW_RELIC_BROWSER_AGENT_ID
+        value: ""
+    mountedConfigMaps:
+      - name: frontend-patch-volume
+        mountPath: /app/monkey-patch.js
+        subPath: monkey-patch.js

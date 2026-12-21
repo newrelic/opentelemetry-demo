@@ -133,10 +133,28 @@ application details from environment variables, and it is the same one for both
 installs: [`browser/monkey-patch.js`](../browser/monkey-patch.js).
 For Docker,
 [`docker/docker-compose-browser.yaml`](../docker/docker-compose-browser.yaml)
-mounts it and passes the variables on. For Kubernetes, the CLI puts it in a
-ConfigMap, sets the variables with `envOverrides`, writes the Helm values to a
-temporary file and passes it to Helm. Session Replay records 10% of the
-sessions, and all of those with errors. The rates are in the script.
+mounts it and passes the variables on. For Kubernetes, the CLI passes
+[`k8s/helm/nr-browser-agent.yaml`](../k8s/helm/nr-browser-agent.yaml) to Helm,
+adds the script to its ConfigMap with `--set-file`, and sets the variables with
+a temporary values file. To do the same without the CLI, add these to the
+`helm upgrade` of the demo, with the five values of your Browser application in
+the order of the `envOverrides` in that file (license key, application ID,
+account ID, trust key, agent ID):
+
+```shell
+-f k8s/helm/nr-browser-agent.yaml \
+--set-file 'components.frontend.mountedConfigMaps[0].data.monkey-patch\.js=browser/monkey-patch.js' \
+--set-string 'components.frontend.envOverrides[0].value=<license key>' \
+--set-string 'components.frontend.envOverrides[1].value=<application ID>' \
+--set-string 'components.frontend.envOverrides[2].value=<account ID>' \
+--set-string 'components.frontend.envOverrides[3].value=<trust key>' \
+--set-string 'components.frontend.envOverrides[4].value=<agent ID>'
+```
+
+Values given with `--set-string` stay in your shell history and the process
+list. A values file of your own with the `envOverrides` avoids that. Session
+Replay records 10% of the sessions, and all of those with errors. The rates are
+in the script.
 
 The CLI gets the Browser application from the first of these that applies:
 

@@ -122,12 +122,15 @@ func installK8s(s *session) error {
 		"--version", versions.OtelDemo, "-n", k8sNamespace,
 		"-f", s.repo.Path("k8s", "helm", "opentelemetry-demo.yaml")}
 	if app != nil {
-		values, remove, err := renderBrowserValues(s, app)
+		env, remove, err := writeBrowserEnv(app)
 		if err != nil {
 			return err
 		}
 		defer remove()
-		demoArgs = append(demoArgs, "-f", values)
+		demoArgs = append(demoArgs,
+			"-f", s.repo.Path("k8s", "helm", "nr-browser-agent.yaml"),
+			"-f", env,
+			"--set-file", `components.frontend.mountedConfigMaps[0].data.monkey-patch\.js=`+s.repo.Path("browser", "monkey-patch.js"))
 	}
 	if isOpenShift {
 		demoArgs = append(demoArgs, "--set", "serviceAccount.create=false", "--set", "serviceAccount.name="+k8sNamespace)

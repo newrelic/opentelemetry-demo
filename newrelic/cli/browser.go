@@ -190,29 +190,16 @@ func envBrowserApp() browserApp {
 	return nil
 }
 
-// renderBrowserValues builds the Helm values that add the Browser agent to the
-// frontend: the same script Docker mounts, in a ConfigMap, and the application's
-// details as environment variables. It writes them to a temporary file, as they
-// are credentials, and returns its path and a function that removes it.
-func renderBrowserValues(s *session, app browserApp) (string, func(), error) {
-	script, err := os.ReadFile(s.repo.Path("browser", "monkey-patch.js"))
-	if err != nil {
-		return "", nil, err
-	}
+// writeBrowserEnv writes the Browser application's details to a temporary Helm
+// values file, as they are credentials, and returns its path and a function
+// that removes it. It sets the environment variables that
+// k8s/helm/nr-browser-agent.yaml declares without values.
+func writeBrowserEnv(app browserApp) (string, func(), error) {
 	env := make([]map[string]string, 0, len(browserKeys))
 	for _, k := range browserKeys {
 		env = append(env, map[string]string{"name": k, "value": app[k]})
 	}
-	values, err := yaml.Marshal(map[string]any{"components": map[string]any{"frontend": map[string]any{
-		"command":      []string{"/nodejs/bin/node", "--require=./Instrumentation.js", "--require=./monkey-patch.js", "server.js"},
-		"envOverrides": env,
-		"mountedConfigMaps": []map[string]any{{
-			"name":      "frontend-patch-volume",
-			"mountPath": "/app/monkey-patch.js",
-			"subPath":   "monkey-patch.js",
-			"data":      map[string]string{"monkey-patch.js": string(script)},
-		}},
-	}}})
+	values, err := yaml.Marshal(map[string]any{"components": map[string]any{"frontend": map[string]any{"envOverrides": env}}})
 	if err != nil {
 		return "", nil, err
 	}
