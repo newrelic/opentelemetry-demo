@@ -50,6 +50,11 @@ the working directory:
 go run . <action> <target> --working-dir ..
 ```
 
+## Tests
+
+Run `go test ./...` from `newrelic/cli`. The tests cover the pure logic only and
+don't call `kubectl`, `docker`, `terraform` or the network.
+
 ## Usage
 
 ```bash

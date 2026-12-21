@@ -36,6 +36,14 @@ jobs:
         go-version-file: newrelic/cli/go.mod
         cache: false
 
+    - name: Vet
+      working-directory: newrelic/cli
+      run: go vet ./...
+
+    - name: Test
+      working-directory: newrelic/cli
+      run: go test ./...
+
     - name: Build and package
       working-directory: newrelic/cli
       env:
