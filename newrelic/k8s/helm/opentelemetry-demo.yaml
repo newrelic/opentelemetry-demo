@@ -669,10 +669,10 @@ components:
     # v3.1.0+ Locust load generator: Python-based with Playwright browser automation
     # Uses upstream defaults for LOCUST_* and FLAGD_* vars
     # NewRelic customizations:
-    # - OTEL_EXPORTER_OTLP_ENDPOINT: Locust (Python) uses OTLP gRPC exporters, so this must be the gRPC port (4317), not HTTP (4318)
+    # - OTEL_EXPORTER_OTLP_ENDPOINT: Locust (Python) uses OTLP HTTP exporters since upstream 3.2.0, so this must be the HTTP port (4318), not gRPC (4317)
     envOverrides:
       - name: OTEL_EXPORTER_OTLP_ENDPOINT
-        value: http://$(OTEL_COLLECTOR_NAME):4317
+        value: http://$(OTEL_COLLECTOR_NAME):4318
     resources:
       requests:
         cpu: 1000m
