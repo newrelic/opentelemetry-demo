@@ -1,4 +1,4 @@
-module nr-otel-cli
+module nr-otel-demo
 
 go 1.23.12
 

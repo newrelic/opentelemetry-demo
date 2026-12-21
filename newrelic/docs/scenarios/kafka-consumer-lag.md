@@ -63,8 +63,8 @@ The broker-metrics receiver lives in a different place per deployment path (they
 
 | Path | Collector config |
 | :--- | :--- |
-| Kubernetes (`nr-otel-cli install k8s`, used for Gamedays/Instruqt) | [`newrelic/k8s/helm/nr-k8s-otel-collector.yaml`](../../k8s/helm/nr-k8s-otel-collector.yaml) — receiver id `kafka_metrics` |
-| Docker (`nr-otel-cli install docker`) | [`newrelic/docker/config/otel-config-docker.yaml`](../../docker/config/otel-config-docker.yaml) — receiver id `kafka_metrics` |
+| Kubernetes (`nr-otel-demo install k8s`, used for Gamedays/Instruqt) | [`newrelic/k8s/helm/nr-k8s-otel-collector.yaml`](../../k8s/helm/nr-k8s-otel-collector.yaml) — receiver id `kafka_metrics` |
+| Docker (`nr-otel-demo install docker`) | [`newrelic/docker/config/otel-config-docker.yaml`](../../docker/config/otel-config-docker.yaml) — receiver id `kafka_metrics` |
 
 Both paths apply the same settings. On Kubernetes the broker settings live on the Kafka component in [`newrelic/k8s/helm/opentelemetry-demo.yaml`](../../k8s/helm/opentelemetry-demo.yaml). On Docker they are added to the Kafka service by [`newrelic/scripts/update-docker.sh`](../../scripts/update-docker.sh), and the JMX rules file is [`newrelic/docker/config/kafka-jmx-custom-config.yaml`](../../docker/config/kafka-jmx-custom-config.yaml). Keep that file and the copy embedded in the Kubernetes values in sync.
 

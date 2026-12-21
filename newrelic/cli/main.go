@@ -68,7 +68,7 @@ func saveConfig(s *session) {
 
 func newRootCmd() *cobra.Command {
 	root := &cobra.Command{
-		Use:           "nr-otel-cli",
+		Use:           "nr-otel-demo",
 		Short:         "Deploy the OpenTelemetry Demo with New Relic",
 		Long:          "Deploy the OpenTelemetry Demo to Kubernetes or Docker with New Relic.\nIt can also create a New Relic sub-account for the demo.\nRun without arguments in a terminal for an interactive menu.",
 		SilenceUsage:  true,
