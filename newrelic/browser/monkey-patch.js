@@ -23,6 +23,10 @@ const nrsnippet = `
 
 const http = require("http");
 const origCreate = http.createServer;
+// http.createServer([options][, requestListener]) takes the listener last and
+// the options first, and Next.js 16 passes both, so the listener is the last
+// argument when it is a function.
+// https://nodejs.org/api/http.html#httpcreateserveroptions-requestlistener
 http.createServer = (...args) => {
   const handler = typeof args[args.length - 1] === "function" ? args.pop() : undefined;
   return origCreate.call(http, ...args, (req, res) => {

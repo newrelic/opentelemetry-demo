@@ -87,8 +87,8 @@ and installs two Helm releases: the New Relic Kubernetes OpenTelemetry
 collector and the OpenTelemetry Demo. It uses the chart versions in
 [`k8s/chart-versions.yaml`](../k8s/chart-versions.yaml) and the values in
 [`k8s/helm`](../k8s/helm). The region selects the collector's New Relic
-endpoint. It also adds [Browser monitoring](#browser-monitoring) to the
-frontend, unless you turn it off. `uninstall k8s` removes both releases and the
+endpoint. It adds [Browser monitoring](#browser-monitoring) to the frontend
+if you ask for it. `uninstall k8s` removes both releases and the
 namespace.
 
 #### `docker`
@@ -97,9 +97,9 @@ namespace.
 [`docker/docker-compose.yml`](../docker/docker-compose.yml) and the `.env` and
 `.env.override` files at the top of the repository. It pulls the images
 again on every run and recreates the containers. The license key and the region's OTLP
-endpoint are passed to Compose as environment variables. It also adds
-[Browser monitoring](#browser-monitoring) to the frontend, unless you turn it
-off. `uninstall docker` stops the containers and removes them, together with
+endpoint are passed to Compose as environment variables. It adds
+[Browser monitoring](#browser-monitoring) to the frontend if you ask for it.
+`uninstall docker` stops the containers and removes them, together with
 their volumes.
 
 #### `account`
@@ -125,9 +125,10 @@ group, and that the group's role can create license keys. Running
 
 ### Browser monitoring
 
-`install k8s` and `install docker` add New Relic Browser monitoring, with
-Session Replay, to the frontend. In a terminal they ask first, and the default
-answer is yes. Pass `--enable-browser=false` to leave it out. A script in the
+`install k8s` and `install docker` can add New Relic Browser monitoring, with
+Session Replay, to the frontend. It is off unless you ask for it: pass
+`--enable-browser`, or answer yes when a terminal asks, where the default
+answer is no. A script in the
 frontend injects the Browser agent into its pages. It reads the Browser
 application details from environment variables, and it is the same one for both
 installs: [`browser/monkey-patch.js`](../browser/monkey-patch.js).
@@ -176,8 +177,8 @@ The CLI never saves the Browser application, so changes to it, or to your
 environment variables, apply the next time you install.
 
 The Browser agent reports to `bam.nr-data.net`, New Relic's US endpoint, so
-Browser monitoring only works with the US region for now. Pass
-`--enable-browser=false` for EU or JP.
+Browser monitoring only works with the US region for now, so leave it off for
+EU or JP.
 
 `uninstall k8s` and `uninstall docker` leave the Browser application that
 Terraform created in New Relic, and the next `install` uses it again.
@@ -290,7 +291,7 @@ These flags apply to every command.
 | Flag | Environment variable | Required | Default | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `--license-key` | `NEW_RELIC_LICENSE_KEY` | Yes | | License key the demo sends data with |
-| `--enable-browser` | `NEW_RELIC_ENABLE_BROWSER` | No | on, asked in a terminal | Add Browser monitoring to the frontend |
+| `--enable-browser` | `NEW_RELIC_ENABLE_BROWSER` | No | off, asked in a terminal | Add Browser monitoring to the frontend |
 | `--api-key` | `NEW_RELIC_API_KEY` | To create the Browser application, here or in Terraform's configuration | | User API key, starting with `NRAK-`; passed to Terraform as `newrelic_api_key` |
 | `--account-id` | `NEW_RELIC_ACCOUNT_ID` | To create the Browser application, here or in Terraform's configuration | the sub-account of `install account` | Account to create the Browser application in; passed to Terraform as `newrelic_account_id` |
 | `--var-file` | | No | | Terraform variables file, applied after `terraform.tfvars` and `*.auto.tfvars`; can be repeated |

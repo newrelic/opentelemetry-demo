@@ -38,7 +38,7 @@ var (
 		Validate: validateAccountID}
 
 	enableBrowserSetting = setting{Env: "NEW_RELIC_ENABLE_BROWSER", Flag: "enable-browser", Usage: "enable New Relic Browser monitoring on the frontend",
-		Prompt: "Enable New Relic Browser monitoring on the frontend?", Bool: true, Default: true}
+		Prompt: "Enable New Relic Browser monitoring on the frontend?", Bool: true}
 	openShiftSetting = setting{Env: "IS_OPENSHIFT_CLUSTER", Flag: "openshift", Usage: "install for OpenShift; auto-detected when not set", Bool: true}
 )
 
