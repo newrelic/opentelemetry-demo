@@ -24,7 +24,7 @@ func newTestSession(t *testing.T, cmd *cobra.Command) *session {
 
 func clearNREnv(t *testing.T) {
 	t.Helper()
-	for _, k := range []string{regionSetting.Env, licenseKeySetting.Env,
+	for _, k := range []string{regionSetting.Env, licenseKeySetting.Env, apiKeySetting.Env, accountIDSetting.Env,
 		"TF_VAR_newrelic_region", "TF_VAR_newrelic_api_key", "IS_OPENSHIFT_CLUSTER"} {
 		t.Setenv(k, "")
 	}

@@ -33,8 +33,9 @@ func TestRootCommand(t *testing.T) {
 
 func TestCommandTree(t *testing.T) {
 	want := map[string][]string{
-		"install":   {"k8s", "docker", "account"},
-		"uninstall": {"k8s", "docker", "account"},
+		"install":   {"k8s", "docker", "account", "browser"},
+		"uninstall": {"k8s", "docker", "account", "browser"},
+		"validate":  {"k8s", "docker", "newrelic"},
 	}
 	root := newRootCmd()
 	for action, targets := range want {
@@ -60,6 +61,9 @@ func TestTargetFlags(t *testing.T) {
 		{[]string{"uninstall", "k8s"}, nil, []string{"license-key", "api-key"}},
 		{[]string{"uninstall", "docker"}, nil, []string{"license-key", "api-key"}},
 		{[]string{"uninstall", "account"}, []string{"var-file", "tf-auto-approve"}, []string{"license-key"}},
+		{[]string{"validate", "k8s"}, []string{"api-key", "account-id"}, []string{"license-key", "var-file", "tf-auto-approve"}},
+		{[]string{"validate", "docker"}, []string{"api-key", "account-id"}, []string{"license-key", "var-file", "tf-auto-approve"}},
+		{[]string{"validate", "newrelic"}, []string{"api-key", "account-id"}, []string{"license-key", "var-file", "tf-auto-approve"}},
 	}
 	for _, tc := range cases {
 		t.Run(strings.Join(tc.path, " "), func(t *testing.T) {
