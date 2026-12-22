@@ -63,5 +63,5 @@ func uninstallResources(s *session) error {
 }
 
 func missingEntities(printed string) bool {
-	return strings.Contains(strings.ToLower(printed), "entit")
+	return strings.Contains(printed, "no entities found")
 }

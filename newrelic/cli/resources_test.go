@@ -94,7 +94,7 @@ func TestInstallResourcesNeedsApprovalWithoutATerminal(t *testing.T) {
 func TestInstallResourcesHintsWhenTheServicesAreMissing(t *testing.T) {
 	fakeTerraform(t)
 	t.Setenv("TF_FAKE_FAIL", "1")
-	t.Setenv("TF_FAKE_OUTPUT", "Error: no entities found for the provided search parameters")
+	t.Setenv("TF_FAKE_OUTPUT", "Error: no entities found for the provided search parameters, please ensure your schema attributes are valid")
 	err := installResources(resourcesSession(t, true))
 	if err == nil || !strings.Contains(err.Error(), "run validate") {
 		t.Errorf("error = %v, want the hint to run validate", err)
@@ -147,16 +147,23 @@ func TestUninstallResourcesNeedsApprovalWithoutATerminal(t *testing.T) {
 }
 
 func TestMissingEntities(t *testing.T) {
-	for output, want := range map[string]bool{
-		"Error: no entities found":     true,
-		"Error: Entity not found":      true,
-		"Error: 401 unauthorized":      false,
-		"Error: invalid account":       false,
-		"":                             false,
-		"Plan: 12 to add, 0 to change": false,
+	coloured := "\x1b[31m│\x1b[0m \x1b[1m\x1b[31mError: \x1b[0m\x1b[1mno entities found for the provided search\x1b[0m\n" +
+		"\x1b[31m│\x1b[0m \x1b[1mparameters, please ensure your schema attributes are valid\x1b[0m\n"
+	for name, tc := range map[string]struct {
+		output string
+		want   bool
+	}{
+		"the provider's message": {"Error: no entities found for the provided search parameters, please ensure your schema attributes are valid", true},
+		"coloured and wrapped":   {coloured, true},
+		"another entity error":   {"Error: entity not found", false},
+		"an auth failure":        {"Error: 401 unauthorized", false},
+		"a plan":                 {"Plan: 12 to add, 0 to change", false},
+		"empty":                  {"", false},
 	} {
-		if got := missingEntities(output); got != want {
-			t.Errorf("missingEntities(%q) = %v, want %v", output, got, want)
-		}
+		t.Run(name, func(t *testing.T) {
+			if got := missingEntities(tc.output); got != tc.want {
+				t.Errorf("missingEntities() = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }
