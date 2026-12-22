@@ -77,6 +77,8 @@ go run . <action> <target> --working-dir ..
 
 The CLI's working directory must be the `newrelic/` directory of the clone. All the paths it uses, and its saved configuration, are relative to it. By default this is the current directory, so run the CLI from `newrelic/`, or pass `--working-dir <clone>/newrelic` to run it from anywhere else. If the directory isn't `newrelic/`, the CLI fails without doing anything.
 
+A released binary also checks that the clone is at the commit it was built from, so it never runs with mismatched Terraform modules or chart versions. Check out the release tag, for example `nr-otel-demo/v0.1.0`, or bypass the check with `--skip-version-check` or `NR_OTEL_DEMO_SKIP_VERSION_CHECK=1`. A clone without `.git` only prints a warning. `nr-otel-demo --version` shows the release and commit.
+
 ## Prerequisites
 
 You need a New Relic license key from your New Relic account.
@@ -354,6 +356,7 @@ These flags apply to every command.
 | `--verbose` | | No | off | Show the full output of `helm`, `kubectl`, `docker` and `terraform` |
 | `--dry-run` | | No | off | Print the commands without running them |
 | `--working-dir` | | No | the current directory | The clone's `newrelic/` directory |
+| `--skip-version-check` | `NR_OTEL_DEMO_SKIP_VERSION_CHECK` | No | off | Run even when the clone isn't at the commit the binary was built from |
 
 #### `install k8s` and `install docker`
 
