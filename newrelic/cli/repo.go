@@ -23,21 +23,22 @@ const skipVersionCheckEnv = "NR_OTEL_DEMO_SKIP_VERSION_CHECK"
 
 // checkoutHead returns the commit and, when HEAD is on a tag, the tag of the
 // clone that contains the newrelic/ directory. found is false when the
-// directory is not a git checkout.
-func checkoutHead(dir string) (sha, tag string, found bool) {
+// directory is not a git checkout. It returns an error when the directory is
+// a git checkout but its commit can't be read.
+func checkoutHead(dir string) (sha, tag string, found bool, err error) {
 	top := filepath.Dir(dir)
 	if _, err := os.Stat(filepath.Join(top, ".git")); err != nil {
-		return "", "", false
+		return "", "", false, nil
 	}
 	out, err := exec.Command("git", "-C", top, "rev-parse", "HEAD").Output()
 	if err != nil {
-		return "", "", false
+		return "", "", true, fmt.Errorf("reading the commit of %s with git: %w", top, err)
 	}
 	sha = strings.TrimSpace(string(out))
 	if out, err := exec.Command("git", "-C", top, "describe", "--tags", "--exact-match", "HEAD").Output(); err == nil {
 		tag = strings.TrimSpace(string(out))
 	}
-	return sha, tag, true
+	return sha, tag, true, nil
 }
 
 // verifyCheckout fails when the clone is not at the commit this binary was
@@ -47,7 +48,10 @@ func verifyCheckout(dir string) error {
 	if commit == "" {
 		return nil
 	}
-	sha, tag, found := checkoutHead(dir)
+	sha, tag, found, err := checkoutHead(dir)
+	if err != nil {
+		return fmt.Errorf("can't match the checkout at %s to nr-otel-demo %s: %w; pass --skip-version-check (or set %s=1) to run anyway", dir, versionString(), err, skipVersionCheckEnv)
+	}
 	if !found {
 		fmt.Fprintf(os.Stderr, "Warning: %s has no git metadata, so the checkout can't be matched to nr-otel-demo %s\n", dir, versionString())
 		return nil

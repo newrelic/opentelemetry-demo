@@ -92,6 +92,23 @@ func TestFindRepoVersionCheck(t *testing.T) {
 	}
 }
 
+func TestFindRepoVersionCheckGitFails(t *testing.T) {
+	dir, sha := gitCheckout(t)
+	setBuild(t, "v0.1.0", sha)
+	t.Setenv("PATH", t.TempDir())
+
+	_, err := findRepo(dir, false)
+	if err == nil {
+		t.Fatal("findRepo() succeeded when git can't read the checkout")
+	}
+	if !strings.Contains(err.Error(), "--skip-version-check") {
+		t.Errorf("error %q missing --skip-version-check", err)
+	}
+	if _, err := findRepo(dir, true); err != nil {
+		t.Errorf("skip flag: %v", err)
+	}
+}
+
 func TestNewSessionSkipVersionCheckEnv(t *testing.T) {
 	clearNREnv(t)
 	dir, _ := gitCheckout(t)
