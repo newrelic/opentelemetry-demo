@@ -61,7 +61,7 @@ jobs:
         BIN=nr-otel-demo
         [ "$GOOS" = windows ] && BIN=nr-otel-demo.exe
         mkdir -p "$RUNNER_TEMP/dist"
-        go build -trimpath -ldflags "-s -w" -o "$BIN" .
+        go build -trimpath -ldflags "-s -w -X main.version=$VERSION -X main.commit=$GITHUB_SHA" -o "$BIN" .
         if [ "$GOOS" = windows ]; then
           zip "$RUNNER_TEMP/dist/$NAME.zip" "$BIN"
         else

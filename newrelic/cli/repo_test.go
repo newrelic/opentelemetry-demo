@@ -1,23 +1,129 @@
 package main
 
 import (
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/spf13/cobra"
 )
 
 func TestFindRepo(t *testing.T) {
 	dir := t.TempDir()
-	if _, err := findRepo(dir); err == nil || !strings.Contains(err.Error(), "is not the newrelic/ directory") {
+	if _, err := findRepo(dir, false); err == nil || !strings.Contains(err.Error(), "is not the newrelic/ directory") {
 		t.Errorf("findRepo() without chart versions error = %v", err)
 	}
 	writeChartVersions(t, dir, "otelDemoChartVersion: 1.0.0\nnrK8sChartVersion: 2.0.0\n")
-	repo, err := findRepo(dir)
+	repo, err := findRepo(dir, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if repo.Root != dir {
 		t.Errorf("repo root = %q, want %q", repo.Root, dir)
+	}
+}
+
+// gitCheckout makes <top>/newrelic inside a git repo with one commit and
+// returns the newrelic/ directory and the commit.
+func gitCheckout(t *testing.T) (dir, sha string) {
+	t.Helper()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	top := t.TempDir()
+	dir = filepath.Join(top, "newrelic")
+	writeChartVersions(t, dir, "otelDemoChartVersion: 1.0.0\nnrK8sChartVersion: 2.0.0\n")
+	for _, args := range [][]string{
+		{"init", "-q"},
+		{"add", "."},
+		{"-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "init"},
+	} {
+		if out, err := exec.Command("git", append([]string{"-C", top}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	out, err := exec.Command("git", "-C", top, "rev-parse", "HEAD").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dir, strings.TrimSpace(string(out))
+}
+
+func setBuild(t *testing.T, v, c string) {
+	t.Helper()
+	oldVersion, oldCommit := version, commit
+	version, commit = v, c
+	t.Cleanup(func() { version, commit = oldVersion, oldCommit })
+}
+
+func TestFindRepoVersionCheck(t *testing.T) {
+	dir, sha := gitCheckout(t)
+
+	setBuild(t, "v0.1.0", sha)
+	if _, err := findRepo(dir, false); err != nil {
+		t.Errorf("matching checkout: %v", err)
+	}
+
+	setBuild(t, "v0.1.0", "0000000000000000000000000000000000000000")
+	_, err := findRepo(dir, false)
+	if err == nil {
+		t.Fatal("mismatched checkout succeeded")
+	}
+	for _, want := range []string{"v0.1.0", "0000000000000000000000000000000000000000", sha, "--skip-version-check"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q missing %q", err, want)
+		}
+	}
+
+	if _, err := findRepo(dir, true); err != nil {
+		t.Errorf("skip flag: %v", err)
+	}
+
+	noGit := t.TempDir()
+	writeChartVersions(t, noGit, "otelDemoChartVersion: 1.0.0\nnrK8sChartVersion: 2.0.0\n")
+	if _, err := findRepo(noGit, false); err != nil {
+		t.Errorf("checkout without .git: %v", err)
+	}
+
+	setBuild(t, "dev", "")
+	if _, err := findRepo(dir, false); err != nil {
+		t.Errorf("dev build: %v", err)
+	}
+}
+
+func TestFindRepoVersionCheckGitFails(t *testing.T) {
+	dir, sha := gitCheckout(t)
+	setBuild(t, "v0.1.0", sha)
+	t.Setenv("PATH", t.TempDir())
+
+	_, err := findRepo(dir, false)
+	if err == nil {
+		t.Fatal("findRepo() succeeded when git can't read the checkout")
+	}
+	if !strings.Contains(err.Error(), "--skip-version-check") {
+		t.Errorf("error %q missing --skip-version-check", err)
+	}
+	if _, err := findRepo(dir, true); err != nil {
+		t.Errorf("skip flag: %v", err)
+	}
+}
+
+func TestNewSessionSkipVersionCheckEnv(t *testing.T) {
+	clearNREnv(t)
+	dir, _ := gitCheckout(t)
+	setBuild(t, "v0.1.0", "0000000000000000000000000000000000000000")
+	cmd := &cobra.Command{Use: "test"}
+	cmd.Flags().String("working-dir", "", "")
+	if err := cmd.Flags().Set("working-dir", dir); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := newSession(cmd); err == nil {
+		t.Fatal("newSession() succeeded on a mismatched checkout")
+	}
+	t.Setenv(skipVersionCheckEnv, "1")
+	if _, err := newSession(cmd); err != nil {
+		t.Errorf("newSession() with %s=1: %v", skipVersionCheckEnv, err)
 	}
 }
 

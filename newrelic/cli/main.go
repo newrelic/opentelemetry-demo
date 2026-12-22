@@ -81,6 +81,7 @@ func newRootCmd() *cobra.Command {
 		Long:          "Deploy the OpenTelemetry Demo to Kubernetes or Docker with New Relic.\nIt can also create a New Relic sub-account, a Browser application, and alerts and SLOs for the demo, and validate that it reports data.\nRun without arguments in a terminal for an interactive menu.",
 		SilenceUsage:  true,
 		SilenceErrors: true,
+		Version:       versionString(),
 		Args:          cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if !isInteractive() {
@@ -91,6 +92,7 @@ func newRootCmd() *cobra.Command {
 	}
 	pf := root.PersistentFlags()
 	pf.String("working-dir", "", "the newrelic/ directory of a clone of the repository (default: the current directory)")
+	pf.Bool("skip-version-check", false, fmt.Sprintf("run even when the clone is not at the commit this binary was built from [$%s]", skipVersionCheckEnv))
 	pf.Bool("dry-run", false, "print the commands that would run without running them")
 	pf.Bool("verbose", false, "show the full output of helm, kubectl, docker and terraform")
 	pf.String(regionSetting.Flag, "", fmt.Sprintf("%s [$%s]", regionSetting.Usage, regionSetting.Env))
