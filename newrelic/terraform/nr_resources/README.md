@@ -30,7 +30,6 @@ cd newrelic/terraform/nr_resources
 export TF_VAR_newrelic_api_key="your-user-api-key"
 export TF_VAR_newrelic_region="US"  # or "EU" (optional, defaults to "US")
 export TF_VAR_newrelic_account_id="1234567"  # Your New Relic account ID
-export TF_VAR_checkout_service_name="checkout"  # Optional, defaults to "checkout"
 
 # Initialize and apply
 terraform init
@@ -47,7 +46,8 @@ The module requires Terraform 1.9 or later.
 | newrelic_api_key | New Relic User API Key | `string` | n/a | yes |
 | newrelic_region | New Relic region (US or EU) | `string` | `"US"` | no |
 | newrelic_account_id | The New Relic account ID where the demo is deployed | `string` | n/a | yes |
-| checkout_service_name | Name of the checkout service entity | `string` | `"checkout"` | no |
+| web_app_name | Name of the frontend web application (Browser application) in New Relic, used by the web alerts | `string` | `"frontend"` | no |
+| low_throughput_alert_enabled | Whether the low throughput alert is enabled | `bool` | `false` | no |
 | postgres_exclusive_lock_threshold | Number of AccessExclusiveLock locks on astronomy_db above which the PostgreSQL lock-contention alert fires | `number` | `0` | no |
 | node_cpu_threshold | Node CPU busy percent (100 minus idle, from host metrics) above which the node CPU alert fires | `number` | `85` | no |
 | kafka_consumer_lag_threshold | Consumer lag (messages) above which the Kafka consumer-lag alert fires | `number` | `100` | no |
@@ -62,16 +62,15 @@ Set variables using environment variables (recommended):
 - `TF_VAR_newrelic_api_key` - Your User API Key
 - `TF_VAR_newrelic_region` - Region (US or EU, defaults to US)
 - `TF_VAR_newrelic_account_id` - Your New Relic account ID
-- `TF_VAR_checkout_service_name` - Service name (optional)
+- `TF_VAR_web_app_name` - Name of the Browser application, for the web alerts (optional)
 
 Or use a `.tfvars` file:
 
 ```hcl
 # terraform.tfvars
-newrelic_api_key      = "your-api-key"
-newrelic_region       = "US"
-newrelic_account_id   = "1234567"
-checkout_service_name = "checkout"
+newrelic_api_key    = "your-api-key"
+newrelic_region     = "US"
+newrelic_account_id = "1234567"
 ```
 
 ### Alert timing and thresholds
@@ -209,12 +208,3 @@ If you get an error that the entity cannot be found:
    cd ../nr_account
    terraform output account_id
    ```
-
-### Different service name
-
-If your checkout service has a different name in New Relic, set the variable:
-
-```bash
-export TF_VAR_checkout_service_name="your-service-name"
-terraform apply
-```

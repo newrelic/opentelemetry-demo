@@ -63,7 +63,7 @@ check_file_exists() {
 ensure_helm_repo() {
   local repo_name=$1
   local repo_url=$2
-  if helm repo list | grep -q "$repo_name"; then
+  if [[ $(helm repo list) == *"$repo_name"* ]]; then
     echo "Helm repository '$repo_name' is already added."
   else
     helm repo add "$repo_name" "$repo_url"
