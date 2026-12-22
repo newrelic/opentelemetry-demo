@@ -9,9 +9,6 @@ nr-otel-demo.exe
 cli/nr-otel-demo
 cli/nr-otel-demo.exe
 
-# Ruff linter cache (created when running ruff check from within newrelic/)
-.ruff_cache/
-
 # Terraform local state and provider cache
 terraform/**/.terraform/
 terraform/**/.terraform.lock.hcl

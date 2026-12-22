@@ -38,21 +38,6 @@ jobs:
       - name: run shellcheck
         run: find newrelic/scripts -name '*.sh' -print0 | xargs -0 shellcheck --severity=warning
 
-  python-lint:
-    name: Python (newrelic/scripts)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: '3.x'
-      - name: install ruff
-        run: pip install --require-hashes -r newrelic/.github/requirements/ruff.txt
-      - name: run ruff
-        run: ruff check --cache-dir newrelic/.ruff_cache newrelic/scripts/
-
   terraform-fmt:
     name: Terraform (newrelic/terraform)
     runs-on: ubuntu-latest

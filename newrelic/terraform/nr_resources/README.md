@@ -104,10 +104,10 @@ Set the same value from the shell with `TF_VAR_span_alert_thresholds`:
 
 ```bash
 export TF_VAR_span_alert_thresholds='{ currency = { latency_threshold = 700 } }'
-./newrelic/scripts/install-nr-resources.sh
+./nr-otel-demo install resources
 ```
 
-To keep the values in a file, put them in a `*.auto.tfvars` file in `newrelic/terraform/nr_resources`. Terraform loads it automatically, including when the install script runs. To use another file, run Terraform directly with `-var-file`.
+To keep the values in a file, put them in a `*.auto.tfvars` file in `newrelic/terraform/nr_resources`. Terraform loads it automatically, including when the CLI runs it. To use another file, pass it with the CLI's `--var-file`, or run Terraform directly with `-var-file`.
 
 ## What Gets Created
 

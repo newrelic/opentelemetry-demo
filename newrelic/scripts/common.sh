@@ -20,14 +20,6 @@ if [[ -z "$OTEL_DEMO_CHART_VERSION" || -z "$NR_K8S_CHART_VERSION" ]]; then
   echo "Error: $CHART_VERSIONS_PATH must set otelDemoChartVersion and nrK8sChartVersion."
   exit 1
 fi
-OTEL_DEMO_RELEASE_NAME=otel-demo
-NR_K8S_RELEASE_NAME=nr-k8s-otel-collector
-OTEL_DEMO_NAMESPACE=opentelemetry-demo
-NR_LICENSE_SECRET=newrelic-license-key
-# Postgres user (created by the demo's init.sql) that the NR collector's
-# postgresql receiver connects as; already has pg_monitor granted for
-# query_sample/top_query.
-POSTGRES_MONITOR_USER=monitoring_user
 OTEL_DEMO_VALUES_PATH=${OTEL_DEMO_VALUES_PATH:-"$SCRIPT_DIR/../k8s/helm/opentelemetry-demo.yaml"}
 OTEL_DEMO_RENDER_PATH=${OTEL_DEMO_RENDER_PATH:-"$SCRIPT_DIR/../k8s/rendered/opentelemetry-demo.yaml"}
 NR_K8S_VALUES_PATH=${NR_K8S_VALUES_PATH:-"$SCRIPT_DIR/../k8s/helm/nr-k8s-otel-collector.yaml"}
@@ -80,102 +72,6 @@ ensure_helm_repo() {
     echo "Error: Failed to update $repo_name Helm repository."
     exit 1
   fi
-}
-
-# Generic function to prompt for environment variables
-# Usage: prompt_for_env_var VAR_NAME PROMPT_TEXT REQUIRED
-prompt_for_env_var() {
-  local var_name="$1"
-  local prompt_text="$2"
-  local required="${3:-false}"
-
-  set +u
-  local current_value="${!var_name}"
-
-  if [ -z "$current_value" ]; then
-    echo -n "$prompt_text: "
-    read -r input_value
-    if [ -n "$input_value" ]; then
-      eval "export $var_name=\"$input_value\""
-    fi
-  else
-    echo "Using $var_name from environment variable."
-  fi
-
-  # Check if required and empty
-  current_value="${!var_name}"
-  if [ "$required" = "true" ] && [ -z "$current_value" ]; then
-    echo "Error: $var_name is required but empty."
-    exit 1
-  fi
-
-  set -u
-}
-
-# Validate and normalize yes/no answers
-# Usage: validate_yesno_answer VAR_NAME
-validate_yesno_answer() {
-  local var_name="$1"
-
-  set +u
-  local current_value="${!var_name}"
-
-  # If already set to y or n, no validation needed
-  if [ "$current_value" = "y" ] || [ "$current_value" = "n" ]; then
-    set -u
-    return
-  fi
-
-  # Normalize and validate the answer
-  case "$current_value" in
-    [yY]|[yY][eE][sS])
-      eval "export $var_name=\"y\""
-      ;;
-    [nN]|[nN][oO])
-      eval "export $var_name=\"n\""
-      ;;
-    *)
-      echo "Error: Invalid value '$current_value' for $var_name. Must be 'y' or 'n'."
-      exit 1
-      ;;
-  esac
-
-  set -u
-}
-
-# Set NEW_RELIC_LICENSE_KEY variable from environment or prompt user
-prompt_for_license_key() {
-  prompt_for_env_var "NEW_RELIC_LICENSE_KEY" "Please enter your New Relic License Key" true
-}
-
-# Set NEW_RELIC_API_KEY variable from environment or prompt user
-prompt_for_api_key() {
-  prompt_for_env_var "NEW_RELIC_API_KEY" "Please enter your New Relic API Key" true
-}
-
-# Set NEW_RELIC_ACCOUNT_ID variable from environment or prompt user
-prompt_for_account_id() {
-  prompt_for_env_var "NEW_RELIC_ACCOUNT_ID" "Please enter your New Relic Account ID" true
-}
-
-# Set NEW_RELIC_REGION variable from environment or prompt user. Default to us.
-prompt_for_region() {
-  prompt_for_env_var "NEW_RELIC_REGION" "Please enter your New Relic Region (default: us)" false
-  if [ -z "${NEW_RELIC_REGION:-}" ]; then
-    export NEW_RELIC_REGION="us"
-  else
-    NEW_RELIC_REGION=$(echo "$NEW_RELIC_REGION" | tr '[:upper:]' '[:lower:]')
-    export NEW_RELIC_REGION
-  fi
-}
-
-# Prompt user to confirm if installation is for an OpenShift cluster
-prompt_for_openshift() {
-  prompt_for_env_var "IS_OPENSHIFT_CLUSTER" "Is this installation for an OpenShift cluster? (y/n, default: n)" false
-  if [ -z "${IS_OPENSHIFT_CLUSTER:-}" ]; then
-    export IS_OPENSHIFT_CLUSTER="n"
-  fi
-  validate_yesno_answer "IS_OPENSHIFT_CLUSTER"
 }
 
 function sed_i() {
