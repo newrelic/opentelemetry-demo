@@ -1,3 +1,9 @@
+<!-- markdownlint-disable MD041 -->
+> [!NOTE]
+> This is the New Relic fork of the OpenTelemetry Demo. To run the demo with New
+> Relic on Kubernetes or Docker, see [`newrelic/README.md`](./newrelic/README.md).
+> The rest of this README is from the upstream project.
+
 <!-- markdownlint-disable-next-line -->
 # <img src="https://opentelemetry.io/img/logos/opentelemetry-logo-nav.png" alt="OTel logo" width="45"> OpenTelemetry Demo
 
