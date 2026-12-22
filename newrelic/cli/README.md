@@ -1,13 +1,9 @@
 # New Relic OpenTelemetry Demo CLI
 
 This CLI deploys the OpenTelemetry Astronomy Shop demo with New Relic, to
-Kubernetes (Helm) or Docker Compose. It can also create a New Relic sub-account
-for the demo with Terraform.
-
-> [!NOTE]
-> The CLI is being rebuilt in a series of pull requests. Alerts and SLOs will be
-> added back in the next ones. Until then, use the [scripts](../scripts) for
-> them.
+Kubernetes (Helm) or Docker Compose. It can also create a New Relic sub-account,
+a Browser application, and alerts and SLOs for the demo with Terraform, and
+check that the demo is reporting to New Relic.
 
 The CLI runs on a clone of this repository. It uses the Helm values and compose
 files in `newrelic/` as they are, so to customise a deployment you edit those
@@ -29,6 +25,7 @@ isn't `newrelic/`, the CLI fails without doing anything.
 | `docker` | `docker` with Compose v2 |
 | `account` | `terraform`, `curl` and `jq` |
 | `browser` | `terraform`, `curl` and `jq` |
+| `resources` | `terraform` |
 
 Building the CLI needs [Go](https://go.dev/dl/).
 
@@ -64,8 +61,8 @@ don't call `kubectl`, `docker`, `terraform` or the network.
 
 | Action | Targets |
 | :--- | :--- |
-| `install` | `account`, `browser`, `docker`, `k8s` |
-| `uninstall` | `account`, `browser`, `docker`, `k8s` |
+| `install` | `account`, `browser`, `docker`, `k8s`, `resources` |
+| `uninstall` | `account`, `browser`, `docker`, `k8s`, `resources` |
 | `validate` | `docker`, `k8s`, `newrelic` |
 
 Run `./nr-otel-demo` with no arguments in a terminal for an interactive menu.
@@ -143,6 +140,17 @@ with `--browser-enabled` uses them without prompting. `uninstall browser`
 deletes the application, and removes the saved details if they are its own.
 `uninstall account` also removes them when the application is in the account it
 deletes.
+
+#### `resources`
+
+`install resources` creates New Relic alerts and SLOs for the demo with the
+Terraform module [`terraform/nr_resources`](../terraform/nr_resources). Its
+variables are set with Terraform's own configuration: the User API key, the ID
+of the account where the demo reports, and the thresholds you want to change.
+The SLOs look up the demo's services in New Relic, so the demo has to be
+deployed and reporting data first. If it isn't, the CLI says so after
+Terraform fails: run `validate` and then `install resources` again.
+`uninstall resources` deletes them.
 
 #### Enabling New Relic Browser
 
@@ -254,7 +262,7 @@ The User API key, `newrelic_api_key`, is set only in these ways, and the CLI
 has no flag for it. Terraform prompts for it in a terminal when none of them
 sets it.
 
-Terraform-based targets (`account` and `browser`) fail if
+Terraform-based targets (`account`, `browser` and `resources`) fail if
 `TF_VAR_newrelic_region` is set to a value different from the CLI's region. The
 CLI takes it from `--region`, from `NEW_RELIC_REGION`, or from the saved
 configuration, in that order. Unset one of them to continue. When only one side
@@ -300,6 +308,16 @@ These flags apply to every command.
 | `--openshift` | `IS_OPENSHIFT_CLUSTER` | No | auto-detected | Install for OpenShift (`k8s` only) |
 
 `uninstall k8s` and `uninstall docker` have no flags of their own.
+
+#### `install resources` and `uninstall resources`
+
+Both commands take the same flags, as Terraform needs the variables to destroy
+the alerts and SLOs too.
+
+| Flag | Environment variable | Required | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `--tf-auto-approve` | | Without a terminal | off | Apply Terraform changes without asking |
+| `--var-file` | | No | | Terraform variables file, applied after `terraform.tfvars` and `*.auto.tfvars`; can be repeated |
 
 #### `install browser` and `uninstall browser`
 

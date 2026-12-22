@@ -33,8 +33,8 @@ func TestRootCommand(t *testing.T) {
 
 func TestCommandTree(t *testing.T) {
 	want := map[string][]string{
-		"install":   {"k8s", "docker", "account", "browser"},
-		"uninstall": {"k8s", "docker", "account", "browser"},
+		"install":   {"k8s", "docker", "account", "browser", "resources"},
+		"uninstall": {"k8s", "docker", "account", "browser", "resources"},
 		"validate":  {"k8s", "docker", "newrelic"},
 	}
 	root := newRootCmd()
@@ -61,6 +61,8 @@ func TestTargetFlags(t *testing.T) {
 		{[]string{"uninstall", "k8s"}, nil, []string{"license-key", "api-key"}},
 		{[]string{"uninstall", "docker"}, nil, []string{"license-key", "api-key"}},
 		{[]string{"uninstall", "account"}, []string{"var-file", "tf-auto-approve"}, []string{"license-key"}},
+		{[]string{"install", "resources"}, []string{"var-file", "tf-auto-approve"}, []string{"license-key", "api-key", "account-id"}},
+		{[]string{"uninstall", "resources"}, []string{"var-file", "tf-auto-approve"}, []string{"license-key", "api-key", "account-id"}},
 		{[]string{"validate", "k8s"}, []string{"api-key", "account-id"}, []string{"license-key", "var-file", "tf-auto-approve"}},
 		{[]string{"validate", "docker"}, []string{"api-key", "account-id"}, []string{"license-key", "var-file", "tf-auto-approve"}},
 		{[]string{"validate", "newrelic"}, []string{"api-key", "account-id"}, []string{"license-key", "var-file", "tf-auto-approve"}},
