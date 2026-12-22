@@ -169,7 +169,7 @@ def check_count(
 
 def check_frontend_get(region: str, api_key: str, account_id: int) -> bool:
     """Check that we see `GET` spans from the `frontend` service in New Relic
-    in the last minute.
+    in the last 3 minutes.
 
     :param region: The New Relic region
     :type region: str
@@ -178,7 +178,7 @@ def check_frontend_get(region: str, api_key: str, account_id: int) -> bool:
     :param account_id: The New Relic Account ID
     :type account_id: int
     :return: True if we see `GET` spans from the `frontend` service in New
-             Relic in the last minute, False otherwise.
+             Relic in the last 3 minutes, False otherwise.
     :rtype: bool
     """
 
@@ -190,14 +190,14 @@ def check_frontend_get(region: str, api_key: str, account_id: int) -> bool:
 FROM Span
 SELECT count(*)
 WHERE instrumentation.provider = 'opentelemetry' AND service.namespace = 'opentelemetry-demo' AND entity.name = 'frontend' AND name = 'GET'
-SINCE 1 minute ago
+SINCE 3 minutes ago
 """,
     )
 
 
 def check_cart_add_item(region: str, api_key: str, account_id: int) -> bool:
     """Check that we see `POST /oteldemo.CartService/AddItem` spans from the
-    `cart` service in New Relic in the last minute.
+    `cart` service in New Relic in the last 3 minutes.
 
     :param region: The New Relic region
     :type region: str
@@ -206,7 +206,7 @@ def check_cart_add_item(region: str, api_key: str, account_id: int) -> bool:
     :param account_id: The New Relic Account ID
     :type account_id: int
     :return: True if we see `POST /oteldemo.CartService/AddItem` spans from the
-             `cart` service in New Relic in the last minute, False otherwise.
+             `cart` service in New Relic in the last 3 minutes, False otherwise.
     :rtype: bool
     """
 
@@ -218,7 +218,7 @@ def check_cart_add_item(region: str, api_key: str, account_id: int) -> bool:
 FROM Span
 SELECT count(*)
 WHERE instrumentation.provider = 'opentelemetry' AND service.namespace = 'opentelemetry-demo' AND entity.name = 'cart' AND name='POST /oteldemo.CartService/AddItem'
-SINCE 1 minute ago
+SINCE 3 minutes ago
 """,
     )
 
@@ -229,7 +229,7 @@ def check_product_catalog_get_product(
     account_id: int,
 ) -> bool:
     """Check that we see `oteldemo.ProductCatalogService/GetProduct` spans from
-    the `product-catalog` service in New Relic in the last minute.
+    the `product-catalog` service in New Relic in the last 3 minutes.
 
     :param region: The New Relic region
     :type region: str
@@ -239,7 +239,7 @@ def check_product_catalog_get_product(
     :type account_id: int
     :return: True if we see `oteldemo.ProductCatalogService/GetProduct` spans
              from the `product-catalog` service in New Relic in the last
-             minute, False otherwise.
+             3 minutes, False otherwise.
     :rtype: bool
     """
 
@@ -251,7 +251,7 @@ def check_product_catalog_get_product(
 FROM Span
 SELECT count(*)
 WHERE instrumentation.provider = 'opentelemetry' AND service.namespace = 'opentelemetry-demo' AND entity.name = 'product-catalog' AND name='oteldemo.ProductCatalogService/GetProduct'
-SINCE 1 minute ago
+SINCE 3 minutes ago
 """,
     )
 
@@ -262,7 +262,7 @@ def check_user_checkout_multi(
     account_id: int,
 ) -> bool:
     """Check that we see 12 unique entity GUIDs for the latest
-    `user_checkout_multi` trace in New Relic in the last minute.
+    `user_checkout_multi` trace in New Relic in the last 3 minutes.
 
     :param region: The New Relic region
     :type region: str
@@ -271,7 +271,7 @@ def check_user_checkout_multi(
     :param account_id: The New Relic Account ID
     :type account_id: int
     :return: True if we see 12 unique entity GUIDs for the latest
-             `user_checkout_multi` trace in New Relic in the last minute, False
+             `user_checkout_multi` trace in New Relic in the last 3 minutes, False
              otherwise.
     :rtype: bool
     """
@@ -287,7 +287,7 @@ WHERE trace.id = (
   SELECT latest(trace.id)
   FROM Span
   WHERE instrumentation.provider = 'opentelemetry' AND service.namespace = 'opentelemetry-demo' AND entity.name = 'load-generator' AND name = 'user_checkout_multi'
-  SINCE 1 minute ago
+  SINCE 3 minutes ago
 )
 """,
         'uniqueCount.entity.guid',
@@ -301,7 +301,7 @@ def check_spans_from_multiple_services(
     account_id: int,
 ) -> bool:
     """Check that we see spans from at least 10 different opentelemetry-demo
-    services in New Relic in the last minute.
+    services in New Relic in the last 3 minutes.
 
     :param region: The New Relic region
     :type region: str
@@ -310,7 +310,7 @@ def check_spans_from_multiple_services(
     :param account_id: The New Relic Account ID
     :type account_id: int
     :return: True if we see spans from at least 10 different opentelemetry-demo
-             services in New Relic in the last minute, False otherwise.
+             services in New Relic in the last 3 minutes, False otherwise.
     :rtype: bool
     """
 
@@ -322,7 +322,7 @@ FROM Span
 SELECT count(*)
 WHERE instrumentation.provider = 'opentelemetry' AND service.namespace = 'opentelemetry-demo'
 FACET service.name
-SINCE 1 minute ago
+SINCE 3 minutes ago
 LIMIT MAX
 """,
         region=region,

@@ -39,9 +39,9 @@ Until the CLI is released as a binary, build it from source. From
 with the right working directory:
 
 ```bash
-go build -o ../nr-otel-cli .
+go build -o ../nr-otel-demo .
 cd ..
-./nr-otel-cli --help
+./nr-otel-demo --help
 ```
 
 To run it without building, from `newrelic/cli`, pass the parent directory as
@@ -51,10 +51,15 @@ the working directory:
 go run . <action> <target> --working-dir ..
 ```
 
+## Tests
+
+Run `go test ./...` from `newrelic/cli`. The tests cover the pure logic only and
+don't call `kubectl`, `docker`, `terraform` or the network.
+
 ## Usage
 
 ```bash
-./nr-otel-cli <action> <target> [flags]
+./nr-otel-demo <action> <target> [flags]
 ```
 
 | Action | Targets |
@@ -62,8 +67,8 @@ go run . <action> <target> --working-dir ..
 | `install` | `k8s`, `docker`, `account` |
 | `uninstall` | `k8s`, `docker`, `account` |
 
-Run `./nr-otel-cli` with no arguments in a terminal for an interactive menu.
-Run `./nr-otel-cli <action> <target> --help` for the flags of each command.
+Run `./nr-otel-demo` with no arguments in a terminal for an interactive menu.
+Run `./nr-otel-demo <action> <target> --help` for the flags of each command.
 
 `install` is idempotent, so you can run it again on an existing deployment to
 apply changes, for example after editing the Helm values. Helm only changes
@@ -175,6 +180,21 @@ from `--region` and sets in `NEW_RELIC_BROWSER_BEACON`: `bam.nr-data.net` for
 US, `bam.eu01.nr-data.net` for EU and `bam.jp.nr-data.net` for JP. Without the
 CLI, set that variable to the endpoint of your region, or leave it out for US.
 
+If you want to use a new New Relic Browser for your deployment, you'll have to first
+create it, e.g.:
+
+```bash
+# Create browser app and save configuration in newrelic/.nr-otel-demo.env
+./nr-otel-demo install browser
+
+# Enable New Relic Browser agent using config in newrelic/.nr-otel-demo.env
+./nr-otel-demo install k8s --browser-enabled
+```
+
+Alternatively, if you prefer to reuse an existing app, you can enter each of the
+details in an interactive prompt, or pass the required
+[config](#install-k8s-and-install-docker).
+
 `uninstall k8s` and `uninstall docker` leave the Browser application in New
 Relic. Use `uninstall browser` to delete one created with `install browser`.
 
@@ -183,13 +203,13 @@ Relic. Use `uninstall browser` to delete one created with `install browser`.
 Deploy to Kubernetes without prompts, for example in automation:
 
 ```bash
-./nr-otel-cli install k8s --license-key "$NEW_RELIC_LICENSE_KEY"
+./nr-otel-demo install k8s --license-key "$NEW_RELIC_LICENSE_KEY"
 ```
 
 Deploy with Docker Compose to the EU region:
 
 ```bash
-./nr-otel-cli install docker --license-key "$NEW_RELIC_LICENSE_KEY" --region EU
+./nr-otel-demo install docker --license-key "$NEW_RELIC_LICENSE_KEY" --region EU
 ```
 
 Create a sub-account without prompts, then deploy to it:
@@ -201,8 +221,8 @@ subaccount_name            = "OTel Demo"
 admin_group_name           = "Admins"
 EOF
 TF_VAR_newrelic_api_key="$NEW_RELIC_API_KEY" \
-  ./nr-otel-cli install account --tf-auto-approve --var-file account.tfvars
-./nr-otel-cli install k8s
+  ./nr-otel-demo install account --tf-auto-approve --var-file account.tfvars
+./nr-otel-demo install k8s
 ```
 
 ## Configuration
