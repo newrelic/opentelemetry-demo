@@ -140,8 +140,8 @@ func waitK8s(s *session) error {
 		return err
 	}
 	step("Waiting up to 5 minutes for all pods to be running")
-	return s.run.Run("kubectl", []string{"wait", "--for=jsonpath={.status.phase}=Running", "pod", "--all",
-		"-n", k8sNamespace, "--timeout=300s"}, nil)
+	return s.run.Run("kubectl", []string{"wait", "--for=condition=Ready", "pod", "--all",
+		"--field-selector=status.phase!=Succeeded", "-n", k8sNamespace, "--timeout=300s"}, nil)
 }
 
 func uninstallK8s(s *session) error {

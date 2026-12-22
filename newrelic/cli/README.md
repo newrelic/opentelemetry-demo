@@ -64,8 +64,8 @@ don't call `kubectl`, `docker`, `terraform` or the network.
 
 | Action | Targets |
 | :--- | :--- |
-| `install` | `account`, `browser`, `docker` `k8s` |
-| `uninstall` | `account`, `browser`, `docker` `k8s` |
+| `install` | `account`, `browser`, `docker`, `k8s` |
+| `uninstall` | `account`, `browser`, `docker`, `k8s` |
 | `validate` | `docker`, `k8s`, `newrelic` |
 
 Run `./nr-otel-demo` with no arguments in a terminal for an interactive menu.
@@ -80,8 +80,8 @@ idempotent by design.
 lists the steps that failed and exits with an error. Run it again once you've
 fixed the cause.
 
-`validate k8s` and `validate docker` wait for the workloads to be running, pause
-30 seconds for data to arrive, and then check New Relic for data arriving by
+`validate k8s` and `validate docker` wait for the pods to be ready or the
+containers to be running, pause 30 seconds for data to arrive, and then check New Relic for data arriving by
 executing some NRQL queries. `validate newrelic` only does the check.
 
 ### Targets
@@ -219,12 +219,19 @@ in order:
 When a required value is still missing, the CLI prompts for it in a terminal,
 and fails otherwise.
 
-After each command, the CLI saves the values it generated, such as the license
-key of a sub-account created by `install account` or the details of a Browser
-application created by `install browser`, and the values you entered at a prompt, to `newrelic/.nr-otel-demo.env` (gitignored, readable only by
-you), so later commands don't need them again. This includes the User API key
-that `validate` asks for. Values you pass as flags or environment variables are
-not saved.
+After each command, the CLI saves some values to `newrelic/.nr-otel-demo.env`
+(gitignored, readable only by you), so later commands don't need them again:
+
+- Values you type at a prompt, including secrets: the license key, and the User
+  API key and account ID that `validate` asks for. Your answer to the
+  `--browser-enabled` question is saved too.
+- Values the CLI generates: the license key of a sub-account created by
+  `install account`, and the details of a Browser application created by
+  `install browser`.
+
+Values you pass as flags or environment variables are never saved, so a value
+you use once doesn't stay. To keep one, enter it at a prompt, or add it to that
+file yourself.
 
 ### Terraform
 

@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -61,14 +62,18 @@ var nrqlChecks = []nrqlCheck{
 
 type nerdGraph struct {
 	url, apiKey string
-	accountID   int
+	accountID   uint64
 	client      *http.Client
 }
+
+type transientError struct{ error }
+
+func (e transientError) Unwrap() error { return e.error }
 
 func (n *nerdGraph) nrql(query string) ([]map[string]any, error) {
 	body, _ := json.Marshal(map[string]any{
 		"query":     "query($nrql: Nrql!, $accounts: [Int!]!) { actor { nrql(query: $nrql, accounts: $accounts) { results } } }",
-		"variables": map[string]any{"nrql": query, "accounts": []int{n.accountID}},
+		"variables": map[string]any{"nrql": query, "accounts": []uint64{n.accountID}},
 	})
 	req, err := http.NewRequest(http.MethodPost, n.url, bytes.NewReader(body))
 	if err != nil {
@@ -78,11 +83,15 @@ func (n *nerdGraph) nrql(query string) ([]map[string]any, error) {
 	req.Header.Set("API-Key", n.apiKey)
 	resp, err := n.client.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, transientError{err}
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("NerdGraph returned HTTP %d", resp.StatusCode)
+		err := fmt.Errorf("NerdGraph returned HTTP %d", resp.StatusCode)
+		if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError {
+			return nil, transientError{err}
+		}
+		return nil, err
 	}
 	var out struct {
 		Data struct {
@@ -122,7 +131,10 @@ func validateNewRelic(s *session) error {
 	if err != nil {
 		return err
 	}
-	id, _ := strconv.Atoi(accountID)
+	id, err := strconv.ParseUint(accountID, 10, 64)
+	if err != nil {
+		return fmt.Errorf("invalid account ID %q: %w", accountID, err)
+	}
 
 	if s.run.DryRun {
 		step("Would run %d NRQL checks against account %s", len(nrqlChecks), accountID)
@@ -134,15 +146,28 @@ func validateNewRelic(s *session) error {
 	step("Checking for the demo's telemetry in New Relic account %s", accountID)
 	for _, c := range nrqlChecks {
 		passed := false
+		var lastErr error
 		for attempt := 1; attempt <= attempts && !passed; attempt++ {
 			results, err := ng.nrql(c.query)
-			if err != nil {
+			var transient transientError
+			if err != nil && !errors.As(err, &transient) {
 				return err
 			}
-			if passed = c.pass(results); !passed && attempt < attempts {
-				fmt.Printf("  %s: not found yet (attempt %d of %d), retrying in %s...\n", c.name, attempt, attempts, nrqlRetryWait)
+			lastErr = err
+			if err == nil {
+				passed = c.pass(results)
+			}
+			if !passed && attempt < attempts {
+				reason := "not found yet"
+				if err != nil {
+					reason = fmt.Sprintf("couldn't query New Relic: %v", err)
+				}
+				fmt.Printf("  %s: %s (attempt %d of %d), retrying in %s...\n", c.name, reason, attempt, attempts, nrqlRetryWait)
 				time.Sleep(nrqlRetryWait)
 			}
+		}
+		if lastErr != nil {
+			return fmt.Errorf("validation failed: couldn't check %s in New Relic after %d attempts: %w", c.name, attempts, lastErr)
 		}
 		if !passed {
 			return fmt.Errorf("validation failed: no %s in New Relic after %d attempts", c.name, attempts)
