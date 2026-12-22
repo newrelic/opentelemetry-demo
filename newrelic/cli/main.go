@@ -35,22 +35,24 @@ func terraformFlags(cmd *cobra.Command) {
 }
 
 var actions = []action{
-	{name: "install", short: "Install or update the demo, or create a New Relic sub-account or Browser application for it", targets: []target{
+	{name: "install", short: "Install or update the demo, or create a New Relic sub-account, Browser application or alerts and SLOs for it", targets: []target{
 		{name: "k8s", short: "Deploy the demo to Kubernetes with Helm, or update an existing deployment", run: installK8s, flags: k8sFlags},
 		{name: "docker", short: "Deploy the demo with Docker Compose, or update an existing deployment", run: installDocker, flags: deployFlags},
 		{name: "account", short: "Create a New Relic sub-account and license key with Terraform, or update an existing one", run: installAccount, extra: terraformFlags},
 		{name: "browser", short: "Create a New Relic Browser application with Terraform, or update an existing one", run: installBrowser, extra: terraformFlags},
+		{name: "resources", short: "Create New Relic alerts and SLOs for the demo with Terraform, or update them", run: installResources, extra: terraformFlags},
 	}},
 	{name: "validate", short: "Check that the demo is running and reporting to New Relic", targets: []target{
 		{name: "k8s", short: "Wait for the Kubernetes pods, then check New Relic", run: validateDeployment(waitK8s), flags: validateFlags},
 		{name: "docker", short: "Wait for the Docker containers, then check New Relic", run: validateDeployment(waitDocker), flags: validateFlags},
 		{name: "newrelic", short: "Only check that the demo's telemetry is in New Relic", run: validateNewRelic, flags: validateFlags},
 	}},
-	{name: "uninstall", short: "Remove the demo, or delete its New Relic sub-account or Browser application", targets: []target{
+	{name: "uninstall", short: "Remove the demo, or delete its New Relic sub-account, Browser application or alerts and SLOs", targets: []target{
 		{name: "k8s", short: "Remove the demo from Kubernetes", run: uninstallK8s},
 		{name: "docker", short: "Stop and remove the Docker Compose deployment and its volumes", run: uninstallDocker},
 		{name: "account", short: "Delete the sub-account created with install account", run: uninstallAccount, extra: terraformFlags},
 		{name: "browser", short: "Delete the Browser application created with install browser", run: uninstallBrowser, extra: terraformFlags},
+		{name: "resources", short: "Delete the alerts and SLOs created with install resources", run: uninstallResources, extra: terraformFlags},
 	}},
 }
 
@@ -76,7 +78,7 @@ func newRootCmd() *cobra.Command {
 	root := &cobra.Command{
 		Use:           "nr-otel-demo",
 		Short:         "Deploy the OpenTelemetry Demo with New Relic",
-		Long:          "Deploy the OpenTelemetry Demo to Kubernetes or Docker with New Relic.\nIt can also create a New Relic sub-account for the demo.\nRun without arguments in a terminal for an interactive menu.",
+		Long:          "Deploy the OpenTelemetry Demo to Kubernetes or Docker with New Relic.\nIt can also create a New Relic sub-account, a Browser application, and alerts and SLOs for the demo, and validate that it reports data.\nRun without arguments in a terminal for an interactive menu.",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		Args:          cobra.NoArgs,
