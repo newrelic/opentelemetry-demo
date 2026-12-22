@@ -78,7 +78,7 @@ Set variables using environment variables (recommended):
 - `TF_VAR_readonly_user_email` - Email address for readonly user (optional; omit to skip user creation)
 - `TF_VAR_readonly_user_name` - Display name for readonly user (required when `TF_VAR_readonly_user_email` is set)
 
-**Using the automated scripts**: The repository includes convenience scripts (`install-nr-account.sh`, `cleanup-nr-account.sh`) in the `scripts/` directory that handle the Terraform workflow. Variables not set via environment variables will be prompted for by Terraform interactively.
+**Using the CLI**: `nr-otel-demo install account` and `nr-otel-demo uninstall account` run this module, with the same variables. Variables you don't set are prompted for by Terraform interactively. To run Terraform yourself, see the [manual installation guide](../../MANUAL_INSTALL.md#nr_account).
 
 Or use a `.tfvars` file:
 
