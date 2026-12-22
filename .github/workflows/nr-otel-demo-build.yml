@@ -44,4 +44,4 @@ jobs:
       run: go test ./...
 
     - name: Build
-      run: go build -o /dev/null .
+      run: go build -ldflags "-X main.version=ci -X main.commit=$GITHUB_SHA" -o /dev/null .

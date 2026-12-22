@@ -91,7 +91,11 @@ type session struct {
 
 func newSession(cmd *cobra.Command) (*session, error) {
 	workingDir, _ := cmd.Flags().GetString("working-dir")
-	repo, err := findRepo(workingDir)
+	skipCheck, _ := cmd.Flags().GetBool("skip-version-check")
+	if v, err := strconv.ParseBool(os.Getenv(skipVersionCheckEnv)); err == nil && v {
+		skipCheck = true
+	}
+	repo, err := findRepo(workingDir, skipCheck)
 	if err != nil {
 		return nil, err
 	}
